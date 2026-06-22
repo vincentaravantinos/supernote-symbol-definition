@@ -6,6 +6,8 @@ import {
 import {acquireBusy, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
+import {useSymbolAction} from './logic/useSymbolAction';
+import {showBusy, setIdle} from './logic/pickerBridge';
 
 // ---- selection classifier ---------------------------------------------------
 
@@ -24,7 +26,8 @@ function classifySelection(elements: any[]): SelectionKind {
     const tag = parseTag(el?.userData);
     if (tag.kind === 'def' || tag.kind === 'defm') hasDef = true;
     else if (tag.kind === 'ref') hasRef = true;
-    else hasUntagged = true;
+    else if (tag.kind === 'unknown') hasUntagged = true;
+    // 'table' and 'hl' strokes are plugin-managed carriers — ignore them
   }
   if (hasRef && !hasDef && !hasUntagged) return 'goto';
   if (hasDef && hasUntagged && !hasRef)  return 'rename';
@@ -62,6 +65,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     const elements: any[]  = elementsRes?.success ? (elementsRes.result ?? []) : [];
     if (elements.length === 0) { resultMessage = 'Please make a selection first.'; return; }
 
+    showBusy();
     try { await PluginManager.showPluginView(); viewShown = true; } catch {}
 
     console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} build=${BUILD_TAG}`);
@@ -88,6 +92,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
   } finally {
     clearTimeout(watchdog);
     releaseBusy();
+    setIdle();
     if (viewShown) { try { await PluginManager.closePluginView(); } catch {} }
   }
 
@@ -95,18 +100,40 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
   if (resultMessage) alert(resultMessage);
 }
 
-// ---- sidebar button handler (Phase 3 will add the symbol picker) -----------
+// ---- sidebar button handler ------------------------------------------------
 
 export async function handleSidebarButton(): Promise<void> {
   if (!acquireBusy()) { alert('Busy — please wait.'); return; }
-  const watchdog = setTimeout(() => releaseBusy(), 60_000);
+  // Extended watchdog: user may spend time browsing the picker.
+  const watchdog = setTimeout(() => releaseBusy(), 300_000);
+  let resultMessage: string | null = null;
+
   try {
-    console.log(`${LOG} sidebar "Use Symbol" fired build=${BUILD_TAG}`);
-    alert('Use Symbol — not yet implemented.');
+    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
+    const pageRes: any     = await PluginCommAPI.getCurrentPageNum();
+    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
+      resultMessage = 'Cannot get current file path.'; return;
+    }
+    if (!pageRes?.success || typeof pageRes.result !== 'number') {
+      resultMessage = 'Cannot get current page.'; return;
+    }
+    const filePath = filePathRes.result as string;
+    const page     = pageRes.result as number;
+
+    showBusy();
+    await PluginManager.showPluginView();
+
+    console.log(`${LOG} sidebar "Use Symbol" fired page=${page} build=${BUILD_TAG}`);
+    resultMessage = await useSymbolAction(filePath, page);
   } catch (e) {
     console.error(`${LOG} handleSidebarButton error`, e);
+    resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
     releaseBusy();
+    setIdle();
+    try { await PluginManager.closePluginView(); } catch {}
   }
+
+  if (resultMessage) alert(resultMessage);
 }

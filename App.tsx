@@ -1,27 +1,61 @@
 /**
- * Plugin view — busy overlay + spike 0.3 interactive Touchable.
+ * Plugin view — busy overlay and symbol picker.
  * @format
  */
 
-import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {PluginManager} from 'sn-plugin-lib';
-import {LOG} from './src/constants';
+import React, {useState, useEffect} from 'react';
+import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {getPickerState, setPickerListener, selectSymbol} from './src/logic/pickerBridge';
 
-function App(): React.JSX.Element {
+export default function App(): React.JSX.Element | null {
+  const [, forceUpdate] = useState(0);
+
+  useEffect(() => {
+    setPickerListener(() => forceUpdate(n => n + 1));
+    return () => setPickerListener(null);
+  }, []);
+
+  const {mode, symbols} = getPickerState();
+
+  if (mode === 'idle') return null;
+
+  if (mode === 'busy') {
+    return (
+      <View style={styles.backdrop}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Working…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // mode === 'picker'
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
-        <Text style={styles.title}>Symbol Definition</Text>
-        <Text style={styles.sub}>Working…</Text>
-        {/* SPIKE 0.3: does a Touchable in the plugin view receive taps? */}
-        <TouchableOpacity
-          style={styles.btn}
-          onPress={() => {
-            console.log(`${LOG} SPIKE 0.3: Touchable tapped — interactive plugin view works`);
-            PluginManager.closePluginView();
-          }}>
-          <Text style={styles.btnText}>Tap me (spike 0.3)</Text>
+        <Text style={styles.title}>Insert symbol</Text>
+        <ScrollView style={styles.list}>
+          {symbols.map((sym, i) => (
+            <TouchableOpacity
+              key={sym.id}
+              style={styles.row}
+              onPress={() => selectSymbol(sym.id)}>
+              {sym.previewPath ? (
+                <Image
+                  source={{uri: 'file://' + sym.previewPath}}
+                  style={styles.preview}
+                  resizeMode="contain"
+                />
+              ) : (
+                <Text style={styles.rowText}>
+                  {'Symbol ' + (i + 1) + '  ·  page ' + (sym.defPage + 1)}
+                </Text>
+              )}
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <TouchableOpacity style={styles.cancelBtn} onPress={() => selectSymbol(null)}>
+          <Text style={styles.cancelText}>Cancel</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -36,25 +70,33 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   card: {
-    alignItems: 'center',
+    width: 320,
+    maxHeight: 480,
     paddingHorizontal: 24,
-    paddingVertical: 14,
+    paddingVertical: 18,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: '#000000',
     backgroundColor: '#ffffff',
+    alignItems: 'stretch',
     gap: 12,
   },
-  title: {fontSize: 18, fontWeight: '700', color: '#000000'},
-  sub: {fontSize: 15, color: '#000000'},
-  btn: {
+  title: {fontSize: 18, fontWeight: '700', color: '#000000', textAlign: 'center'},
+  list: {maxHeight: 320},
+  row: {
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#cccccc',
+  },
+  rowText: {fontSize: 16, color: '#000000'},
+  preview: {width: 120, height: 80},
+  cancelBtn: {
     borderWidth: 1,
     borderColor: '#000000',
     borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    alignItems: 'center',
   },
-  btnText: {fontSize: 15, color: '#000000'},
+  cancelText: {fontSize: 15, color: '#000000'},
 });
-
-export default App;

@@ -380,6 +380,46 @@ called within milliseconds of whichever settles last.
 
 ---
 
+## `generateLassoPreview` — capture a PNG of the active lasso selection
+
+`PluginCommAPI.generateLassoPreview(imagePath: string)` renders the currently
+active lasso selection to a PNG file and returns `{success, result: {imagePath,
+rect, rotateDegree}}`.
+
+- **Call before `setLassoBoxState(2)`** — the lasso must still be active when
+  you call this; dismissing the lasso first produces no output.
+- `result.imagePath` is the canonical save path (may differ from the input);
+  use it rather than the path you passed in.
+- Display the file in a React Native `<Image>` with `source={{uri: 'file://' + result.imagePath}}`.
+- If the plugin directory path is needed for `imagePath`, obtain it first with
+  `PluginManager.getPluginDirPath()` (returns `string | null | undefined`).
+- Wrap in try/catch and degrade gracefully — missing directory or empty
+  selection can cause the call to fail.
+
+```typescript
+const pluginDir = await PluginManager.getPluginDirPath();
+if (!pluginDir) return;
+const res: any = await PluginCommAPI.generateLassoPreview(`${pluginDir}/preview_${id}.png`);
+if (res?.success && res.result?.imagePath) {
+  previewPath = res.result.imagePath;
+}
+```
+
+---
+
+## `getElements` only returns STROKE elements (type 0)
+
+`PluginFileAPI.getElements(page, notePath)` returns only elements of type
+`STROKE` (0). Other element types — `TEXT` (500), `LINK` (600), `GEO` (700),
+`PICTURE` (200) — are **not** included in the result array. Any element that
+must be found by a subsequent `getElements` call must therefore be a stroke.
+
+Consequence: plugin-managed "carrier" elements that need to be looked up by tag
+(e.g. a symbol-table index element) must be stored as a STROKE, not a TEXT or
+GEO element.
+
+---
+
 ## `recognizeElements` — response shape and latency
 
 `PluginCommAPI.recognizeElements(elements, {width, height})` returns

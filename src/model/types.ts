@@ -9,6 +9,7 @@ export interface SymbolRecord {
   id: string;
   defPage: number; // hint — may be stale if user inserted/deleted pages
   refs: RefLocation[];
+  previewPath?: string; // absolute path to the lasso-preview PNG, if captured
 }
 
 // Full symbol table, stored as SD_TABLE: + JSON in a text element on page 0.

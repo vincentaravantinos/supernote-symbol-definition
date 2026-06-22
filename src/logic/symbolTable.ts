@@ -29,53 +29,54 @@ async function findTableNum(filePath: string): Promise<number | null> {
 // exist yet (first Define on a fresh note).
 export async function readTable(filePath: string): Promise<SymbolTable | null> {
   const res: any = await getElements(filePath, TABLE_PAGE);
-  if (!res?.success) return null;
+  if (!res?.success) {
+    console.error(`${LOG} readTable: getElements failed`, res);
+    return null;
+  }
   const elements: any[] = res.result ?? [];
+  console.log(`${LOG} readTable: ${elements.length} elements on page 0, types=${JSON.stringify(elements.map((e: any) => e?.type))}`);
   for (const el of elements) {
     const tag = parseTag(el?.userData);
+    console.log(`${LOG} readTable: el type=${el?.type} userData=${String(el?.userData).slice(0, 60)} tag.kind=${tag.kind}`);
     if (tag.kind === 'table') return tag.table;
   }
   return null;
 }
 
-// Persist an updated SymbolTable. If a table element already exists on page 0
-// it is replaced; otherwise a new text element is inserted.
+// Persist an updated SymbolTable. If a table stroke already exists on page 0
+// it is replaced via delete+insert; otherwise a new carrier stroke is inserted.
+// We use a STROKE element (not TEXT) because getElements is known to return strokes.
+// The carrier is a single-point white stroke at EMR origin — effectively invisible.
 export async function writeTable(filePath: string, table: SymbolTable): Promise<void> {
   const userData = buildTableTag(table);
   const existing = await findTableNum(filePath);
 
+  // Delete the old carrier before inserting the updated one.
   if (existing !== null) {
-    // Resolve fresh element to avoid stale numInPage
-    const getRes: any = await PluginFileAPI.getElement(filePath, TABLE_PAGE, existing);
-    if (getRes?.success && getRes.result) {
-      getRes.result.userData = userData;
-      await PluginFileAPI.modifyElements(filePath, TABLE_PAGE, [getRes.result]);
-      return;
-    }
+    await PluginFileAPI.deleteElements(filePath, TABLE_PAGE, [existing]);
   }
 
-  // No table yet — insert a minimal invisible text element as the carrier.
-  const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
+  // Build a single-point white stroke at (0, 0) as the carrier.
+  const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.STROKE);
   if (!cr?.success || !cr.result) {
-    console.error(`${LOG} writeTable: createElement(TEXT) failed`);
+    console.error(`${LOG} writeTable: createElement(STROKE) failed`);
     return;
   }
   const el: any = cr.result;
   el.pageNum = TABLE_PAGE;
   el.userData = userData;
-  // Tiny rect at the top-left corner so it doesn't obscure content.
-  el.textBox = {
-    textContentFull: '',
-    textRect: {left: 0, top: 0, right: 1, bottom: 1},
-    fontSize: 8,
-    textAlign: 0,
-    textBold: 0,
-    textItalics: 0,
-    textFrameWidthType: 0,
-    textFrameStyle: 0,
-    textEditable: 0,
-  };
-  await PluginFileAPI.insertElements(filePath, TABLE_PAGE, [el]);
+  // Invisible: white pen, minimal size, single point at origin.
+  el.stroke.thickness  = 1;
+  el.stroke.layerNum   = 0;
+  el.stroke.penColor   = 0xFE; // white
+  el.stroke.penType    = 10;   // fineliner
+  el.stroke.maxX       = 1;
+  el.stroke.maxY       = 1;
+  await el.stroke.points.setRange(0, 1, [{x: 0, y: 0}]);
+  await el.stroke.pressures.setRange(0, 1, [0]);
+
+  const insRes: any = await PluginFileAPI.insertElements(filePath, TABLE_PAGE, [el]);
+  console.log(`${LOG} writeTable: insertElements success=${insRes?.success} err=${insRes?.error}`);
 }
 
 // ---- higher-level helpers ---------------------------------------------------

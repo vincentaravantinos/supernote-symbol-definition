@@ -167,15 +167,15 @@ Throwaway code behind the template button; findings → `SDK_DOC.md`.
       (define; others alert "not yet implemented").
 - [x] **2.3** `index.js` — register button(s) per spike 0.1 outcome.
 
-## Phase 3 — Use symbol
+## Phase 3 — Use symbol ✓
 
-- [ ] **3.1** `App.tsx` — plugin view doubles as busy card *and* symbol
-      picker (names from table; tap → callback; transparent backdrop, solid
-      card — e-ink rules). Per spike 0.3; else dialog-iteration fallback.
-- [ ] **3.2** `src/logic/useSymbolAction.ts` (new) — sidebar flow: table →
+- [x] **3.1** `App.tsx` — plugin view doubles as busy card *and* symbol
+      picker (ink preview via `generateLassoPreview`; tap → callback;
+      transparent backdrop, solid card — e-ink rules).
+- [x] **3.2** `src/logic/useSymbolAction.ts` (new) — sidebar flow: table →
       picker → copy def strokes (fresh, by tag) → insert tagged copies at
       fixed position + stroke link → table update → reload.
-- [ ] **3.3** `index.js` — sidebar button wiring.
+- [x] **3.3** `index.js` — sidebar button wiring.
 
 ## Phase 4 — Go to definition
 

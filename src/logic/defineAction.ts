@@ -1,7 +1,7 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES, DEF_THICKNESS_MULT} from '../constants';
 import {PageSize} from '../model/types';
-import {buildDefTag, buildDefmTag} from '../utils/tags';
+import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
 import {sweepHLOnPage} from './resolve';
@@ -15,9 +15,14 @@ export async function defineAction(
   page: number,
   elements: any[],
 ): Promise<string | null> {
-  const strokes = elements.filter(e => e?.type === ELEMENT_TYPES.STROKE);
+  // Only process truly untagged strokes; skip plugin-managed carriers (table, hl).
+  const strokes = elements.filter(
+    e => e?.type === ELEMENT_TYPES.STROKE && parseTag(e?.userData).kind === 'unknown',
+  );
   const skipped = elements.length - strokes.length;
   if (strokes.length === 0) return 'No strokes in selection — please lasso handwriting.';
+
+  const id = makeSymbolId();
 
   // 1. Get page size for EMR rescaling.
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
@@ -31,15 +36,31 @@ export async function defineAction(
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read stroke data.';
 
-  // 3. Sweep any stale highlight on this page before mutating.
+  // 3. Capture lasso preview PNG while the lasso is still active.
+  let previewPath: string | undefined;
+  try {
+    const pluginDir = await PluginManager.getPluginDirPath();
+    if (!pluginDir) throw new Error('no plugin dir');
+    const previewFile = `${pluginDir}/preview_${id}.png`;
+    const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
+    if (prevRes?.success && prevRes.result?.imagePath) {
+      previewPath = prevRes.result.imagePath;
+      console.log(`${LOG} defineAction: preview saved to ${previewPath}`);
+    } else {
+      console.warn(`${LOG} defineAction: generateLassoPreview failed`, prevRes);
+    }
+  } catch (e) {
+    console.warn(`${LOG} defineAction: generateLassoPreview threw`, e);
+  }
+
+  // 4. Sweep any stale highlight on this page before mutating.
   await sweepHLOnPage(filePath, page);
 
-  // 4. Dismiss lasso and save before file-level mutations.
+  // 5. Dismiss lasso and save before file-level mutations.
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
 
-  // 5. Build tagged, thickened copies (anchor = first stroke, members = rest).
-  const id = makeSymbolId();
+  // 6. Build tagged, thickened copies (anchor = first stroke, members = rest).
   const newEls: any[] = [];
   for (let i = 0; i < validStrokes.length; i++) {
     const userData = i === 0 ? buildDefTag(id) : buildDefmTag(id);
@@ -55,24 +76,24 @@ export async function defineAction(
   }
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
-  // 6. Insert new before delete (crash-safe ordering).
+  // 7. Insert new before delete (crash-safe ordering).
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
   if (!insRes?.success) {
     console.error(`${LOG} defineAction: insertElements failed`, insRes);
     return 'Failed to insert definition strokes.';
   }
 
-  // 7. Delete originals.
+  // 8. Delete originals.
   const originalNums = strokes.map((e: any) => e.numInPage as number);
   await PluginFileAPI.deleteElements(filePath, page, originalNums);
 
-  // 8. Update symbol table.
-  await upsertSymbol(filePath, {id, defPage: page, refs: []});
+  // 9. Update symbol table.
+  await upsertSymbol(filePath, {id, defPage: page, refs: [], previewPath});
 
-  // 9. Reload so thickened strokes render.
+  // 10. Reload so thickened strokes render.
   await PluginCommAPI.reloadFile();
 
   const notice = skipped > 0 ? ` (${skipped} non-stroke element(s) ignored)` : '';
-  console.log(`${LOG} defineAction: defined id=${id} page=${page}`);
+  console.log(`${LOG} defineAction: defined id=${id} page=${page} preview=${!!previewPath}`);
   return `Symbol defined.${notice}`;
 }
