@@ -7,24 +7,26 @@ for *what* the plugin does, not *how* it does it.
 ## Overview
 
 The plugin lets a Supernote user mark a piece of handwriting (e.g. a function
-or variable name written while doing maths / pseudocode) as a named **symbol
+or variable name written while doing maths / pseudocode) as a **symbol
 definition**, later insert **references** to that symbol elsewhere in the
-note, jump from a reference back to its definition, and rename a symbol so
+note, jump from a reference back to its definition, and redefine a symbol so
 that the definition and every reference update together.
 
-The note keeps a **symbol table**: one entry per defined symbol, each with a
-name, its definition location, and the locations of all its references.
+Symbols are purely visual — identified by the ink itself, not by any
+recognised text name. The user recognises their own handwriting in the picker.
+
+The note keeps a **symbol table**: one entry per defined symbol, with its
+definition location and the locations of all its references.
 
 ## Core operations
 
 ### Define symbol
-**Trigger**: user lassoes handwriting representing a symbol name (e.g.
-"my_function") and presses **Define Symbol**.
+**Trigger**: user lassoes handwriting and presses **Define Symbol**.
 
 **Outcome**:
 - The lassoed strokes are registered as a new symbol's definition in the
-  symbol table (name derived via `recognizeElements`, see Open questions).
-- The definition is marked visually as a definition (e.g. thicker stroke).
+  symbol table (identified by an internal ID; no text name is extracted).
+- The definition is marked visually (thicker stroke).
 - The symbol becomes available for use everywhere in the note.
 
 ### Use a defined symbol (insert a reference)
@@ -33,9 +35,12 @@ name, its definition location, and the locations of all its references.
 defined in the file.
 
 **Outcome**:
-- A copy of the symbol's definition content is inserted into the current
-  page at a fixed position; the user then lasso-drags it into place.
-- The inserted copy is marked visually as a reference (e.g. underlined).
+- The picker shows a visual preview of each defined symbol's ink. The user
+  taps one to insert it.
+- A copy of the symbol's definition strokes is inserted at a fixed position
+  on the current page; the user lasso-drags it into place.
+- The inserted copy is marked visually as a reference (underlined via a
+  native stroke link whose destination is the definition's page).
 - The symbol table records this new location as one of the symbol's
   references.
 
@@ -58,19 +63,17 @@ defined in the file.
 - Enhancement (if validated on-device): a direct tap on the reference link
   also triggers the highlight, without pressing the button first.
 
-### Rename symbol
-**Trigger**: user writes the new name by hand somewhere on the page, then
-lassoes the symbol's **definition together with the freshly written
-new-name strokes** and presses **Rename Symbol**. The non-definition
-strokes in the selection are the new name (their text is recognized for the
-symbol table).
+### Redefine symbol
+**Trigger**: user writes replacement handwriting somewhere on the page, then
+lassoes the symbol's **definition together with the new strokes** and presses
+**Rename Symbol**.
 
 **Outcome**:
-- The definition's content is replaced with the new name.
-- Every reference to the symbol, on any page, is replaced with the new name
+- The definition's ink is replaced with the new (untagged) strokes from the
+  selection.
+- Every reference to the symbol, on any page, is replaced with the new ink
   too.
-- The symbol table entry is updated (new name, same id, same reference
-  locations).
+- The symbol table entry is updated (same id, same reference locations).
 
 ## Persistence requirements
 
@@ -79,8 +82,7 @@ device being powered off, the app restarting, or the page being reloaded
 between operations. After power-on, the user must be able to define, use, go
 to, or rename a symbol without the plugin losing track of:
 
-- the symbol table (every symbol's name, definition location, reference
-  locations),
+- the symbol table (every symbol's definition location and reference locations),
 - which on-page elements are definitions vs. references, and which symbol
   they belong to.
 
@@ -92,8 +94,7 @@ no state may live only in JS memory across operations. (See
 ## Data model (sketch — refine during implementation)
 
 - A note-level **symbol table** element (one per note), holding a JSON list of
-  symbols: `{ id, name, definition: {page, nums[]}, references: [{page,
-  nums[]}] }`.
+  symbols: `{ id, defPage, refs: [{page, refId}] }` — no text name.
 - Definition and reference elements tagged with a prefix carrying the symbol
   `id` (e.g. `SD_DEF:<id>`, `SD_REF:<id>`), analogous to collapse_expand's
   `CE_PART:`/`CE_MASK:` tagging.
@@ -111,7 +112,7 @@ no state may live only in JS memory across operations. (See
   be intercepted by a plugin. Defined behaviour: references to a deleted
   definition become inert ink; the next plugin operation that notices the
   loss warns the user (e.g. "Symbol 'foo': definition deleted, 3 references
-  remain") and cleans up the symbol table.
+  remain as inert ink") and cleans up the symbol table.
 - Known v1 limitation: inserting/deleting pages shifts page numbers, so an
   existing reference link can jump to the wrong page until the plugin
   detects the shift (self-heal or rename), at which point it auto-repairs
@@ -142,11 +143,9 @@ and should be validated on-device before committing to a design:
    plus fresh handwriting → rename). Either way a sidebar button hosts "Use
    Defined Symbol".
 
-3. **Recognizing a symbol's name from handwriting.** `PluginCommAPI.
-   recognizeElements(elements, size)` returns recognized text for a set of
-   elements — this looks sufficient to turn "my_function" handwriting into
-   the string shown in the symbol picker. Needs on-device validation of
-   accuracy/latency for short identifier-like text.
+3. **Recognizing a symbol's name from handwriting.** *Resolved (dropped):*
+   symbols are purely visual — no name is extracted. The picker shows ink
+   previews; `recognizeElements` is not used.
 
 4. **Auto-expanding the lasso to a symbol's full content.** The plugin cannot
    intercept the lasso gesture itself. On button press, it reads whatever was

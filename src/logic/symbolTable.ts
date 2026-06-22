@@ -139,10 +139,10 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
     if (!defFound) {
       const refCount = sym.refs.length;
       console.warn(
-        `${LOG} healTable: symbol '${sym.name}' definition deleted; ` +
+        `${LOG} healTable: symbol ${sym.id} definition deleted; ` +
         `${refCount} reference(s) will become inert ink`,
       );
-      alert(`Symbol '${sym.name}': definition deleted. ${refCount} reference(s) remain as inert ink.`);
+      alert(`A symbol's definition was deleted. ${refCount} reference(s) remain as inert ink.`);
       changed = true;
       continue; // drop symbol from table
     }

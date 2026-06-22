@@ -1,10 +1,10 @@
-import {TAG_DEF, TAG_DEFM, TAG_REF, TAG_TABLE, TAG_HL, SCHEMA_V} from '../constants';
+import {TAG_DEF, TAG_DEFM, TAG_REF, TAG_TABLE, TAG_HL} from '../constants';
 import {ParsedTag, SymbolTable} from '../model/types';
 
 // ---- builders ---------------------------------------------------------------
 
-export function buildDefTag(id: string, name: string): string {
-  return TAG_DEF + JSON.stringify({v: SCHEMA_V, id, name});
+export function buildDefTag(id: string): string {
+  return TAG_DEF + id;
 }
 
 export function buildDefmTag(id: string): string {
@@ -29,13 +29,8 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
   if (!userData) return {kind: 'unknown'};
 
   if (userData.startsWith(TAG_DEF)) {
-    try {
-      const payload = JSON.parse(userData.slice(TAG_DEF.length));
-      if (typeof payload.id === 'string' && typeof payload.name === 'string') {
-        return {kind: 'def', id: payload.id, name: payload.name};
-      }
-    } catch {}
-    return {kind: 'unknown'};
+    const id = userData.slice(TAG_DEF.length);
+    return id ? {kind: 'def', id} : {kind: 'unknown'};
   }
 
   if (userData.startsWith(TAG_DEFM)) {

@@ -23,7 +23,6 @@ console.log(`${LOG} init build=${BUILD_TAG}`);
 
 const icon = Image.resolveAssetSource(require('./assets/icon.png')).uri;
 
-// SPIKE 0.1: register three lasso-toolbar buttons. Do all three appear?
 PluginManager.registerButton(2, ['NOTE'], {
   id: BTN_DEFINE_ID, name: BTN_DEFINE_NAME, icon,
   editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
@@ -45,8 +44,6 @@ PluginManager.registerButton(2, ['NOTE'], {
   res => console.log(`${LOG} registerButton RENAME:`, res),
   err => console.log(`${LOG} registerButton RENAME err:`, err),
 );
-
-// SPIKE 0.2: register a sidebar button (type 1). Does it appear and fire?
 PluginManager.registerButton(1, ['NOTE'], {
   id: BTN_USE_ID, name: BTN_USE_NAME, icon,
   editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
@@ -68,9 +65,8 @@ PluginManager.registerButtonListener({
 });
 console.log(`${LOG} registerButtonListener done`);
 
-// SPIKE 0.8/0.9: motion listener — ACTION_DOWN (action=0) dispatches by
-// toolType: 2=pen (0.8 pending-highlight path), 1=finger (0.9 Promise.all path).
-// ACTION_UP (1) / MOVE (2) / CANCEL (3) ignored.
+// Motion listener: ACTION_DOWN (0) dispatches by toolType (1=finger, 2=pen).
+// Phase 4 will wire this to the highlight flow.
 try {
   PluginManager.registerMotionListener(1, {
     onMsg: m => {

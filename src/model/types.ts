@@ -7,7 +7,6 @@ export interface RefLocation {
 // One symbol entry in the symbol table.
 export interface SymbolRecord {
   id: string;
-  name: string;
   defPage: number; // hint — may be stale if user inserted/deleted pages
   refs: RefLocation[];
 }
@@ -38,7 +37,7 @@ export interface PageSize {
 
 // Discriminated union returned by tags.parseTag.
 export type ParsedTag =
-  | {kind: 'def';   id: string; name: string}
+  | {kind: 'def';   id: string}
   | {kind: 'defm';  id: string}
   | {kind: 'ref';   id: string; refId: string}
   | {kind: 'table'; table: SymbolTable}

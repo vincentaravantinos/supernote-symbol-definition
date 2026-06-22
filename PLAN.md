@@ -160,12 +160,12 @@ Throwaway code behind the template button; findings → `SDK_DOC.md`.
 - [x] **1.6** `src/logic/resolve.ts` (new) — resolve tagged elements on a
       page (`getElements` + tag filter); full-note scan helper.
 
-## Phase 2 — Define
+## Phase 2 — Define ✓
 
-- [ ] **2.1** `src/logic/defineAction.ts` (new) — full Define flow.
-- [ ] **2.2** `src/index.ts` — selection classifier (by tags) + routing
+- [x] **2.1** `src/logic/defineAction.ts` (new) — full Define flow.
+- [x] **2.2** `src/index.ts` — selection classifier (by tags) + routing
       (define; others alert "not yet implemented").
-- [ ] **2.3** `index.js` — register button(s) per spike 0.1 outcome.
+- [x] **2.3** `index.js` — register button(s) per spike 0.1 outcome.
 
 ## Phase 3 — Use symbol
 
