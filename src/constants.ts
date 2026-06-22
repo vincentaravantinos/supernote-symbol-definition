@@ -5,13 +5,11 @@ export function dlog(...args: any[]): void {
   if (DEBUG) console.log(...args);
 }
 
-export const BUILD_TAG = 's1r4';
+export const BUILD_TAG = 's1r7';
 
 // Lasso-toolbar buttons (type 2).
 export const BTN_DEFINE_ID   = 201;
 export const BTN_DEFINE_NAME = 'Define Symbol';
-export const BTN_GOTO_ID     = 202;
-export const BTN_GOTO_NAME   = 'Go to Definition';
 export const BTN_RENAME_ID   = 203;
 export const BTN_RENAME_NAME = 'Rename Symbol';
 

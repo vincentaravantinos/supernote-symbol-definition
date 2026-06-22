@@ -6,6 +6,7 @@ import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elem
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
+import {cacheRefRect, emrBboxToScreenRect} from './refRectCache';
 
 function makeRefId(): string {
   return 'ref_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -125,6 +126,20 @@ export async function useSymbolAction(
 
   // 12. Final reload so link + strokes all render.
   await PluginCommAPI.reloadFile();
+
+  // 13. Warm the ref-rect cache for the primary go-to-def path (finger tap).
+  if (bbox) {
+    const refEmrBbox = {
+      minX: bbox.minX + emrDelta.x, minY: bbox.minY + emrDelta.y,
+      maxX: bbox.maxX + emrDelta.x, maxY: bbox.maxY + emrDelta.y,
+    };
+    const screenRect = emrBboxToScreenRect(refEmrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    cacheRefRect(currentPage, {
+      symbolId: sym.id, refId, defPage: sym.defPage, filePath,
+      screenLeft: screenRect.left, screenTop: screenRect.top,
+      screenRight: screenRect.right, screenBottom: screenRect.bottom,
+    });
+  }
 
   console.log(`${LOG} useSymbolAction: inserted ref=${refId} sym=${sym.id} page=${currentPage}`);
   return null;

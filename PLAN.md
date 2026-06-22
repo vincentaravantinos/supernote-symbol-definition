@@ -177,25 +177,20 @@ Throwaway code behind the template button; findings → `SDK_DOC.md`.
       fixed position + stroke link → table update → reload.
 - [x] **3.3** `index.js` — sidebar button wiring.
 
-## Phase 4 — Go to definition
+## Phase 4 — Go to definition ✓
 
-- [ ] **4.1** `src/logic/refRectCache.ts` (new) — per-page cache of
-      `{rect, symbolId, refId, defPage, bbox, filePath}` entries. Populated when
-      a reference is inserted (Phase 3) and lazily rebuilt from `getElements` on
-      first `ACTION_DOWN` on a new page after restart. Exposed as
-      `cacheRefRect(page, entry)` and `hitTest(page, x, y) → entry | null`.
-- [ ] **4.2** `src/logic/highlightManager.ts` (new) — `goToDefWithHighlight(defPage, bbox, filePath)`:
-      fires `Promise.all([insertSDHL(defPage, bbox, filePath), pollForPage(defPage)])`,
-      then `reloadFile()`. `pollForPage` tight-polls `getCurrentPageNum()` (no
-      `setTimeout`) until result equals defPage. Also exports `sweepHL(filePath, page)`
-      called by every operation to delete stale `SD_HL` elements before acting.
-- [ ] **4.3** `src/logic/gotoDefAction.ts` (new) — lasso `SD_REF` → lookup
-      symbol → show info card ("'foo' defined on page N") + call
-      `goToDefWithHighlight` in background (user navigates manually, secondary path).
-- [ ] **4.4** `src/index.ts` + `index.js` — motion listener `ACTION_DOWN`
-      (toolType=1, finger): hit-test refRectCache; on hit call
-      `goToDefWithHighlight` immediately (primary path — one gesture).
-      Route `SD_REF` lasso selections to gotoDefAction (secondary path).
+- [x] **4.1** `src/logic/refRectCache.ts` (new) — per-page screen-rect cache,
+      populated on insert and lazily rebuilt from `getElements` on first
+      `ACTION_DOWN` per page. `cacheRefRect`, `hitTest`, `ensurePageLoaded`.
+- [x] **4.2** `src/logic/highlightManager.ts` (new) — `goToDefWithHighlight`:
+      `Promise.all([sweepHL+buildGEO+insertSDHL, pollForPage])` then `reloadFile`.
+      Tight-polls `getCurrentPageNum()` (no `setTimeout`).
+- [x] **4.3** ~~`gotoDefAction.ts` (secondary path)~~ — **dropped**: finger-tap
+      alone is sufficient; no lasso-button path needed. Removed from codebase
+      and spec.
+- [x] **4.4** `src/index.ts` + `index.js` — motion listener `ACTION_DOWN`
+      (toolType=1): `ensurePageLoaded` → `hitTest` → `goToDefWithHighlight`
+      (fire-and-forget). `BTN_GOTO` button removed.
 
 ## Phase 5 — Rename
 

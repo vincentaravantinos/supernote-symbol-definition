@@ -45,23 +45,18 @@ defined in the file.
   references.
 
 ### Go to definition
-**Trigger** (two paths):
-- Navigation: the user **taps** the reference — every reference is a native
-  stroke link whose underline doubles as the reference marking and whose
-  destination is the definition's page (the SDK offers no page-navigation
-  API, so navigation rides on the device's own link mechanism).
-- Highlight: the user lassoes a reference (the lasso is expanded to cover
-  the symbol's full content, see Open questions) and presses **Go to
-  Definition**.
+**Trigger**: the user **finger-taps** a reference. Every reference is a
+native stroke link whose underline doubles as the reference marking and
+whose destination is the definition's page (the SDK offers no
+page-navigation API, so navigation rides on the device's own link
+mechanism). No button or lasso interaction is required.
 
 **Outcome**:
-- On button press, a temporary light-grey outline is placed around the
-  definition on its page immediately, and the plugin reports which page the
-  definition is on. When the user then taps the link (or flips to that
-  page), the highlight is already visible on arrival.
-- The highlight disappears at the next pen touch on the definition's page.
-- Enhancement (if validated on-device): a direct tap on the reference link
-  also triggers the highlight, without pressing the button first.
+- The plugin detects the finger tap via the motion listener and fires a
+  highlight concurrently with the native link jump.
+- A temporary light-grey outline appears around the definition when the
+  user arrives on that page — visible immediately, with no extra touch.
+- The highlight is swept before the next plugin operation on that page.
 
 ### Redefine symbol
 **Trigger**: user writes replacement handwriting somewhere on the page, then

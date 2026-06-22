@@ -1,6 +1,6 @@
 import {PluginCommAPI, PluginNoteAPI, PluginManager} from 'sn-plugin-lib';
 import {
-  BTN_DEFINE_ID, BTN_GOTO_ID, BTN_RENAME_ID,
+  BTN_DEFINE_ID, BTN_RENAME_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
 } from './constants';
 import {acquireBusy, releaseBusy} from './logic/busy';
@@ -8,6 +8,8 @@ import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {showBusy, setIdle} from './logic/pickerBridge';
+import {goToDefWithHighlight} from './logic/highlightManager';
+import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 
 // ---- selection classifier ---------------------------------------------------
 
@@ -35,10 +37,40 @@ function classifySelection(elements: any[]): SelectionKind {
   return 'mixed';
 }
 
-// ---- motion listener hook (Phase 4 will populate this) ---------------------
+// ---- motion listener --------------------------------------------------------
 
-export async function onMotionDown(_toolType: number): Promise<void> {
-  // Phase 4: hit-test refRectCache and fire goToDefWithHighlight.
+let _motionPage = -1;
+let _motionFile: string | null = null;
+let _highlightInFlight = false;
+
+// Called from index.js for every ACTION_DOWN with toolType=1 (finger).
+export async function onMotionDown(x: number, y: number): Promise<void> {
+  const [pageRes, pathRes]: any[] = await Promise.all([
+    PluginCommAPI.getCurrentPageNum(),
+    PluginCommAPI.getCurrentFilePath(),
+  ]);
+  const page: number     = pageRes?.success  ? pageRes.result  : -1;
+  const filePath: string = pathRes?.success  ? pathRes.result  : '';
+  if (!filePath || page < 0) return;
+
+  // Warm the cache when entering a new page.
+  if (page !== _motionPage || filePath !== _motionFile) {
+    if (_motionPage >= 0) invalidatePage(_motionPage);
+    _motionPage = page;
+    _motionFile = filePath;
+    await ensurePageLoaded(filePath, page);
+  }
+
+  if (_highlightInFlight) return;
+
+  const hit = hitTest(page, x, y);
+  if (!hit) return;
+
+  _highlightInFlight = true;
+  console.log(`${LOG} onMotionDown: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
+  goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId)
+    .catch(e => console.error(`${LOG} goToDefWithHighlight error`, e))
+    .finally(() => { _highlightInFlight = false; });
 }
 
 // ---- lasso button handler --------------------------------------------------
@@ -65,21 +97,20 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     const elements: any[]  = elementsRes?.success ? (elementsRes.result ?? []) : [];
     if (elements.length === 0) { resultMessage = 'Please make a selection first.'; return; }
 
-    showBusy();
-    try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-
     console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} build=${BUILD_TAG}`);
 
     const kind = classifySelection(elements);
     try {
       if (buttonId === BTN_DEFINE_ID) {
-        if (kind === 'goto' || kind === 'rename') {
-          resultMessage = 'Selection contains tagged strokes — use Go to Definition or Rename instead.';
+        if (kind === 'goto') {
+          resultMessage = 'These are reference strokes — tap them with your finger to jump to the definition.';
+        } else if (kind === 'rename') {
+          resultMessage = 'Selection contains definition strokes — use Rename Symbol instead.';
         } else {
+          showBusy();
+          try { await PluginManager.showPluginView(); viewShown = true; } catch {}
           resultMessage = await defineAction(filePath, page, elements);
         }
-      } else if (buttonId === BTN_GOTO_ID) {
-        resultMessage = 'Go to Definition — not yet implemented.';
       } else if (buttonId === BTN_RENAME_ID) {
         resultMessage = 'Rename Symbol — not yet implemented.';
       }
