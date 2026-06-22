@@ -135,6 +135,17 @@ loaded note as a precondition for `modifyElements`.
 
 ---
 
+## `getElements` argument order is reversed vs. all other file APIs
+
+`PluginFileAPI.getElements(page, notePath)` takes `page` first and `notePath`
+second. Every other `PluginFileAPI` call that takes both — `insertElements`,
+`modifyElements`, `deleteElements`, `getElement`, `getPageSize`,
+`getElementNumList`, `getElementCounts` — takes `notePath` first and `page`
+second. Pass them in the wrong order and TypeScript will catch the type error
+(string vs. number), but the asymmetry is easy to miss.
+
+---
+
 ## Stroke links (`Link.category = 1`)
 
 A stroke (handwritten) link is a `Link` element with `category = 1` whose
@@ -318,6 +329,162 @@ Practical consequences:
   background thread.
 - **`getCacheElement` (PluginCommAPI)** exists but is undocumented; likely a
   cache-backed element read. Semantics unconfirmed — avoid until documented.
+
+---
+
+## Motion listener fires after page navigation; `getCurrentPageNum` reflects new page immediately
+
+`PluginManager.registerMotionListener` `ACTION_DOWN` events fire normally
+after a page navigation triggered by a native link tap. `getCurrentPageNum()`
+called from within that handler returns the **new** page number immediately —
+there is no lag between the page changing and the API reflecting it.
+
+The motion listener is active on the destination page without any
+re-registration. `toolType` correctly reflects the input type: 1 for finger,
+2 for pen. A finger `ACTION_DOWN` fires when the user taps a stroke link —
+before the native link jump completes — making it usable as a hook to start
+work before navigation lands.
+
+---
+
+## `Promise.all` concurrent bridge calls and tight-polling for page arrival
+
+`Promise.all` with multiple concurrent in-flight bridge calls works correctly
+in the Supernote JS runtime. Two branches run in parallel:
+
+```typescript
+await Promise.all([
+  insertSDHL(filePath, defPage),   // cross-page insert (bridge calls)
+  pollForPage(defPage),            // tight-polls getCurrentPageNum
+]);
+await reloadFile();                // now on defPage — renders immediately
+```
+
+**Tight-polling without `setTimeout`**: each `await getCurrentPageNum()` is a
+bridge call that resolves and ticks the JS runtime, allowing the next iteration
+to proceed without needing `setTimeout`. This avoids the idle-timer constraint
+(see *JS timers don't fire while the plugin is idle*). Observed: ~25 ms per
+poll, 17 polls over ~430 ms for a typical page transition.
+
+**Why this makes a cross-page insert visible on first arrival**: the insert
+writes the real file immediately. The poll detects the page change (the user
+has navigated there). `reloadFile()` is then called while that page is current,
+syncing its cache from the real file. The element is visible on first arrival
+with no user touch required.
+
+**Timing**: the two `Promise.all` branches interleave freely. The insert branch
+fires several bridge calls (createElement, saveCurrentNote, insertElements);
+each resolving call also ticks the runtime and advances the poll. In practice
+the insert finishes slightly before or after arrival, and `reloadFile()` is
+called within milliseconds of whichever settles last.
+
+---
+
+## `recognizeElements` — response shape and latency
+
+`PluginCommAPI.recognizeElements(elements, {width, height})` returns
+`{success: boolean, result: string}` where `result` is the recognized text as
+a plain string (e.g. `"Et"`). Typical latency for a short handwritten word
+(3 strokes, ~200 points total) is ~2.4 s. Pass the elements from
+`getLassoElements` directly; the `size` argument is the page dimensions in px
+from `PluginFileAPI.getPageSize`.
+
+---
+
+## `alert()` is suppressed while `showPluginView` is active
+
+Calling `alert()` while the plugin view is displayed via
+`PluginManager.showPluginView()` silently does nothing — the dialog does not
+appear. Close the plugin view with `closePluginView()` before calling `alert()`
+(or before any blocking dialog).
+
+---
+
+## `reloadFile()` only refreshes the current page's render cache
+
+`reloadFile()` syncs the cached copy from the real file for the **currently
+displayed page** only. A cross-page `insertElements` call correctly persists
+the element to the real file, but the target page does not re-render until the
+user navigates away from it and back (which triggers a fresh cache load for
+that page).
+
+Consequence for cross-page operations: if you insert an element on page A
+while the user is on page B, `reloadFile()` does not make that element visible
+when the user first navigates to page A. It becomes visible on a
+*second* visit.
+
+**Workaround**: fire `Promise.all([insertElement(targetPage, ...), pollForPage(targetPage)])`,
+then `reloadFile()`. The insert writes the real file cross-page immediately;
+the poll detects arrival on the target page (which is now current); `reloadFile()`
+refreshes that page's cache. The element is visible on first arrival with no
+user interaction. See `Promise.all` concurrent bridge-call pattern below.
+
+---
+
+## `insertElements` return value is unreliable for stroke links
+
+`insertElements` for a `category = 1` stroke link can return `null` or
+`undefined` even when the insert succeeds and the link is visibly rendered on
+the page. Do not gate post-insert logic on `insertRes?.success` for stroke
+links. Verify success by observing the on-page result (e.g. a
+`getElementNumList` diff before and after, or simply inspecting the rendered
+page).
+
+---
+
+## Stroke re-insertion requires EMR coordinate rescaling
+
+Points drained from an existing stroke via `stroke.points.getRange()` are in
+that stroke's EMR coordinate space, whose bounds are `el.maxX` × `el.maxY`.
+A newly created element (via `createElement`) is set up in the **page's**
+native EMR space, whose bounds are `PointUtils.getRealMaxX(pageSize)` ×
+`PointUtils.getRealMaxY(pageSize)`. If these two spaces differ, the points
+land at the wrong position when inserted.
+
+Always rescale before writing points to a new element:
+
+```
+const pageMaxX = PointUtils.getRealMaxX(pageSize);
+const pageMaxY = PointUtils.getRealMaxY(pageSize);
+const sx = el.maxX > 0 ? pageMaxX / el.maxX : 1;
+const sy = el.maxY > 0 ? pageMaxY / el.maxY : 1;
+const rescaled = points.map(p => ({
+  x: Math.round(p.x * sx + emrDelta.x),
+  y: Math.round(p.y * sy + emrDelta.y),
+}));
+await newEl.stroke.points.setRange(0, rescaled.length, rescaled);
+```
+
+`emrDelta` is `{x: 0, y: 0}` for a same-position re-insert; set it to
+translate the stroke to a new position.
+
+---
+
+## Multiple lasso-toolbar buttons are supported
+
+At least **three** `type = 2` lasso-toolbar buttons registered by the same
+plugin all appear simultaneously in the toolbar and fire independently. Each
+fires with its own `id` and `name` in the `ButtonListener.onButtonPress` event.
+There is no known cap below 3; more have not been tested.
+
+---
+
+## Sidebar buttons (type 1) work inside notes
+
+`PluginManager.registerButton(1, ['NOTE'], {...})` successfully registers a
+sidebar button visible while a note is open. It fires `onButtonPress` with the
+registered `id` and `name`, same as lasso-toolbar buttons. No `editDataTypes`
+restriction applies (the button is always enabled regardless of selection).
+
+---
+
+## `showPluginView` renders an interactive surface — Touchables work
+
+A `TouchableOpacity` (and by extension any pressable React Native component)
+rendered inside the component registered via `AppRegistry` receives tap events
+when the view is shown via `PluginManager.showPluginView()`. `onPress` fires
+normally in the JS runtime. The plugin view is a fully interactive React Native
+surface, not just a display layer.
 
 ---
 

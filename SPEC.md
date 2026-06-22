@@ -34,24 +34,36 @@ defined in the file.
 
 **Outcome**:
 - A copy of the symbol's definition content is inserted into the current
-  page at the chosen location.
+  page at a fixed position; the user then lasso-drags it into place.
 - The inserted copy is marked visually as a reference (e.g. underlined).
 - The symbol table records this new location as one of the symbol's
   references.
 
 ### Go to definition
-**Trigger**: user lassoes a reference to a symbol (the lasso is expanded to
-cover the symbol's full content, see Open questions) and presses **Go to
-Definition**.
+**Trigger** (two paths):
+- Navigation: the user **taps** the reference — every reference is a native
+  stroke link whose underline doubles as the reference marking and whose
+  destination is the definition's page (the SDK offers no page-navigation
+  API, so navigation rides on the device's own link mechanism).
+- Highlight: the user lassoes a reference (the lasso is expanded to cover
+  the symbol's full content, see Open questions) and presses **Go to
+  Definition**.
 
 **Outcome**:
-- The view moves to the page containing the symbol's definition.
-- The definition is highlighted (e.g. temporary light-grey overlay).
+- On button press, a temporary light-grey outline is placed around the
+  definition on its page immediately, and the plugin reports which page the
+  definition is on. When the user then taps the link (or flips to that
+  page), the highlight is already visible on arrival.
+- The highlight disappears at the next pen touch on the definition's page.
+- Enhancement (if validated on-device): a direct tap on the reference link
+  also triggers the highlight, without pressing the button first.
 
 ### Rename symbol
-**Trigger**: user lassoes a symbol's **definition** (lasso expanded to the
-symbol's full content) and presses **Rename Symbol**, then supplies the new
-name.
+**Trigger**: user writes the new name by hand somewhere on the page, then
+lassoes the symbol's **definition together with the freshly written
+new-name strokes** and presses **Rename Symbol**. The non-definition
+strokes in the selection are the new name (their text is recognized for the
+symbol table).
 
 **Outcome**:
 - The definition's content is replaced with the new name.
@@ -89,37 +101,46 @@ no state may live only in JS memory across operations. (See
   needs a concrete mechanism — likely modifying `stroke.thickness`/`penType`
   for definitions and adding an underline geometry/stroke for references.
 
-## Constraints / open scope questions for the architect-challenge
+## Scope decisions (confirmed 2026-06-12)
 
-- Single note vs. cross-note symbols: v1 should probably scope the symbol
-  table to a single `.note` file, like collapse_expand scopes sections to a
-  single page. Confirm before implementing "use defined symbol" across files.
-- What happens if a referenced symbol is deleted, or its definition lassoed
-  and deleted directly (not via Rename)? Needs a defined behaviour (e.g.
-  references become inert, or deletion is blocked while references exist).
+- Symbols are scoped to a single `.note` file: a symbol defined in one note
+  is only listed and usable inside that note.
+- v1 symbol content is **handwritten strokes only**; pictures, text boxes
+  and geometry in a Define selection are ignored (with a notice).
+- Deleting a definition or reference by hand (eraser, lasso-delete) cannot
+  be intercepted by a plugin. Defined behaviour: references to a deleted
+  definition become inert ink; the next plugin operation that notices the
+  loss warns the user (e.g. "Symbol 'foo': definition deleted, 3 references
+  remain") and cleans up the symbol table.
+- Known v1 limitation: inserting/deleting pages shifts page numbers, so an
+  existing reference link can jump to the wrong page until the plugin
+  detects the shift (self-heal or rename), at which point it auto-repairs
+  the affected links.
 
 ## Open questions / SDK feasibility risks (to validate before implementation)
 
 These came out of a first pass over `sn-plugin-lib` 0.1.43's type definitions
 and should be validated on-device before committing to a design:
 
-1. **"Go to definition" page navigation.** No API in `PluginCommAPI` /
-   `PluginNoteAPI` / `PluginDocAPI` / `PluginManager` changes the user's
-   current page or view. Use case 2 step 6 ("it brings me to page 1") may not
-   be implementable as literally specified. Possible fallback: instead of
-   navigating, show the definition (text + a preview image via
-   `generateLayerPreviewImage`/`generateLassoPreview`) in the plugin's own
-   view (`showPluginView`).
+1. **"Go to definition" page navigation.** *Resolved (design):* no API
+   changes the user's current page, so references double as native stroke
+   links (underline style) targeting the definition's page, and the plugin
+   pre-inserts the highlight at button-press time (see Go to definition).
+   Still to validate on-device: stroke-link insertion via `insertElements`
+   (underline rendering, tap-jump on the recomputed link area), cross-page
+   highlight rendering, and the optional direct-tap detection.
 
 2. **Multiple plugin buttons.** `registerButtonRes`/`PluginManager.
    registerButton` (type 1 sidebar, 2 lasso toolbar, 3 doc-selection toolbar)
    can register several buttons with distinct ids. It's unconfirmed whether
    the lasso toolbar can show **three** plugin buttons ("Define Symbol", "Go
    to Definition", "Rename Symbol") simultaneously, or whether the UI limits
-   this. Fallback (proven by collapse_expand): **one** lasso-toolbar button
-   that dispatches based on what's selected (a definition → offer
-   rename/nothing; a reference → go-to-definition; plain handwriting → define
-   symbol).
+   this. *Decision:* spike three buttons on-device first; if the toolbar
+   won't show all three, fall back to the proven collapse_expand pattern —
+   **one** lasso-toolbar button that dispatches based on what's selected
+   (plain handwriting → define; a reference → go-to-definition; a definition
+   plus fresh handwriting → rename). Either way a sidebar button hosts "Use
+   Defined Symbol".
 
 3. **Recognizing a symbol's name from handwriting.** `PluginCommAPI.
    recognizeElements(elements, size)` returns recognized text for a set of
@@ -134,13 +155,11 @@ and should be validated on-device before committing to a design:
    lassoed — visually highlighting/expanding the on-screen lasso is a
    nice-to-have, not required for the action to work correctly.
 
-5. **Rename input UI ("draw new strokes in a window").** No ink-capture API
-   was found for a plugin-rendered drawing canvas — `showPluginView` renders
-   a normal React Native view, not a stroke-capture surface. Likely
-   alternative: ask the user to write the new name somewhere on the page,
-   then lasso *both* the symbol and the new handwriting and press **Rename
-   Symbol**, using the freshly-lassoed strokes as the new name (no modal
-   drawing window needed).
+5. **Rename input UI ("draw new strokes in a window").** *Resolved:* no
+   ink-capture API exists for a plugin-rendered drawing canvas, so rename
+   uses the alternative now specified under "Rename symbol": write the new
+   name on the page, lasso *both* the definition and the new handwriting,
+   press **Rename Symbol** (no modal drawing window).
 
 6. **Cross-page edits.** `getElements` / `insertElements` / `deleteElements`
    / `modifyElements` all take an explicit `page` argument — editing a
