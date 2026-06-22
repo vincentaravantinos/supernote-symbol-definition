@@ -1,27 +1,59 @@
 export const LOG = '[SymbolDefinition]';
 
-// Gates the PERF / SIZE / per-action diagnostic logs. Errors (`console.error`)
-// and user-facing `alert`s are never gated. Flip on while developing.
-export const DEBUG = false;
+export const DEBUG = true;
 export function dlog(...args: any[]): void {
   if (DEBUG) console.log(...args);
 }
 
-// Logged at each action start to confirm which build is actually live: pushing a
-// new .snplg doesn't always replace the running one. Bump per deploy.
-export const BUILD_TAG = 'dev';
+export const BUILD_TAG = 's1r0';
 
-export const PLUGIN_BUTTON_NAME = 'SymbolDefinition';
-export const PLUGIN_MENU_ID = 200;
+// Lasso-toolbar buttons (type 2).
+export const BTN_DEFINE_ID   = 201;
+export const BTN_DEFINE_NAME = 'Define Symbol';
+export const BTN_GOTO_ID     = 202;
+export const BTN_GOTO_NAME   = 'Go to Definition';
+export const BTN_RENAME_ID   = 203;
+export const BTN_RENAME_NAME = 'Rename Symbol';
+
+// Sidebar button (type 1).
+export const BTN_USE_ID   = 204;
+export const BTN_USE_NAME = 'Use Symbol';
 
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
-  STROKE: 0,
-  TITLE: 100,
-  PICTURE: 200,
-  TEXT: 500,
-  TEXT_DIGEST_QUOTE: 501,
-  TEXT_DIGEST_CREATE: 502,
-  LINK: 600,
-  GEO: 700,
+  STROKE:             0,
+  TITLE:            100,
+  PICTURE:          200,
+  TEXT:             500,
+  TEXT_DIGEST_QUOTE:501,
+  TEXT_DIGEST_CREATE:502,
+  LINK:             600,
+  GEO:              700,
 };
+
+// ---- userData tag prefixes -----------------------------------------------
+// SD_DEF:  + JSON({v,id,name})     → definition anchor stroke (first of def)
+// SD_DEFM: + <id>                  → other strokes of the same definition
+// SD_REF:  + <id>:<refId>          → every stroke of one reference instance
+// SD_TABLE:+ JSON({v,symbols:[…]}) → symbol-table text element (page 0)
+// SD_HL:   + <page>                → transient highlight GEO; swept on next op
+export const TAG_DEF   = 'SD_DEF:';
+export const TAG_DEFM  = 'SD_DEFM:';
+export const TAG_REF   = 'SD_REF:';
+export const TAG_TABLE = 'SD_TABLE:';
+export const TAG_HL    = 'SD_HL:';
+
+export const SCHEMA_V = 1;
+
+// Definition strokes are re-inserted at this multiple of their original thickness.
+export const DEF_THICKNESS_MULT = 2;
+
+// Initial placement of a "Use Symbol" reference, as a fraction of the page's
+// EMR dimensions. The user lasso-drags it into its final position.
+export const USE_INSERT_FRAC_X = 0.05;
+export const USE_INSERT_FRAC_Y = 0.15;
+
+// Transient highlight GEO styling (SD_HL outline on definition page).
+export const HL_PEN_COLOR = 0xC9; // light grey
+export const HL_PEN_TYPE  = 10;   // fineliner (solid)
+export const HL_PEN_WIDTH = 300;
