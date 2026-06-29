@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bug fixes
+- **B-005**: Highlight frame now reliably appears when navigating across pages.
+  Root cause: `getElements` returned the wrong page's elements when called
+  concurrently with an in-flight page navigation. Fix: serialise
+  `goToDefWithHighlight` — wait for page arrival and `reloadFile` before
+  sweeping/inserting the highlight.
+
 ### Phase 4 — Go to definition
 - Finger-tapping a reference link now highlights the definition on arrival: a
   light-grey outline appears around the definition strokes when the user lands

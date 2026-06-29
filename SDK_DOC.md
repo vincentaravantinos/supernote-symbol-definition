@@ -347,36 +347,29 @@ work before navigation lands.
 
 ---
 
-## `Promise.all` concurrent bridge calls and tight-polling for page arrival
+## Tight-polling for page arrival without `setTimeout`
 
-`Promise.all` with multiple concurrent in-flight bridge calls works correctly
-in the Supernote JS runtime. Two branches run in parallel:
+Each `await getCurrentPageNum()` is a bridge call that resolves and ticks the
+JS runtime, allowing the next loop iteration to proceed without needing
+`setTimeout`. This avoids the idle-timer constraint (see *JS timers don't fire
+while the plugin is idle*). Observed: ~25 ms per poll, 17 polls over ~430 ms
+for a typical page transition.
+
+**Do not call `getElements` concurrently with page navigation.** Running
+`pollForPage` (tight-polling `getCurrentPageNum`) in `Promise.all` alongside a
+branch that calls `getElements` on the target page causes the SDK element cache
+to return the *source* page's elements for the target page — the cache is
+corrupted mid-navigation. Observed: `getElements(page=0)` returned page 1's ref
+strokes while `pollForPage(0)` was detecting the transition.
+
+Safe pattern — always serialise: wait for page arrival first, then reload, then
+read elements:
 
 ```typescript
-await Promise.all([
-  insertSDHL(filePath, defPage),   // cross-page insert (bridge calls)
-  pollForPage(defPage),            // tight-polls getCurrentPageNum
-]);
-await reloadFile();                // now on defPage — renders immediately
+await pollForPage(defPage);
+await reloadFile();               // fresh cache for the now-current page
+await getElements(defPage, ...);  // safe — navigation settled
 ```
-
-**Tight-polling without `setTimeout`**: each `await getCurrentPageNum()` is a
-bridge call that resolves and ticks the JS runtime, allowing the next iteration
-to proceed without needing `setTimeout`. This avoids the idle-timer constraint
-(see *JS timers don't fire while the plugin is idle*). Observed: ~25 ms per
-poll, 17 polls over ~430 ms for a typical page transition.
-
-**Why this makes a cross-page insert visible on first arrival**: the insert
-writes the real file immediately. The poll detects the page change (the user
-has navigated there). `reloadFile()` is then called while that page is current,
-syncing its cache from the real file. The element is visible on first arrival
-with no user touch required.
-
-**Timing**: the two `Promise.all` branches interleave freely. The insert branch
-fires several bridge calls (createElement, saveCurrentNote, insertElements);
-each resolving call also ticks the runtime and advances the poll. In practice
-the insert finishes slightly before or after arrival, and `reloadFile()` is
-called within milliseconds of whichever settles last.
 
 ---
 
@@ -453,11 +446,21 @@ while the user is on page B, `reloadFile()` does not make that element visible
 when the user first navigates to page A. It becomes visible on a
 *second* visit.
 
-**Workaround**: fire `Promise.all([insertElement(targetPage, ...), pollForPage(targetPage)])`,
-then `reloadFile()`. The insert writes the real file cross-page immediately;
-the poll detects arrival on the target page (which is now current); `reloadFile()`
-refreshes that page's cache. The element is visible on first arrival with no
-user interaction. See `Promise.all` concurrent bridge-call pattern below.
+**Workaround**: insert the element cross-page, poll for arrival, then reload:
+
+```typescript
+await insertElements(filePath, targetPage, [el]);
+await pollForPage(targetPage);
+await reloadFile();
+```
+
+The insert writes the real file immediately. `pollForPage` detects when the user
+has navigated to the target page. `reloadFile()` refreshes that page's cache.
+The element is visible on first arrival with no user interaction.
+
+Do **not** run `getElements` on `targetPage` concurrently with `pollForPage` —
+the SDK cache returns the wrong page's data during mid-navigation (see *Tight-polling
+for page arrival*).
 
 ---
 

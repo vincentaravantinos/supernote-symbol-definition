@@ -91,14 +91,12 @@ export async function goToDefWithHighlight(
 ): Promise<void> {
   console.log(`${LOG} goToDefWithHighlight: defPage=${defPage} sym=${symbolId}`);
 
-  async function insertBranch(): Promise<void> {
-    await sweepHLOnPage(filePath, defPage);
-    const geoEl = await buildHighlightGeo(filePath, defPage, symbolId);
-    if (!geoEl) return;
-    await PluginFileAPI.insertElements(filePath, defPage, [geoEl]);
-  }
-
-  await Promise.all([insertBranch(), pollForPage(defPage)]);
+  await pollForPage(defPage);
+  await PluginCommAPI.reloadFile();
+  await sweepHLOnPage(filePath, defPage);
+  const geoEl = await buildHighlightGeo(filePath, defPage, symbolId);
+  if (!geoEl) return;
+  await PluginFileAPI.insertElements(filePath, defPage, [geoEl]);
   await PluginCommAPI.reloadFile();
   console.log(`${LOG} goToDefWithHighlight: done, HL visible on page=${defPage}`);
 }
