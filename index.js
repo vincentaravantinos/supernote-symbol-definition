@@ -61,6 +61,7 @@ console.log(`${LOG} registerButtonListener done`);
 try {
   PluginManager.registerMotionListener(1, {
     onMsg: m => {
+      if (m?.action === 0) console.log(`${LOG} MOTION action=0 toolType=${m?.toolType} x=${m?.x} y=${m?.y}`);
       if (m?.action === 0 && m?.toolType === 1) onMotionDown(m.x ?? 0, m.y ?? 0);
     },
   });
