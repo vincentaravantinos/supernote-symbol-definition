@@ -1,4 +1,4 @@
-import {PluginCommAPI, PluginNoteAPI, PluginManager} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID, BTN_RENAME_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
@@ -7,35 +7,41 @@ import {acquireBusy, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
+import {renameAction} from './logic/renameAction';
+import {ensureHealthy} from './logic/symbolTable';
 import {showBusy, setIdle} from './logic/pickerBridge';
 import {goToDefWithHighlight} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
+import {checkOrphanedRefs} from './logic/orphanWarning';
 
-// ---- selection classifier ---------------------------------------------------
+// ---- selection helpers ------------------------------------------------------
 
-type SelectionKind =
-  | 'define'   // all untagged strokes (or mix of untagged + non-strokes)
-  | 'goto'     // contains at least one SD_REF stroke
-  | 'rename'   // contains SD_DEF anchor + at least one untagged stroke
-  | 'mixed'    // ambiguous — show guidance
-  | 'empty';
+// True if the lasso contains any SD_REF strokes (and no def strokes).
+function isGoToSelection(elements: any[]): boolean {
+  let hasDef = false, hasRef = false;
+  for (const el of elements) {
+    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
+    const k = parseTag(el?.userData).kind;
+    if (k === 'def' || k === 'defm') hasDef = true;
+    else if (k === 'ref') hasRef = true;
+  }
+  return hasRef && !hasDef;
+}
 
-function classifySelection(elements: any[]): SelectionKind {
-  if (elements.length === 0) return 'empty';
-  let hasDef = false, hasRef = false, hasUntagged = false;
+// Return the symbolId of any SD_DEF/SD_DEFM stroke in the lasso, or null.
+function findDefSymbolId(elements: any[]): string | null {
   for (const el of elements) {
     if (el?.type !== ELEMENT_TYPES.STROKE) continue;
     const tag = parseTag(el?.userData);
-    if (tag.kind === 'def' || tag.kind === 'defm') hasDef = true;
-    else if (tag.kind === 'ref') hasRef = true;
-    else if (tag.kind === 'unknown') hasUntagged = true;
-    // 'table' and 'hl' strokes are plugin-managed carriers — ignore them
+    if (tag.kind === 'def' || tag.kind === 'defm') return tag.id;
   }
-  if (hasRef && !hasDef && !hasUntagged) return 'goto';
-  if (hasDef && hasUntagged && !hasRef)  return 'rename';
-  if (!hasDef && !hasRef)                return 'define'; // all untagged (+ non-strokes ignored)
-  return 'mixed';
+  return null;
 }
+
+// ---- rename two-phase state --------------------------------------------------
+
+interface PendingRename { symbolId: string; filePath: string; }
+let _pendingRename: PendingRename | null = null;
 
 // ---- motion listener --------------------------------------------------------
 
@@ -58,7 +64,13 @@ export async function onMotionDown(x: number, y: number): Promise<void> {
     if (_motionPage >= 0) invalidatePage(_motionPage);
     _motionPage = page;
     _motionFile = filePath;
+    console.log(`${LOG} onMotionDown: page change → page=${page}, running ensurePageLoaded`);
     await ensurePageLoaded(filePath, page);
+    // checkOrphanedRefs disabled — concurrent getElements calls crash the native app.
+    // TODO: re-enable with await + cancellation guard.
+    // checkOrphanedRefs(filePath, page).catch(e =>
+    //   console.error(`${LOG} checkOrphanedRefs error`, e),
+    // );
   }
 
   if (_highlightInFlight) return;
@@ -76,14 +88,16 @@ export async function onMotionDown(x: number, y: number): Promise<void> {
 // ---- lasso button handler --------------------------------------------------
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
-  if (!acquireBusy()) { alert('Busy — please wait.'); return; }
+  if (!acquireBusy()) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(), 60_000);
   let viewShown = false;
   let resultMessage: string | null = null;
 
   try {
-    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
-    const pageRes: any     = await PluginCommAPI.getCurrentPageNum();
+    const [filePathRes, pageRes]: any[] = await Promise.all([
+      PluginCommAPI.getCurrentFilePath(),
+      PluginCommAPI.getCurrentPageNum(),
+    ]);
     if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
       resultMessage = 'Cannot get current file path.'; return;
     }
@@ -99,20 +113,60 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
     console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} build=${BUILD_TAG}`);
 
-    const kind = classifySelection(elements);
     try {
       if (buttonId === BTN_DEFINE_ID) {
-        if (kind === 'goto') {
+        if (isGoToSelection(elements)) {
           resultMessage = 'These are reference strokes — tap them with your finger to jump to the definition.';
-        } else if (kind === 'rename') {
+        } else if (findDefSymbolId(elements)) {
           resultMessage = 'Selection contains definition strokes — use Rename Symbol instead.';
         } else {
+          // Show busy view immediately so the user gets feedback before ensureHealthy/defineAction.
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+          await ensureHealthy(filePath);
           resultMessage = await defineAction(filePath, page, elements);
         }
+
       } else if (buttonId === BTN_RENAME_ID) {
-        resultMessage = 'Rename Symbol — not yet implemented.';
+        await ensureHealthy(filePath);
+        // If the pending rename is for a different file, cancel it.
+        if (_pendingRename && _pendingRename.filePath !== filePath) {
+          _pendingRename = null;
+        }
+
+        if (_pendingRename === null) {
+          // Phase 1: user should lasso the symbol to rename.
+          const symbolId = findDefSymbolId(elements);
+          if (!symbolId) {
+            resultMessage = 'Lasso the symbol you want to rename, then press Rename Symbol.';
+          } else {
+            _pendingRename = {symbolId, filePath};
+            resultMessage =
+              'Now draw your new symbol somewhere on the page, lasso it, and press Rename Symbol again.';
+          }
+        } else {
+          // Phase 2: user should lasso the new ink.
+          const newEls = elements.filter(
+            el => el?.type === ELEMENT_TYPES.STROKE && parseTag(el?.userData).kind === 'unknown',
+          );
+          if (newEls.length === 0) {
+            // Maybe user changed their mind and picked a different symbol.
+            const newSymbolId = findDefSymbolId(elements);
+            if (newSymbolId) {
+              _pendingRename = {symbolId: newSymbolId, filePath};
+              resultMessage =
+                'Now draw your new symbol somewhere on the page, lasso it, and press Rename Symbol again.';
+            } else {
+              resultMessage =
+                'No new strokes found — draw your new symbol, lasso it, then press Rename Symbol.';
+            }
+          } else {
+            const pending = _pendingRename;
+            _pendingRename = null;
+            resultMessage =
+              await renameAction(filePath, page, pending.symbolId, newEls) ?? 'Symbol redefined.';
+          }
+        }
       }
     } finally {
       for (const el of elements) { try { el.recycle?.(); } catch {} }
@@ -150,6 +204,8 @@ export async function handleSidebarButton(): Promise<void> {
     }
     const filePath = filePathRes.result as string;
     const page     = pageRes.result as number;
+
+    await ensureHealthy(filePath);
 
     showBusy();
     await PluginManager.showPluginView();

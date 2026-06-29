@@ -5,7 +5,7 @@ export function dlog(...args: any[]): void {
   if (DEBUG) console.log(...args);
 }
 
-export const BUILD_TAG = 's1r7';
+export const BUILD_TAG = 's1r8';
 
 // Lasso-toolbar buttons (type 2).
 export const BTN_DEFINE_ID   = 201;
@@ -40,6 +40,7 @@ export const TAG_DEFM  = 'SD_DEFM:';
 export const TAG_REF   = 'SD_REF:';
 export const TAG_TABLE = 'SD_TABLE:';
 export const TAG_HL    = 'SD_HL:';
+export const TAG_WARN  = 'SD_WARN:';
 
 export const SCHEMA_V = 1;
 
@@ -55,3 +56,7 @@ export const USE_INSERT_FRAC_Y = 0.15;
 export const HL_PEN_COLOR = 0xC9; // light grey
 export const HL_PEN_TYPE  = 10;   // fineliner (solid)
 export const HL_PEN_WIDTH = 300;
+
+// Orphan-warning TEXT element styling (⚠ placed near orphaned references).
+export const WARN_GLYPH     = '⚠';
+export const WARN_FONT_SIZE = 40;

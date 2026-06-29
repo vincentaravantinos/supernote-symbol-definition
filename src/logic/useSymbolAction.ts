@@ -7,33 +7,10 @@ import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
 import {cacheRefRect, emrBboxToScreenRect} from './refRectCache';
+import {buildStrokeLinkEl} from '../utils/strokeLink';
 
 function makeRefId(): string {
   return 'ref_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-}
-
-async function buildStrokeLinkEl(
-  filePath: string,
-  linkPage: number,
-  defPage: number,
-  controlNums: number[],
-): Promise<any | null> {
-  const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.LINK);
-  if (!cr?.success || !cr.result) return null;
-  const el: any = cr.result;
-  el.link = {
-    category: 1,
-    X: 1, Y: 1, width: 1, height: 1, // placeholder — SDK recomputes from controlTrailNums
-    page: linkPage,
-    style: 0,       // solid underline
-    linkType: 0,    // note-page link
-    destPath: filePath,
-    destPage: defPage,
-    fontSize: 0, fullText: '', showText: '', italic: 0,
-    controlTrailNums: controlNums,
-  };
-  el.pageNum = linkPage;
-  return el;
 }
 
 export async function useSymbolAction(

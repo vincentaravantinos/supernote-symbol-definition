@@ -43,4 +43,5 @@ export type ParsedTag =
   | {kind: 'ref';   id: string; refId: string}
   | {kind: 'table'; table: SymbolTable}
   | {kind: 'hl';    page: number}
+  | {kind: 'warn';  id: string}
   | {kind: 'unknown'};

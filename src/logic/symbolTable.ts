@@ -1,9 +1,8 @@
-import {PluginFileAPI, PluginCommAPI} from 'sn-plugin-lib';
-import {LOG, TAG_TABLE, SCHEMA_V, ELEMENT_TYPES} from '../constants';
+import {PluginFileAPI} from 'sn-plugin-lib';
+import {LOG, SCHEMA_V} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation} from '../model/types';
-import {parseTag, buildTableTag} from '../utils/tags';
-
-const TABLE_PAGE = 0; // symbol table lives on page 0 (first page)
+import {parseTag} from '../utils/tags';
+import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
 // file APIs: getElements(page, notePath) — see SDK_DOC.
@@ -13,70 +12,34 @@ function getElements(filePath: string, page: number) {
 
 // ---- low-level read/write ---------------------------------------------------
 
-// Find the symbol-table element num on page 0. Returns null if not found.
-async function findTableNum(filePath: string): Promise<number | null> {
-  const res: any = await getElements(filePath, TABLE_PAGE);
-  if (!res?.success) return null;
-  const elements: any[] = res.result ?? [];
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    if (tag.kind === 'table') return el.numInPage as number;
-  }
-  return null;
-}
+// The storage file is a JSON map: { [filePath: string]: SymbolTable }.
+// Multiple notes are keyed by their absolute path so a single plugin install
+// can serve all notes on the device.
 
-// Read the SymbolTable from the note. Returns null if the table element doesn't
-// exist yet (first Define on a fresh note).
+// Read the SymbolTable for this note from the storage file.
+// Returns null if the file is absent or has no entry for this note path.
 export async function readTable(filePath: string): Promise<SymbolTable | null> {
-  const res: any = await getElements(filePath, TABLE_PAGE);
-  if (!res?.success) {
-    console.error(`${LOG} readTable: getElements failed`, res);
+  const raw = await readStorageJson();
+  if (!raw) return null;
+  try {
+    const map = JSON.parse(raw) as Record<string, SymbolTable>;
+    return map[filePath] ?? null;
+  } catch {
     return null;
   }
-  const elements: any[] = res.result ?? [];
-  console.log(`${LOG} readTable: ${elements.length} elements on page 0, types=${JSON.stringify(elements.map((e: any) => e?.type))}`);
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    console.log(`${LOG} readTable: el type=${el?.type} userData=${String(el?.userData).slice(0, 60)} tag.kind=${tag.kind}`);
-    if (tag.kind === 'table') return tag.table;
-  }
-  return null;
 }
 
-// Persist an updated SymbolTable. If a table stroke already exists on page 0
-// it is replaced via delete+insert; otherwise a new carrier stroke is inserted.
-// We use a STROKE element (not TEXT) because getElements is known to return strokes.
-// The carrier is a single-point white stroke at EMR origin — effectively invisible.
+// Persist an updated SymbolTable for this note.
+// Reads the current storage map, upserts the entry, writes back atomically.
 export async function writeTable(filePath: string, table: SymbolTable): Promise<void> {
-  const userData = buildTableTag(table);
-  const existing = await findTableNum(filePath);
-
-  // Delete the old carrier before inserting the updated one.
-  if (existing !== null) {
-    await PluginFileAPI.deleteElements(filePath, TABLE_PAGE, [existing]);
+  const raw = await readStorageJson();
+  let map: Record<string, SymbolTable> = {};
+  if (raw) {
+    try { map = JSON.parse(raw); } catch {}
   }
-
-  // Build a single-point white stroke at (0, 0) as the carrier.
-  const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.STROKE);
-  if (!cr?.success || !cr.result) {
-    console.error(`${LOG} writeTable: createElement(STROKE) failed`);
-    return;
-  }
-  const el: any = cr.result;
-  el.pageNum = TABLE_PAGE;
-  el.userData = userData;
-  // Invisible: white pen, minimal size, single point at origin.
-  el.stroke.thickness  = 1;
-  el.stroke.layerNum   = 0;
-  el.stroke.penColor   = 0xFE; // white
-  el.stroke.penType    = 10;   // fineliner
-  el.stroke.maxX       = 1;
-  el.stroke.maxY       = 1;
-  await el.stroke.points.setRange(0, 1, [{x: 0, y: 0}]);
-  await el.stroke.pressures.setRange(0, 1, [0]);
-
-  const insRes: any = await PluginFileAPI.insertElements(filePath, TABLE_PAGE, [el]);
-  console.log(`${LOG} writeTable: insertElements success=${insRes?.success} err=${insRes?.error}`);
+  map[filePath] = table;
+  await writeStorageJson(JSON.stringify(map));
+  console.log(`${LOG} writeTable: wrote table for ${filePath} (${table.symbols.length} symbol(s))`);
 }
 
 // ---- higher-level helpers ---------------------------------------------------
@@ -126,6 +89,84 @@ export async function removeRef(
 
 // ---- self-heal --------------------------------------------------------------
 
+// Scan all pages for SD_DEF / SD_REF strokes and reconstruct a SymbolTable
+// from the distributed tags. Used when the storage file is missing or has no
+// entry for this note (e.g. first use after reinstall, or note shared from
+// another device). Stops after STREAK_LIMIT consecutive empty pages.
+function getElementsTimeout(filePath: string, page: number): Promise<any> {
+  return Promise.race([
+    getElements(filePath, page),
+    new Promise<{success: false}>(resolve => setTimeout(() => resolve({success: false}), 1000)),
+  ]);
+}
+
+async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
+  const symbolMap = new Map<string, SymbolRecord>();
+  const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
+  const MAX_PAGES = 100;
+  const STREAK_LIMIT = 3;
+  let emptyStreak = 0;
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const res: any = await getElementsTimeout(filePath, page);
+    if (!res?.success) {
+      if (++emptyStreak >= STREAK_LIMIT) break;
+      continue;
+    }
+    let foundTag = false;
+    for (const el of (res.result ?? []) as any[]) {
+      const tag = parseTag(el?.userData);
+      if (tag.kind === 'def') {
+        foundTag = true;
+        const buffered = pendingRefs.get(tag.id) ?? [];
+        pendingRefs.delete(tag.id);
+        symbolMap.set(tag.id, {id: tag.id, defPage: page, refs: buffered});
+      } else if (tag.kind === 'ref') {
+        foundTag = true;
+        const sym = symbolMap.get(tag.id);
+        if (sym) {
+          if (!sym.refs.some(r => r.refId === tag.refId)) sym.refs.push({page, refId: tag.refId});
+        } else {
+          const pending = pendingRefs.get(tag.id) ?? [];
+          if (!pending.some(r => r.refId === tag.refId)) pending.push({page, refId: tag.refId});
+          pendingRefs.set(tag.id, pending);
+        }
+      } else if (tag.kind === 'defm' || tag.kind === 'table' || tag.kind === 'hl') {
+        foundTag = true;
+      }
+    }
+    emptyStreak = foundTag ? 0 : emptyStreak + 1;
+    if (emptyStreak >= STREAK_LIMIT) break;
+  }
+
+  const symbols = Array.from(symbolMap.values());
+  console.log(`${LOG} buildTableFromScan: found ${symbols.length} symbol(s)`);
+  return {v: SCHEMA_V, symbols};
+}
+
+// Session-level heal flag — standard heal (validate known symbols) runs once per
+// file per plugin session. Rebuild-from-scan runs whenever the table is missing.
+const _sessionHealed = new Set<string>();
+
+// Call at the start of every user-triggered operation.
+// • If table is missing → rebuild from tag scan (transparent to user unless symbols found).
+// • If table exists and not yet healed this session → run standard heal.
+export async function ensureHealthy(filePath: string): Promise<void> {
+  const existing = await readTable(filePath);
+  if (existing === null) {
+    const rebuilt = await buildTableFromScan(filePath);
+    if (rebuilt.symbols.length > 0) {
+      await writeTable(filePath, rebuilt);
+      alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
+    }
+    _sessionHealed.delete(filePath);
+    return;
+  }
+  if (_sessionHealed.has(filePath)) return;
+  _sessionHealed.add(filePath);
+  await healTable(filePath);
+}
+
 // Check every symbol in the table against the real file. For each symbol:
 // - if its definition strokes are gone → warn, remove symbol (refs become inert)
 // - if dangling refs exist → remove them silently (strokes already gone)
@@ -145,10 +186,9 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
       );
       alert(`A symbol's definition was deleted. ${refCount} reference(s) remain as inert ink.`);
       changed = true;
-      continue; // drop symbol from table
+      continue;
     }
 
-    // Check each ref; drop those whose strokes are gone.
     const validRefs: RefLocation[] = [];
     for (const ref of sym.refs) {
       const refFound = await hasTaggedStroke(filePath, ref.page, `SD_REF:${sym.id}:${ref.refId}`);

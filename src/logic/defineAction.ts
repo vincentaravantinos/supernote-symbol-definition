@@ -45,7 +45,6 @@ export async function defineAction(
     const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
     if (prevRes?.success && prevRes.result?.imagePath) {
       previewPath = prevRes.result.imagePath;
-      console.log(`${LOG} defineAction: preview saved to ${previewPath}`);
     } else {
       console.warn(`${LOG} defineAction: generateLassoPreview failed`, prevRes);
     }
