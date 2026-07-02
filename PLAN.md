@@ -209,5 +209,5 @@ Throwaway code behind the template button; findings → `SDK_DOC.md`.
       DECISIONS.md entry (links-as-references; distributed ground truth +
       rebuildable index; highlight-ahead-of-journey).
 
-Each step ends with a build + review before the next, per AGENT.md. Phases
+Each step ends with a build + review before the next, per CLAUDE.md. Phases
 2–5 each leave the plugin shippable.

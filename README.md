@@ -4,9 +4,8 @@ A Supernote plugin (`sn-plugin-lib`) for handwritten maths / pseudocode notes:
 define a named symbol from handwriting, insert references to it elsewhere,
 jump back to its definition, and rename it everywhere at once.
 
-See `SPEC.md` for the behaviour specification (including open SDK feasibility
-questions to validate before implementation) and `AGENT.md` for the
-development workflow.
+See `SPEC.md` for the behaviour specification and `CLAUDE.md` for the
+development processes.
 
 Bootstrapped from `supernote-plugin-template`.
 
