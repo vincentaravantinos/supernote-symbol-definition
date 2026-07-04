@@ -6,7 +6,7 @@ Before starting any task, ask the user which process to follow.
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
 | Feature           | User requests new functionality                   | Feature description              | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md updated; commit                               | `.claude/methods/feature.md`           |
-| Implementation    | Approved PLAN.md exists                           | PLAN.md                          | Implemented code; PLAN.md marked up; commit per step                                                                     | `.claude/methods/implementation.md`    |
+| Implementation    | User approves implementation                      | PLAN.md                          | Implemented code; PLAN.md marked up; commit per step                                                                     | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
 | Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md                  | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
@@ -23,9 +23,29 @@ Follow the method for the active process step by step, impersonating the role in
 
 ---
 
+# File ownership
+
+Each file is owned by a role. When editing a file (no matter outside a formal process step or not), adopt that file's owner role.
+NEVER edit those files without being in the corresponding role.
+
+| File / pattern    | Owner role            |
+|-------------------|-----------------------|
+| `SPEC.md`         | Requirements Engineer |
+| `DECISIONS.md`    | Architect             |
+| `PLAN.md`         | Architect             |
+| `BACKLOG.md`      | Product Owner         |
+| `BUGS/*.md`       | Triage Engineer       |
+| `CHANGES.md`      | Technical Writer      |
+| `FEEDBACK.md`     | Technical Writer      |
+| `SDK_DOC.md`      | Technical Writer      |
+| `README.md`       | Technical Writer      |
+| `CORNER_CASES.md` | Test Manager          |
+
+---
+
 # Process banner
 
-Start every reply with a process banner — no exceptions, even for short answers or questions.
+Start every reply with a process banner — NO EXCEPTIONS, even for short answers or questions.
 
 - **Entering a process** (first reply where a process begins):
   ```

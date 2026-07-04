@@ -26,7 +26,9 @@ definition location and the locations of all its references.
 **Outcome**:
 - The lassoed strokes are registered as a new symbol's definition in the
   symbol table (identified by an internal ID; no text name is extracted).
-- The definition is marked visually (thicker stroke).
+- A ≜ text element is inserted near the upper-right corner of the
+  definition's bounding box as the visual marker. It carries the tag
+  `SD_DEFMARK:<id>` in `userData`.
 - The symbol becomes available for use everywhere in the note.
 
 ### Use a defined symbol (insert a reference)
@@ -68,6 +70,8 @@ lassoes the symbol's **definition together with the new strokes** and presses
   selection.
 - Every reference to the symbol, on any page, is replaced with the new ink
   too.
+- The old ≜ annotation (SD_DEFMARK) is deleted; a new one is placed at the
+  upper-right corner of the new definition's bounding box.
 - The symbol table entry is updated (same id, same reference locations).
 
 ## Persistence requirements
@@ -93,9 +97,10 @@ no state may live only in JS memory across operations. (See
 - Definition and reference elements tagged with a prefix carrying the symbol
   `id` (e.g. `SD_DEF:<id>`, `SD_REF:<id>`), analogous to collapse_expand's
   `CE_PART:`/`CE_MASK:` tagging.
-- Visual marking (thicker stroke for definitions, underline for references)
-  needs a concrete mechanism — likely modifying `stroke.thickness`/`penType`
-  for definitions and adding an underline geometry/stroke for references.
+- `SD_DEFMARK:<id>` — a TEXT element inserted near the upper-right corner of
+  the definition bounding box, displaying ≜.
+- Visual marking: definitions use the ≜ TEXT annotation; references use an
+  underline stroke link targeting the definition page.
 
 ## Scope decisions (confirmed 2026-06-12)
 

@@ -24,19 +24,42 @@ entirely.
 
 ---
 
-## 2026-06-22 — Symbol table stored as a tagged STROKE, not a TEXT element
+## 2026-06-22 — Symbol table stored in a native file, not in the note
 
-**Decision**: the symbol table carrier element on page 0 is a STROKE (type 0),
-not a TEXT element (type 500).
+**Decision**: the symbol table is stored as JSON in a native file via a custom
+`SDFileStorage` native module (`fileStorage.ts`), not inside the `.note` file.
 
 **Alternatives rejected**:
-- *TEXT element*: attempted first; `PluginFileAPI.getElements` does not return
-  TEXT elements (only STROKE type 0 appears in results). A TEXT carrier is
-  silently invisible to every table read.
+- *Tagged STROKE carrier on page 0*: originally implemented; caused B-001
+  (`std::out_of_range` crash from stale `numInPage`) and B-002 (second define
+  overwrote first symbol). The carrier pattern is fragile because numInPage is
+  volatile after any insert/delete.
+- *TEXT element carrier*: not attempted; `getElements` was believed to omit
+  TEXT elements at the time (that belief has since been corrected — TEXT and
+  GEO are both returned — but the file-storage approach is simpler regardless).
 
-**Consequence**: the carrier is a single-point white stroke at EMR origin —
-visually invisible but findable by `getElements`. The `classifySelection`
-function guards against accidentally treating it as user content.
+**Consequence**: the symbol table survives note sharing/reinstall only if the
+plugin is installed on the receiving device. The self-heal scan
+(`buildTableFromScan` in `symbolTable.ts`) can reconstruct it from the
+`SD_DEF`/`SD_REF` stroke tags already embedded in the note.
+
+---
+
+## 2026-07-03 — SD_DEFMARK annotation located via getElements scan, not numInPage
+
+**Decision**: the ≜ TEXT element marking a definition (`SD_DEFMARK:<id>`) is
+found at rename/cleanup time by calling `getElements` on the definition page
+and filtering for the matching `userData` prefix. Its `numInPage` is not
+stored in the symbol table.
+
+**Alternatives rejected**:
+- *Store numInPage in the symbol table*: numInPage is volatile — any insert or
+  delete on the page can shift it, making the stored value silently wrong. The
+  scan approach is immune to this drift.
+
+**Consequence**: rename and cleanup each pay one extra `getElements` call on
+the definition page to locate the marker. Acceptable: `getElements` is already
+called on that page during the same operation for stroke resolution.
 
 ---
 

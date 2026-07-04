@@ -400,16 +400,17 @@ if (res?.success && res.result?.imagePath) {
 
 ---
 
-## `getElements` only returns STROKE elements (type 0)
+## `getElements` returns STROKE, TEXT, and GEO elements
 
-`PluginFileAPI.getElements(page, notePath)` returns only elements of type
-`STROKE` (0). Other element types — `TEXT` (500), `LINK` (600), `GEO` (700),
-`PICTURE` (200) — are **not** included in the result array. Any element that
-must be found by a subsequent `getElements` call must therefore be a stroke.
+`PluginFileAPI.getElements(page, notePath)` returns elements of at least these
+types: `STROKE` (0), `TEXT` (500), and `GEO` (700). `LINK` (600) and
+`PICTURE` (200) are unconfirmed — do not rely on them appearing until verified
+on-device.
 
-Consequence: plugin-managed "carrier" elements that need to be looked up by tag
-(e.g. a symbol-table index element) must be stored as a STROKE, not a TEXT or
-GEO element.
+Confirmed by: `collapse_expand/iconPageCache.ts` successfully reads TEXT
+elements (`.textBox.textRect`) via `getElements`; `symbol_definition/resolve.ts`
+(`sweepHLOnPage`) successfully deletes GEO elements tagged SD_HL via
+`getElements`.
 
 ---
 
