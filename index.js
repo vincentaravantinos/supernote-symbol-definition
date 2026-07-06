@@ -5,7 +5,7 @@
 import {AppRegistry, Image} from 'react-native';
 import {name as appName} from './app.json';
 import App from './App';
-import {handleLassoButton, handleSidebarButton, onMotionDown} from './src/index';
+import {handleLassoButton, handleSidebarButton, onMotionDown, onMotionUp} from './src/index';
 import {PluginManager} from 'sn-plugin-lib';
 import {
   LOG,
@@ -57,12 +57,13 @@ PluginManager.registerButtonListener({
 });
 console.log(`${LOG} registerButtonListener done`);
 
-// Motion listener: only finger (toolType=1) ACTION_DOWN (action=0) is forwarded.
+// Motion listener: finger (toolType=1) ACTION_DOWN records page; ACTION_UP does the work.
 try {
   PluginManager.registerMotionListener(1, {
     onMsg: m => {
-      if (m?.action === 0) console.log(`${LOG} MOTION action=0 toolType=${m?.toolType} x=${m?.x} y=${m?.y}`);
-      if (m?.action === 0 && m?.toolType === 1) onMotionDown(m.x ?? 0, m.y ?? 0);
+      if (m?.toolType !== 1) return;
+      if (m?.action === 0) onMotionDown();
+      if (m?.action === 1) onMotionUp(m.x ?? 0, m.y ?? 0);
     },
   });
   console.log(`${LOG} registerMotionListener done`);

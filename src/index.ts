@@ -10,7 +10,7 @@ import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
 import {showBusy, setIdle} from './logic/pickerBridge';
-import {goToDefWithHighlight} from './logic/highlightManager';
+import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 
@@ -49,37 +49,48 @@ let _motionPage = -1;
 let _motionFile: string | null = null;
 let _highlightInFlight = false;
 
-// Called from index.js for every ACTION_DOWN with toolType=1 (finger).
-export async function onMotionDown(x: number, y: number): Promise<void> {
+// Records the page/file at finger-down time. No getElements calls here —
+// the native element list may be mid-modification while action=0 fires.
+export async function onMotionDown(): Promise<void> {
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
     PluginCommAPI.getCurrentFilePath(),
   ]);
-  const page: number     = pageRes?.success  ? pageRes.result  : -1;
-  const filePath: string = pathRes?.success  ? pathRes.result  : '';
+  const page: number     = pageRes?.success ? pageRes.result : -1;
+  const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
 
-  // Warm the cache when entering a new page.
   if (page !== _motionPage || filePath !== _motionFile) {
     if (_motionPage >= 0) invalidatePage(_motionPage);
     _motionPage = page;
     _motionFile = filePath;
-    console.log(`${LOG} onMotionDown: page change → page=${page}, running ensurePageLoaded`);
-    await ensurePageLoaded(filePath, page);
-    // checkOrphanedRefs disabled — concurrent getElements calls crash the native app.
-    // TODO: re-enable with await + cancellation guard.
-    // checkOrphanedRefs(filePath, page).catch(e =>
-    //   console.error(`${LOG} checkOrphanedRefs error`, e),
-    // );
   }
+}
 
+// Called from index.js for every ACTION_UP with toolType=1 (finger).
+// By action=1 the gesture is complete and the native element list is stable.
+// If the page changed since action=0 it was a navigation gesture — skip entirely.
+export async function onMotionUp(x: number, y: number): Promise<void> {
   if (_highlightInFlight) return;
+
+  const [pageRes, pathRes]: any[] = await Promise.all([
+    PluginCommAPI.getCurrentPageNum(),
+    PluginCommAPI.getCurrentFilePath(),
+  ]);
+  const page: number     = pageRes?.success ? pageRes.result : -1;
+  const filePath: string = pathRes?.success ? pathRes.result : '';
+  if (!filePath || page < 0) return;
+
+  if (page !== _motionPage || filePath !== _motionFile) return;
+
+  await ensurePageLoaded(filePath, page);
+  await sweepActiveHL(filePath, page);
 
   const hit = hitTest(page, x, y);
   if (!hit) return;
 
   _highlightInFlight = true;
-  console.log(`${LOG} onMotionDown: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
+  console.log(`${LOG} onMotionUp: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
   goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId)
     .catch(e => console.error(`${LOG} goToDefWithHighlight error`, e))
     .finally(() => { _highlightInFlight = false; });

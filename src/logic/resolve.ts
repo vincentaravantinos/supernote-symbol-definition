@@ -45,19 +45,15 @@ export async function resolveSymbolElementsOnPage(
   const res: any = await getElements(filePath, page);
   if (!res?.success) return [];
   const elements: any[] = res.result ?? [];
-  const allTags = elements.map(el => {
-    const t = parseTag(el?.userData);
-    return t.kind === 'unknown' ? `(raw:${el?.userData ?? 'nil'})` : `${t.kind}:${(t as any).id ?? '?'}`;
-  }).join(', ');
-  console.log(`${LOG} [DIAG-C] resolveSymbolEls(${symbolId} page=${page}): ${elements.length} els, tags=[${allTags}]`);
   const out: TaggedElement[] = [];
   for (const el of elements) {
     const tag = parseTag(el?.userData);
     if (!kinds.includes(tag.kind)) continue;
     const belongsToSymbol =
-      (tag.kind === 'def'  && tag.id === symbolId) ||
-      (tag.kind === 'defm' && tag.id === symbolId) ||
-      (tag.kind === 'ref'  && tag.id === symbolId);
+      (tag.kind === 'def'     && tag.id === symbolId) ||
+      (tag.kind === 'defm'    && tag.id === symbolId) ||
+      (tag.kind === 'defmark' && tag.id === symbolId) ||
+      (tag.kind === 'ref'     && tag.id === symbolId);
     if (belongsToSymbol) out.push({el, numInPage: el.numInPage as number, tag});
   }
   return out;
@@ -89,13 +85,10 @@ export async function sweepHLOnPage(filePath: string, page: number): Promise<voi
   const res: any = await getElements(filePath, page);
   if (!res?.success) return;
   const elements: any[] = res.result ?? [];
-  const allTags = elements.map(el => parseTag(el?.userData).kind).join(',');
-  console.log(`${LOG} [DIAG-A] sweepHL getElements(page=${page}): ${elements.length} els, kinds=[${allTags}]`);
   const hlNums = elements
     .filter(el => parseTag(el?.userData).kind === 'hl')
     .map(el => el.numInPage as number);
   if (hlNums.length > 0) {
     await PluginFileAPI.deleteElements(filePath, page, hlNums);
-    console.log(`${LOG} [DIAG-B] sweepHL: deleted ${hlNums.length} SD_HL on page=${page}`);
   }
 }
