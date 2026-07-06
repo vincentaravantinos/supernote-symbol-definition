@@ -1,10 +1,11 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, DEF_THICKNESS_MULT} from '../constants';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
 import {sweepHLOnPage} from './resolve';
+import {emrBboxToScreenRect} from './refRectCache';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -59,21 +60,24 @@ export async function defineAction(
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
 
-  // 6. Build tagged, thickened copies (anchor = first stroke, members = rest).
+  // 6. Build tagged copies at natural thickness (anchor = first stroke, members = rest).
   const newEls: any[] = [];
   for (let i = 0; i < validStrokes.length; i++) {
     const userData = i === 0 ? buildDefTag(id) : buildDefmTag(id);
-    const el = await buildStroke(
-      validStrokes[i],
-      page,
-      userData,
-      {x: 0, y: 0},
-      pageSize,
-      validStrokes[i].thickness * DEF_THICKNESS_MULT,
-    );
+    const el = await buildStroke(validStrokes[i], page, userData, {x: 0, y: 0}, pageSize);
     if (el) newEls.push(el);
   }
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
+
+  // 6b. Build ≜ marker and batch it into the same insertElements call.
+  const pageMaxX  = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY  = PointUtils.getRealMaxY(pageSize);
+  const emrBbox   = strokesBoundingBoxEMR(validStrokes, pageSize);
+  const screenRect = emrBbox
+    ? emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 0)
+    : null;
+  const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
+  if (markEl) newEls.push(markEl);
 
   // 7. Insert new before delete (crash-safe ordering).
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
@@ -92,7 +96,6 @@ export async function defineAction(
   // 10. Reload so thickened strokes render.
   await PluginCommAPI.reloadFile();
 
-  const notice = skipped > 0 ? ` (${skipped} non-stroke element(s) ignored)` : '';
   console.log(`${LOG} defineAction: defined id=${id} page=${page} preview=${!!previewPath}`);
-  return `Symbol defined.${notice}`;
+  return skipped > 0 ? `${skipped} non-stroke element(s) ignored.` : null;
 }

@@ -80,10 +80,25 @@ async function buildHighlightGeo(
   return el;
 }
 
-// ---- concurrent insert + poll -----------------------------------------------
+// ---- active HL tracking -----------------------------------------------------
 
-// Insert a highlight GEO on defPage while concurrently polling for page arrival,
-// then reloadFile so the highlight is visible on first look.
+// Page that currently has an active SD_HL frame (-1 = none).
+// Cleared by sweepActiveHL on the next finger tap on that page.
+let _activeHLPage = -1;
+
+// Called from onMotionDown on every finger tap. No-op when no HL is active or
+// the tap is on a different page; otherwise sweeps the frame and reloads.
+export async function sweepActiveHL(filePath: string, page: number): Promise<void> {
+  if (_activeHLPage !== page) return;
+  _activeHLPage = -1;
+  await sweepHLOnPage(filePath, page);
+  await PluginCommAPI.reloadFile();
+}
+
+// ---- insert + poll ----------------------------------------------------------
+
+// Navigate to defPage, wait for arrival, then insert a highlight GEO and
+// reload so it is visible on first look.
 export async function goToDefWithHighlight(
   filePath: string,
   defPage: number,
@@ -97,6 +112,7 @@ export async function goToDefWithHighlight(
   const geoEl = await buildHighlightGeo(filePath, defPage, symbolId);
   if (!geoEl) return;
   await PluginFileAPI.insertElements(filePath, defPage, [geoEl]);
+  _activeHLPage = defPage;
   await PluginCommAPI.reloadFile();
   console.log(`${LOG} goToDefWithHighlight: done, HL visible on page=${defPage}`);
 }

@@ -18,6 +18,14 @@
   `goToDefWithHighlight` — wait for page arrival and `reloadFile` before
   sweeping/inserting the highlight.
 
+### Phase 5 — Definition marker (≜)
+- Defined symbols are now marked with a ≜ text annotation at the upper-right
+  corner of the definition's bounding box. The thick-stroke visual marker is
+  gone; strokes stay at their natural written thickness.
+- Renaming a symbol moves the ≜ to the upper-right corner of the new
+  definition's bounding box and removes the old one.
+- No alert is shown after defining a symbol.
+
 ### Phase 4 — Go to definition
 - Finger-tapping a reference link now highlights the definition on arrival: a
   light-grey outline appears around the definition strokes when the user lands

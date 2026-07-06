@@ -38,10 +38,11 @@ export interface PageSize {
 
 // Discriminated union returned by tags.parseTag.
 export type ParsedTag =
-  | {kind: 'def';   id: string}
-  | {kind: 'defm';  id: string}
-  | {kind: 'ref';   id: string; refId: string}
-  | {kind: 'table'; table: SymbolTable}
-  | {kind: 'hl';    page: number}
-  | {kind: 'warn';  id: string}
+  | {kind: 'def';     id: string}
+  | {kind: 'defm';    id: string}
+  | {kind: 'defmark'; id: string}
+  | {kind: 'ref';     id: string; refId: string}
+  | {kind: 'table';   table: SymbolTable}
+  | {kind: 'hl';      page: number}
+  | {kind: 'warn';    id: string}
   | {kind: 'unknown'};

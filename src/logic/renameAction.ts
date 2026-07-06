@@ -1,8 +1,8 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, DEF_THICKNESS_MULT} from '../constants';
+import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SerializedStroke} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
@@ -40,8 +40,10 @@ export async function renameAction(
   const validNew = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validNew.length === 0) return 'Failed to read new stroke data.';
 
-  // 4. Resolve old def strokes from the def page.
-  const oldDefTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm']);
+  // 4. Resolve old def strokes and old marker from the def page (single getElements call).
+  const allOldTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm', 'defmark']);
+  const oldDefTagged  = allOldTagged.filter(t => t.tag.kind === 'def' || t.tag.kind === 'defm');
+  const oldMarkTagged = allOldTagged.filter(t => t.tag.kind === 'defmark');
   if (oldDefTagged.length === 0) {
     return `Definition not found on page ${defPage + 1} — it may have been deleted.`;
   }
@@ -74,17 +76,29 @@ export async function renameAction(
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
 
-  // 8. Build new thickened+tagged def strokes positioned at the old def location.
+  // 8. Build new tagged def strokes at natural thickness, positioned at the old def location.
   const newDefEls: any[] = [];
   for (let i = 0; i < validNew.length; i++) {
     const userData = i === 0 ? buildDefTag(symbolId) : buildDefmTag(symbolId);
-    const el = await buildStroke(
-      validNew[i], defPage, userData, emrDelta, defPageSize,
-      validNew[i].thickness * DEF_THICKNESS_MULT,
-    );
+    const el = await buildStroke(validNew[i], defPage, userData, emrDelta, defPageSize);
     if (el) newDefEls.push(el);
   }
   if (newDefEls.length === 0) return 'Failed to build new definition strokes.';
+
+  // 8b. Build new ≜ marker and batch it into the same insertElements call.
+  const pageMaxX = PointUtils.getRealMaxX(defPageSize);
+  const pageMaxY = PointUtils.getRealMaxY(defPageSize);
+  const newPlacedBbox = newBboxOnDef ? {
+    minX: newBboxOnDef.minX + emrDelta.x, minY: newBboxOnDef.minY + emrDelta.y,
+    maxX: newBboxOnDef.maxX + emrDelta.x, maxY: newBboxOnDef.maxY + emrDelta.y,
+  } : null;
+  const newScreenRect = newPlacedBbox
+    ? emrBboxToScreenRect(newPlacedBbox, defPageSize, pageMaxX, pageMaxY, 0)
+    : null;
+  const newMarkEl = newScreenRect
+    ? await buildDefMarkEl(symbolId, newScreenRect, defPage, defPageSize)
+    : null;
+  if (newMarkEl) newDefEls.push(newMarkEl);
 
   // 9. Insert new def strokes (crash-safe: before delete).
   const insRes: any = await PluginFileAPI.insertElements(filePath, defPage, newDefEls);
@@ -93,14 +107,15 @@ export async function renameAction(
     return 'Failed to insert new definition strokes.';
   }
 
-  // 10. Delete old def strokes and the raw new strokes.
-  const oldDefNums = oldDefTagged.map(te => te.numInPage);
-  const newRawNums = newElements.map((el: any) => el.numInPage as number);
+  // 10. Delete old def strokes, old marker, and the raw new strokes.
+  const oldDefNums  = oldDefTagged.map(te => te.numInPage);
+  const oldMarkNums = oldMarkTagged.map(t => t.numInPage);
+  const newRawNums  = newElements.map((el: any) => el.numInPage as number);
   if (currentPage === defPage) {
-    await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...newRawNums]);
+    await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...newRawNums]);
   } else {
     await Promise.all([
-      PluginFileAPI.deleteElements(filePath, defPage, oldDefNums),
+      PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums]),
       PluginFileAPI.deleteElements(filePath, currentPage, newRawNums),
     ]);
   }
