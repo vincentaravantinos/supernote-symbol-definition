@@ -7,6 +7,12 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-008**: Two-finger swipe no longer crashes the note app when a highlight is
+  active or the ref-rect cache is cold. Root cause: for two-finger swipes,
+  `ACTION_UP` fires simultaneously with `turnPage`, so the page-change guard
+  passes and `getElements` was called while native was mid-transition. Fix:
+  two-finger gestures are now detected via `action=261` (second-finger down) and
+  skipped entirely in the finger-up handler.
 - **B-007**: Two-finger swipe no longer crashes the note app. Root cause: the
   plugin was calling `getElements` on finger-down, which races with the native
   element list modification that drives the swipe. Fix: finger-down now only

@@ -332,45 +332,46 @@ Practical consequences:
 
 ---
 
-## Do not call `getElements` on ACTION_DOWN — call it on ACTION_UP
+## `getElements` is unsafe during any page-turn gesture — skip multi-touch entirely
 
-Calling `getElements` from a `registerMotionListener` handler while `action=0`
-(ACTION_DOWN) fires during a two-finger swipe crashes the note app with
-`std::out_of_range` SIGABRT on the Binder thread. The crash is in native code at
-a fixed offset in `libc++_shared.so` and is consistently reproducible.
+Calling `getElements` from a motion listener handler during a page-turn gesture
+crashes the note app with `std::out_of_range` SIGABRT on the Binder thread. The
+crash is in native code at a fixed offset in `libc++_shared.so` and is
+consistently reproducible.
 
-The root cause: ACTION_DOWN fires at the very start of a gesture, before the
-native code finishes modifying the page's element data structures. `getCurrentPageNum()`
-at that moment may still return the old page number, so a page-change guard
-(comparing the returned page to a cached value) does not reliably detect that a
-gesture is in progress. Any `getElements` call on ACTION_DOWN — including calls
-triggered indirectly, e.g. by a cache-miss read path — can race with the native
-modification.
+**ACTION_DOWN is always unsafe.** Native starts modifying the page's element data
+structures at the very beginning of a gesture. `getCurrentPageNum()` at that
+moment may still return the old page number, so a page-change guard does not
+reliably detect that a transition is in progress.
 
-**Safe pattern**: do all element work in an ACTION_UP (`action=1`) handler.
-ACTION_UP fires exactly once, only after the gesture is physically complete. By
-then both the element list and `getCurrentPageNum()` reflect the final stable
-state. To distinguish a tap (no page change) from a navigation gesture (page
-changed), record the page at ACTION_DOWN and compare at ACTION_UP:
+**ACTION_UP is unsafe for two-finger gestures.** For a two-finger swipe,
+`turnPage` and `ACTION_UP` fire simultaneously. `getCurrentPageNum()` still
+returns the old page at that instant, so a page-change guard passes — but native
+is already inside `saveNoteData / defragTrails`, which modifies the element
+vector. Calling `getElements` here crashes identically to the ACTION_DOWN case.
 
-```typescript
-let _motionPage = -1;
+**Safe pattern**: restrict all `getElements` work to ACTION_UP of single-finger
+gestures. Detect multi-touch by watching for `action=261` (POINTER_DOWN for the
+second finger, which always precedes ACTION_UP in a two-finger gesture) and skip
+ACTION_UP processing when it has been seen:
 
-// ACTION_DOWN handler — only records state, no getElements
-async function onDown() {
-  const res = await getCurrentPageNum();
-  _motionPage = res?.success ? res.result : -1;
-}
-
-// ACTION_UP handler — safe to call getElements
-async function onUp(x: number, y: number) {
-  const res = await getCurrentPageNum();
-  const page = res?.success ? res.result : -1;
-  if (page !== _motionPage) return; // navigation gesture — skip
-  // page unchanged: was a tap — safe to call getElements
-  await getElements(page, filePath);
-}
+```javascript
+let _multiTouchActive = false;
+PluginManager.registerMotionListener(1, {
+  onMsg: m => {
+    if (m?.toolType !== 1) return;
+    if (m?.action === 0)   { _multiTouchActive = false; onDown(); return; }
+    if (m?.action === 261) { _multiTouchActive = true;  return; }
+    if (m?.action === 1)   {
+      if (_multiTouchActive) { _multiTouchActive = false; return; }
+      onUp(m.x ?? 0, m.y ?? 0); // safe: single-finger ACTION_UP only
+    }
+  },
+});
 ```
+
+Within `onUp`, still guard against single-finger navigation (page changed between
+DOWN and UP) by comparing `getCurrentPageNum()` to the value recorded at DOWN.
 
 ---
 

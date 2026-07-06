@@ -60,12 +60,20 @@ PluginManager.registerButtonListener({
 console.log(`${LOG} registerButtonListener done`);
 
 // Motion listener: finger (toolType=1) ACTION_DOWN records page; ACTION_UP does the work.
+// Two-finger gestures (page turns) are skipped entirely: action=261 (POINTER_DOWN for the
+// second finger) sets _multiTouchActive so the subsequent action=1 is a no-op. This prevents
+// getElements from being called while native is mid-page-transition (B-007, B-008).
+let _multiTouchActive = false;
 try {
   PluginManager.registerMotionListener(1, {
     onMsg: m => {
       if (m?.toolType !== 1) return;
-      if (m?.action === 0) onMotionDown();
-      if (m?.action === 1) onMotionUp(m.x ?? 0, m.y ?? 0);
+      if (m?.action === 0)   { _multiTouchActive = false; onMotionDown(); return; }
+      if (m?.action === 261) { _multiTouchActive = true;  return; }
+      if (m?.action === 1)   {
+        if (_multiTouchActive) { _multiTouchActive = false; return; }
+        onMotionUp(m.x ?? 0, m.y ?? 0);
+      }
     },
   });
   console.log(`${LOG} registerMotionListener done`);
