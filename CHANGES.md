@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Improvements
+- Plugin now cleans up leftover install artifacts from previous versions on
+  startup, reclaiming the space that PluginHost accumulates across reinstalls.
+
 ### Bug fixes
 - **B-007**: Two-finger swipe no longer crashes the note app. Root cause: the
   plugin was calling `getElements` on finger-down, which races with the native

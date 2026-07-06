@@ -6,6 +6,7 @@ import {AppRegistry, Image} from 'react-native';
 import {name as appName} from './app.json';
 import App from './App';
 import {handleLassoButton, handleSidebarButton, onMotionDown, onMotionUp} from './src/index';
+import {cleanupPluginDir} from './src/utils/fileStorage';
 import {PluginManager} from 'sn-plugin-lib';
 import {
   LOG,
@@ -19,6 +20,7 @@ AppRegistry.registerComponent(appName, () => App);
 
 PluginManager.init();
 console.log(`${LOG} init build=${BUILD_TAG}`);
+PluginManager.getPluginDirPath().then(dir => { if (dir) cleanupPluginDir(dir); }).catch(() => {});
 
 const icon = Image.resolveAssetSource(require('./assets/icon.png')).uri;
 
