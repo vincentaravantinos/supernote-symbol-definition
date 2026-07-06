@@ -2,7 +2,7 @@ import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} 
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SerializedStroke} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildRefMarkEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
@@ -154,12 +154,16 @@ async function updateRef(
   const refMaxX = PointUtils.getRealMaxX(refPageSize);
   const refMaxY = PointUtils.getRealMaxY(refPageSize);
 
-  // B. Resolve existing ref strokes.
+  // B. Resolve existing ref strokes and old refmark.
   const oldTagged = await resolveRefInstanceOnPage(filePath, refPage, symbolId, refId);
   if (oldTagged.length === 0) {
     console.warn(`${LOG} updateRef: no strokes for refId=${refId} page=${refPage} — skipping`);
     return;
   }
+  const allOnPage = await resolveSymbolElementsOnPage(filePath, refPage, symbolId, ['refmark']);
+  const oldMarkTagged = allOnPage.filter(
+    t => t.tag.kind === 'refmark' && (t.tag as any).refId === refId,
+  );
 
   // C. Get old ref bbox for placement.
   const oldSerialized = (
@@ -186,13 +190,25 @@ async function updateRef(
     return;
   }
 
-  // F. Insert (crash-safe) then delete.
+  // F. Build new ≜ refmark at the new placed bbox.
+  if (newBboxOnRef && oldRefBbox) {
+    const newEmrBbox = {
+      minX: newBboxOnRef.minX + emrDelta.x, minY: newBboxOnRef.minY + emrDelta.y,
+      maxX: newBboxOnRef.maxX + emrDelta.x, maxY: newBboxOnRef.maxY + emrDelta.y,
+    };
+    const markScreenRect = emrBboxToScreenRect(newEmrBbox, refPageSize, refMaxX, refMaxY, 0);
+    const markEl = await buildRefMarkEl(symbolId, refId, markScreenRect, refPage, refPageSize);
+    if (markEl) newRefEls.push(markEl);
+  }
+
+  // F2. Insert (crash-safe) then delete.
   const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, newRefEls);
   if (!insRes?.success) {
     console.error(`${LOG} updateRef: insertElements failed refId=${refId}`, insRes);
     return;
   }
-  await PluginFileAPI.deleteElements(filePath, refPage, oldTagged.map(te => te.numInPage));
+  const oldMarkNums = oldMarkTagged.map(t => t.numInPage);
+  await PluginFileAPI.deleteElements(filePath, refPage, [...oldTagged.map(te => te.numInPage), ...oldMarkNums]);
 
   // G. Rebuild stroke link only if ref is on the current page (reloadFile syncs it).
   if (refPage === currentPage) {

@@ -2,7 +2,7 @@ import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin
 import {LOG, ELEMENT_TYPES, USE_INSERT_FRAC_X, USE_INSERT_FRAC_Y} from '../constants';
 import {PageSize} from '../model/types';
 import {buildRefTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefMarkEl} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
@@ -96,6 +96,17 @@ export async function useSymbolAction(
     }
   } else {
     console.warn(`${LOG} useSymbolAction: could not find inserted strokes — link skipped`);
+  }
+
+  // 10b. Insert ≜ refmark at upper-right of the placed reference bbox.
+  if (bbox) {
+    const refEmrBbox = {
+      minX: bbox.minX + emrDelta.x, minY: bbox.minY + emrDelta.y,
+      maxX: bbox.maxX + emrDelta.x, maxY: bbox.maxY + emrDelta.y,
+    };
+    const markScreenRect = emrBboxToScreenRect(refEmrBbox, pageSize, pageMaxX, pageMaxY, 0);
+    const markEl = await buildRefMarkEl(sym.id, refId, markScreenRect, currentPage, pageSize);
+    if (markEl) await PluginFileAPI.insertElements(filePath, currentPage, [markEl]);
   }
 
   // 11. Record reference in symbol table.
