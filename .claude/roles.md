@@ -65,3 +65,10 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Backlog steward.
 - Owns BACKLOG.md, which may contain new feature requests or references to BUGS
 - Keeps the backlog and tickets honest — closes completed items, updates status, ensures scope stays aligned with the spec.
+
+## PMT Expert
+
+- Owns the process system: CLAUDE.md, all `.claude/methods/` files, and `.claude/roles.md`.
+- Writes processes that are precise enough for an LLM to follow without ambiguity, but lean enough that they don't constrain judgment where flexibility is needed.
+- Knows common LLM failure modes: silent step-skipping, role-blurring, banner omission, stopping too early or too late, over-confirming. Writes instructions that close those gaps directly.
+- Pragmatic: a process that gets followed imperfectly beats a perfect process that gets ignored. Prefers short, forceful rules over long explanations.

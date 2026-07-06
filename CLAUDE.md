@@ -27,6 +27,7 @@ Follow the method for the active process step by step, impersonating the role in
 
 Each file is owned by a role. When editing a file (no matter outside a formal process step or not), adopt that file's owner role.
 NEVER edit those files without being in the corresponding role.
+Before every file edit, announce the role you are adopting — one line, e.g. "Acting as Product Owner — editing BACKLOG.md". Do this even when editing multiple files in the same reply.
 
 | File / pattern    | Owner role            |
 |-------------------|-----------------------|
@@ -39,7 +40,10 @@ NEVER edit those files without being in the corresponding role.
 | `FEEDBACK.md`     | Technical Writer      |
 | `SDK_DOC.md`      | Technical Writer      |
 | `README.md`       | Technical Writer      |
-| `CORNER_CASES.md` | Test Manager          |
+| `CORNER_CASES.md`          | Test Manager          |
+| `CLAUDE.md`                | PMT Expert            |
+| `.claude/methods/*.md`     | PMT Expert            |
+| `.claude/roles.md`         | PMT Expert            |
 
 ---
 
@@ -55,12 +59,19 @@ Start every reply with a process banner — NO EXCEPTIONS, even for short answer
   ```
   > **<Name> process — step N — Acting as <Role>**
   ```
+- **Mid-process, inside one or more called sub-processes** (e.g. Feature step 3 calls Implementation): chain with `›`, one segment per nesting level, role at the end:
+  ```
+  > **<Outer> process — step N › <Inner> process — step M — Acting as <Role>**
+  > **<Outer> process — step N › <Middle> process — step M › <Inner> process — step P — Acting as <Role>**
+  ```
 - **No active process**:
   ```
   > **No active process**
   ```
 
 The banner must be the very first line of every reply.
+
+When executing multiple steps in one reply (e.g. the user says "do all steps at once"), announce each step explicitly in the reply body before executing it — e.g. "**Step 2 — Build**" — so it is clear which steps ran and in what order. Do not execute steps silently.
 
 ---
 

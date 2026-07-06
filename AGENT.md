@@ -1,1 +1,0 @@
-../supernote-plugin-template/AGENT.md
