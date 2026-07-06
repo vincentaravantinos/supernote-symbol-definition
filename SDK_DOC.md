@@ -351,26 +351,45 @@ is already inside `saveNoteData / defragTrails`, which modifies the element
 vector. Calling `getElements` here crashes identically to the ACTION_DOWN case.
 
 **Safe pattern**: restrict all `getElements` work to ACTION_UP of single-finger
-gestures. Detect multi-touch by watching for `action=261` (POINTER_DOWN for the
-second finger, which always precedes ACTION_UP in a two-finger gesture) and skip
-ACTION_UP processing when it has been seen:
+taps. The SDK only delivers `action=0`, `action=1`, `action=2` (MOVE), and
+`action=3` (CANCEL) — `action=261` (POINTER_DOWN for the second finger) is **not**
+forwarded, so multi-touch cannot be detected from event types alone.
+
+Use two complementary guards:
+
+1. **MOVE-based**: during `action=2` MOVE events, if `pointerCount > 1`, a
+   second finger is active → set a flag.
+2. **Distance-based**: record finger position at `action=0`; at `action=1`,
+   if the Euclidean distance exceeds ~80 px it is a swipe, not a tap → skip.
+   A tap drifts < 30 px; a page-turn swipe travels 200+ px.
 
 ```javascript
 let _multiTouchActive = false;
+let _motionX = 0, _motionY = 0;
 PluginManager.registerMotionListener(1, {
   onMsg: m => {
     if (m?.toolType !== 1) return;
-    if (m?.action === 0)   { _multiTouchActive = false; onDown(); return; }
-    if (m?.action === 261) { _multiTouchActive = true;  return; }
-    if (m?.action === 1)   {
-      if (_multiTouchActive) { _multiTouchActive = false; return; }
-      onUp(m.x ?? 0, m.y ?? 0); // safe: single-finger ACTION_UP only
+    if (m?.action === 0) {
+      _multiTouchActive = false;
+      _motionX = m.x ?? 0; _motionY = m.y ?? 0;
+      onDown(); return;
+    }
+    if (m?.action === 2) {
+      if ((m?.pointerCount ?? 1) > 1) _multiTouchActive = true;
+      return;
+    }
+    if (m?.action === 1) {
+      const dx = (m.x ?? 0) - _motionX, dy = (m.y ?? 0) - _motionY;
+      const isSwipe = _multiTouchActive || (dx*dx + dy*dy) > 80*80;
+      _multiTouchActive = false;
+      if (isSwipe) return;
+      onUp(m.x ?? 0, m.y ?? 0); // safe: single-finger tap only
     }
   },
 });
 ```
 
-Within `onUp`, still guard against single-finger navigation (page changed between
+Within `onUp`, also guard against single-finger navigation (page changed between
 DOWN and UP) by comparing `getCurrentPageNum()` to the value recorded at DOWN.
 
 ---

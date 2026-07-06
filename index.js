@@ -60,18 +60,34 @@ PluginManager.registerButtonListener({
 console.log(`${LOG} registerButtonListener done`);
 
 // Motion listener: finger (toolType=1) ACTION_DOWN records page; ACTION_UP does the work.
-// Two-finger gestures (page turns) are skipped entirely: action=261 (POINTER_DOWN for the
-// second finger) sets _multiTouchActive so the subsequent action=1 is a no-op. This prevents
-// getElements from being called while native is mid-page-transition (B-007, B-008).
+// Swipe gestures (page turns) are detected via two independent guards and skipped entirely,
+// preventing getElements from being called while native is mid-page-transition (B-007, B-008):
+//   Guard A: any MOVE event with pointerCount > 1 → two-finger gesture in progress.
+//   Guard B: finger traveled > 80 px from DOWN to UP → swipe, not a tap.
 let _multiTouchActive = false;
+let _motionX = 0;
+let _motionY = 0;
 try {
   PluginManager.registerMotionListener(1, {
     onMsg: m => {
       if (m?.toolType !== 1) return;
-      if (m?.action === 0)   { _multiTouchActive = false; onMotionDown(); return; }
-      if (m?.action === 261) { _multiTouchActive = true;  return; }
-      if (m?.action === 1)   {
-        if (_multiTouchActive) { _multiTouchActive = false; return; }
+      if (m?.action === 0) {
+        _multiTouchActive = false;
+        _motionX = m.x ?? 0;
+        _motionY = m.y ?? 0;
+        onMotionDown();
+        return;
+      }
+      if (m?.action === 2) {
+        if ((m?.pointerCount ?? 1) > 1) _multiTouchActive = true;
+        return;
+      }
+      if (m?.action === 1) {
+        const dx = (m.x ?? 0) - _motionX;
+        const dy = (m.y ?? 0) - _motionY;
+        const isSwipe = _multiTouchActive || (dx * dx + dy * dy) > 80 * 80;
+        _multiTouchActive = false;
+        if (isSwipe) return;
         onMotionUp(m.x ?? 0, m.y ?? 0);
       }
     },
