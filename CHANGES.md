@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Bug fixes
+- **B-007**: Two-finger swipe no longer crashes the note app. Root cause: the
+  plugin was calling `getElements` on finger-down, which races with the native
+  element list modification that drives the swipe. Fix: finger-down now only
+  records the current page; all element work moves to finger-up, which fires
+  only after the gesture is complete.
 - **B-005**: Highlight frame now reliably appears when navigating across pages.
   Root cause: `getElements` returned the wrong page's elements when called
   concurrently with an in-flight page navigation. Fix: serialise

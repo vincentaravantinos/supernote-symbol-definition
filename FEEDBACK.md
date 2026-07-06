@@ -9,6 +9,16 @@ doc of `PluginFileAPI.getElements` is unclear on which element types are returne
 
 ---
 
+Bug: calling `getElements` while a two-finger swipe gesture is in progress crashes the note app (`std::out_of_range` SIGABRT on the Binder thread, `pc 0x0d1cc0` in `libc++_shared.so`).
+
+1. User is on page N of a note.
+2. User begins a two-finger swipe to navigate to page N+1.
+3. Plugin calls `getElements(page=N, notePath)` on finger-down (action=0), before the gesture completes.
+4. expected: `getElements` returns normally or blocks until the gesture settles.
+5. observed: `std::out_of_range` SIGABRT in the note app; app restarts. Reproducible across page creation, note re-open after crash, and mid-swipe scenarios. Calling `getElements` on finger-up (action=1) instead is safe.
+
+---
+
 Bug: `getElements(page, notePath)` returns a different page's elements when called while the host app is mid-navigation to `page`.
 
 1. Note has page 0 (def strokes) and page 1 (ref strokes). User is on page 1.

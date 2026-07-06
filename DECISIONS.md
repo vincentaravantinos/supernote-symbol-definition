@@ -63,6 +63,30 @@ called on that page during the same operation for stroke resolution.
 
 ---
 
+## 2026-07-06 — All getElements calls deferred to ACTION_UP (finger-up)
+
+**Decision**: the motion listener handler does no element work on `action=0`
+(finger-down). `onMotionDown` only records the current page and file. All
+`getElements` calls — via `ensurePageLoaded` and `sweepActiveHL` — happen in
+`onMotionUp`, triggered by `action=1` (finger-up).
+
+**Alternatives rejected**:
+- *Return early on page-change at DOWN time (v1)*: failed because
+  `getCurrentPageNum()` still returns the old page at `action=0` time during a
+  swipe. The native code has started modifying the element list but not yet
+  updated the page counter, so the page-change guard never fires.
+- *Time-based debounce after page-change detection (v2)*: failed because the
+  debounce window (1000 ms) expired before the next gesture in normal use, and
+  `getCurrentPageNum()` at DOWN time still saw the same (old) page for a fresh
+  swipe. All three crash sites (tombstones 33–35) share the same native offset.
+
+**Consequence**: ref-tap detection and cache warming are both deferred to
+finger-up. For taps this is imperceptible. The down-time page/file recording
+ensures we can distinguish a tap (page unchanged at UP) from a navigation
+gesture (page changed at UP) without any polling or debounce.
+
+---
+
 ## 2026-06-22 — Symbols are purely visual; no OCR name extraction
 
 **Decision**: symbols carry no text name. The internal `SD_DEF:<id>` tag stores

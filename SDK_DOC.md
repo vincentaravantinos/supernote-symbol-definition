@@ -332,6 +332,48 @@ Practical consequences:
 
 ---
 
+## Do not call `getElements` on ACTION_DOWN — call it on ACTION_UP
+
+Calling `getElements` from a `registerMotionListener` handler while `action=0`
+(ACTION_DOWN) fires during a two-finger swipe crashes the note app with
+`std::out_of_range` SIGABRT on the Binder thread. The crash is in native code at
+a fixed offset in `libc++_shared.so` and is consistently reproducible.
+
+The root cause: ACTION_DOWN fires at the very start of a gesture, before the
+native code finishes modifying the page's element data structures. `getCurrentPageNum()`
+at that moment may still return the old page number, so a page-change guard
+(comparing the returned page to a cached value) does not reliably detect that a
+gesture is in progress. Any `getElements` call on ACTION_DOWN — including calls
+triggered indirectly, e.g. by a cache-miss read path — can race with the native
+modification.
+
+**Safe pattern**: do all element work in an ACTION_UP (`action=1`) handler.
+ACTION_UP fires exactly once, only after the gesture is physically complete. By
+then both the element list and `getCurrentPageNum()` reflect the final stable
+state. To distinguish a tap (no page change) from a navigation gesture (page
+changed), record the page at ACTION_DOWN and compare at ACTION_UP:
+
+```typescript
+let _motionPage = -1;
+
+// ACTION_DOWN handler — only records state, no getElements
+async function onDown() {
+  const res = await getCurrentPageNum();
+  _motionPage = res?.success ? res.result : -1;
+}
+
+// ACTION_UP handler — safe to call getElements
+async function onUp(x: number, y: number) {
+  const res = await getCurrentPageNum();
+  const page = res?.success ? res.result : -1;
+  if (page !== _motionPage) return; // navigation gesture — skip
+  // page unchanged: was a tap — safe to call getElements
+  await getElements(page, filePath);
+}
+```
+
+---
+
 ## Motion listener fires after page navigation; `getCurrentPageNum` reflects new page immediately
 
 `PluginManager.registerMotionListener` `ACTION_DOWN` events fire normally
