@@ -39,7 +39,6 @@ export const TAG_DEF      = 'SD_DEF:';
 export const TAG_DEFM     = 'SD_DEFM:';
 export const TAG_DEFMARK  = 'SD_DEFMARK:';
 export const TAG_REF      = 'SD_REF:';
-export const TAG_REFMARK  = 'SD_REFMARK:';
 export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';

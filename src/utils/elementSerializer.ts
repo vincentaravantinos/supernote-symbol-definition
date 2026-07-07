@@ -1,5 +1,5 @@
 import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {ELEMENT_TYPES, TAG_DEFMARK, TAG_REFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE} from '../constants';
+import {ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE} from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
 
 async function drainAccessor<T>(accessor: any): Promise<T[]> {
@@ -95,39 +95,6 @@ export async function buildDefMarkEl(
     textEditable:       0,
   };
   el.userData = TAG_DEFMARK + symbolId;
-  el.pageNum  = page;
-  return el;
-}
-
-// Create a ≜ TEXT marker element for a reference instance.
-export async function buildRefMarkEl(
-  symbolId: string,
-  refId: string,
-  screenRect: {left: number; top: number; right: number; bottom: number},
-  page: number,
-  pageSize: PageSize,
-): Promise<any | null> {
-  const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
-  if (!res?.success || !res.result) return null;
-  const el: any = res.result;
-
-  const W = pageSize.width - 1;
-  const H = pageSize.height - 1;
-  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2));
-  const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, screenRect.top  - DEFMARK_SIZE / 2));
-
-  el.textBox = {
-    fontSize:           DEFMARK_FONT_SIZE,
-    textContentFull:    DEFMARK_GLYPH,
-    textRect:           {left, top, right: left + DEFMARK_SIZE, bottom: top + DEFMARK_SIZE},
-    textAlign:          0,
-    textBold:           0,
-    textItalics:        0,
-    textFrameWidthType: 0,
-    textFrameStyle:     0,
-    textEditable:       0,
-  };
-  el.userData = TAG_REFMARK + symbolId + ':' + refId;
   el.pageNum  = page;
   return el;
 }
