@@ -7,7 +7,6 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 ## Open features
 
 - F-001 - Orphan warning (`checkOrphanedRefs`) is currently disabled pending B-003 fix. Once B-003 is resolved and confirmed, re-enable it and verify on-device.
-- F-004 - Whatever mechanism we found for F-003 (ex. ≜), use the same annotation for the reference links ("used" symbols)
 - F-005 - Warm the ref rect cache on first pencil-down after a page change, instead of on first finger tap. Benefit: in the typical workflow (arrive on page → write with pencil → tap a ref), the cache builds silently during the writing phase so the first ref tap feels instant. Without this, the cache always builds on the first finger tap, which is exactly when the user expects immediate navigation. Requires verifying that the motion listener receives stylus events (toolType=2) — currently filtered out in JS.
 
 ---
