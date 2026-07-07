@@ -41,21 +41,13 @@ defined in the file.
   taps one to insert it.
 - A copy of the symbol's definition strokes is inserted at a fixed position
   on the current page; the user lasso-drags it into place.
-- The inserted copy is marked visually as a reference in two ways:
-  - an underline via a native stroke link whose destination is the
-    definition's page;
-  - a ≜ TEXT element (`SD_DEFMARK:<id>`) at the upper-right corner of the
-    reference's bounding box.
-- The combination of ≜ + underline link distinguishes a reference from a
-  definition (which has ≜ alone, no link).
+- The inserted copy is marked visually as a reference by an underline via a
+  native stroke link whose destination is the definition's page. The underline
+  is the sole visual indicator; references do not carry a ≜ annotation.
+- The underline distinguishes a reference (link, no ≜) from a definition
+  (≜, no link).
 - The symbol table records this new location as one of the symbol's
   references.
-
-**Known limitation**: the ≜ TEXT element cannot be included in the stroke
-link's `controlTrailNums` (SDK constraint: only STROKE elements are accepted).
-It is positioned at the upper-right of the bounding box so a lasso-delete of
-the reference area will typically capture and remove it, but this is not
-guaranteed. Same behaviour as the ≜ on definitions.
 
 ### Go to definition
 **Trigger**: the user **finger-taps** a reference. Every reference is a
@@ -83,9 +75,7 @@ lassoes the symbol's **definition together with the new strokes** and presses
   too.
 - The old ≜ annotation (SD_DEFMARK) on the definition is deleted; a new one
   is placed at the upper-right corner of the new definition's bounding box.
-- Each reference's ≜ annotation is also replaced: the old one is deleted and
-  a new one is placed at the upper-right corner of the re-inserted reference's
-  bounding box.
+- References carry no ≜ annotation; their stroke links are rebuilt in place.
 - The symbol table entry is updated (same id, same reference locations).
 
 ## Persistence requirements

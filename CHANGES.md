@@ -24,6 +24,12 @@
   `goToDefWithHighlight` — wait for page arrival and `reloadFile` before
   sweeping/inserting the highlight.
 
+### Phase 6 — Reference marker
+- Used symbols (references) are now identified by their stroke link underline
+  alone. The ≜ annotation is no longer placed on references; it remains
+  exclusively on definitions. This keeps references and their link as a single
+  movable unit.
+
 ### Phase 5 — Definition marker (≜)
 - Defined symbols are now marked with a ≜ text annotation at the upper-right
   corner of the definition's bounding box. The thick-stroke visual marker is

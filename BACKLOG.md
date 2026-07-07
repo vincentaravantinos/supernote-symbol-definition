@@ -23,6 +23,8 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 
 | ID                     | Summary                                                                                                                    |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| [B-010](BUGS/B-010.md) | Definition ≜ disappeared after rename — could not reproduce; stale install suspected      |
+| [B-009](BUGS/B-009.md) | Reference strokes/link appeared independently movable — could not reproduce; controlTrailNums confirmed correct            |
 | [B-008](BUGS/B-008.md) | App crash (std::out_of_range) on two-finger swipe — getElements called at ACTION_UP races with native turnPage            |
 | [B-007](BUGS/B-007.md) | App crash (std::out_of_range) on two-finger swipe — getElements called at ACTION_DOWN races with native gesture processing |
 | [B-005](BUGS/B-005.md) | Highlight frame absent on cross-page navigate-to-definition                                                                |
