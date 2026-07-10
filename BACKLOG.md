@@ -7,6 +7,7 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 ## Open features
 
 - F-005 - Warm the ref rect cache on first pencil-down after a page change, instead of on first finger tap. Benefit: in the typical workflow (arrive on page → write with pencil → tap a ref), the cache builds silently during the writing phase so the first ref tap feels instant. Without this, the cache always builds on the first finger tap, which is exactly when the user expects immediate navigation. Requires verifying that the motion listener receives stylus events (toolType=2) — currently filtered out in JS.
+- F-006 - Toolbar menu option (not lasso menu) to manually inspect all orphaned references across the note, since discovery today depends on stumbling onto a stray tap per B-012. List orphans grouped by their (now-missing) defining symbol, similar in style to the existing "Use Symbol" picker.
 
 ---
 
