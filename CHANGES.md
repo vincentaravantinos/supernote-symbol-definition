@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Improvements
+- Orphaned references (whose definition was manually deleted) now show a ⚠
+  warning marker on the first finger tap on that page after arriving (a
+  page-turn swipe or writing with the pen doesn't count — an actual tap is
+  needed).
 - Plugin now cleans up leftover install artifacts from previous versions on
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 

@@ -168,7 +168,7 @@ export async function ensureHealthy(filePath: string): Promise<void> {
 }
 
 // Check every symbol in the table against the real file. For each symbol:
-// - if its definition strokes are gone → warn, remove symbol (refs become inert)
+// - if its definition strokes are gone → remove symbol silently (checkOrphanedRefs warns on affected pages)
 // - if dangling refs exist → remove them silently (strokes already gone)
 // Rewrites the table only if changes were made. Returns the healed table.
 export async function healTable(filePath: string): Promise<SymbolTable> {
@@ -179,12 +179,7 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
   for (const sym of table.symbols) {
     const defFound = await hasTaggedStroke(filePath, sym.defPage, `SD_DEF:${sym.id}`);
     if (!defFound) {
-      const refCount = sym.refs.length;
-      console.warn(
-        `${LOG} healTable: symbol ${sym.id} definition deleted; ` +
-        `${refCount} reference(s) will become inert ink`,
-      );
-      alert(`A symbol's definition was deleted. ${refCount} reference(s) remain as inert ink.`);
+      console.warn(`${LOG} healTable: symbol ${sym.id} definition missing — removing from table`);
       changed = true;
       continue;
     }

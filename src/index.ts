@@ -48,6 +48,7 @@ let _pendingRename: PendingRename | null = null;
 let _motionPage = -1;
 let _motionFile: string | null = null;
 let _highlightInFlight = false;
+let _needsOrphanCheck = false;
 
 // Records the page/file at finger-down time. No getElements calls here —
 // the native element list may be mid-modification while action=0 fires.
@@ -64,6 +65,7 @@ export async function onMotionDown(): Promise<void> {
     if (_motionPage >= 0) invalidatePage(_motionPage);
     _motionPage = page;
     _motionFile = filePath;
+    _needsOrphanCheck = true;
   }
 }
 
@@ -87,7 +89,13 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   await sweepActiveHL(filePath, page);
 
   const hit = hitTest(page, x, y);
-  if (!hit) return;
+  if (!hit) {
+    if (_needsOrphanCheck) {
+      _needsOrphanCheck = false;
+      checkOrphanedRefs(filePath, page).catch(e => console.error(`${LOG} checkOrphanedRefs error`, e));
+    }
+    return;
+  }
 
   _highlightInFlight = true;
   console.log(`${LOG} onMotionUp: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);

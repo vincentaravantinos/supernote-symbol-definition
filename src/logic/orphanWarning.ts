@@ -1,5 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, TAG_DEF, WARN_GLYPH, WARN_FONT_SIZE} from '../constants';
+import {LOG, ELEMENT_TYPES, TAG_DEF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize} from '../model/types';
 import {parseTag, buildWarnTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
@@ -97,16 +97,16 @@ async function insertWarnText(
   const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
   if (!cr?.success || !cr.result) return false;
 
+  const W = pageSize.width - 1;
+  const H = pageSize.height - 1;
+  const left = Math.round(Math.min(W - WARN_SIZE, Math.max(0, screenRect.right)));
+  const top  = Math.round(Math.min(H - WARN_SIZE, Math.max(0, screenRect.top - WARN_SIZE / 2)));
+
   const el: any = cr.result;
   el.textBox = {
     fontSize: WARN_FONT_SIZE,
     textContentFull: WARN_GLYPH,
-    textRect: {
-      left: screenRect.right,
-      top: screenRect.top - WARN_FONT_SIZE,
-      right: screenRect.right + WARN_FONT_SIZE,
-      bottom: screenRect.top,
-    },
+    textRect: {left, top, right: left + WARN_SIZE, bottom: top + WARN_SIZE},
     textAlign: 0,
     textBold: 0,
     textItalics: 0,

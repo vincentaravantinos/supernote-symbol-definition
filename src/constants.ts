@@ -63,3 +63,4 @@ export const HL_PEN_WIDTH = 300;
 // Orphan-warning TEXT element styling (⚠ placed near orphaned references).
 export const WARN_GLYPH     = '⚠';
 export const WARN_FONT_SIZE = 40;
+export const WARN_SIZE      = 55;
