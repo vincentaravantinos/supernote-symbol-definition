@@ -1,9 +1,0 @@
-# Method: Bug lifecycle
-
-Bug file management operations. Each step is triggered at a specific moment during a bug investigation, not sequentially.
-
-| # | Trigger                          | Step  | Role            | Instructions                                                                                                                                                                                                                                                            |
-|---|----------------------------------|-------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 | New bug reported                 | Open  | Triage Engineer | Scan `BUGS/` for a matching symptom. If found, load it and resume from its "Next step". If not, create `BUGS/B-NNN.md` (next available number) with: Symptom, Status = Pending, Hypothesis, Evidence, Instrumentation, Next step. Add a one-line entry to `BACKLOG.md`. |
-| 2 | Switching away mid-investigation | Park  | Triage Engineer | Update the bug file with the latest hypothesis, evidence, instrumentation, and next step before switching. Set Status = Parked. Do not rely on conversation context surviving.                                                                                          |
-| 3 | Bug fixed and confirmed          | Close | Triage Engineer | Set Status = Fixed. Move the entry to the Fixed table in `BACKLOG.md`. Remove all diagnostic instrumentation from the code.                                                                                                                                             |
