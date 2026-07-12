@@ -18,6 +18,13 @@ export interface SymbolTable {
   symbols: SymbolRecord[];
 }
 
+// References found tagged with a symbol id that has no matching definition
+// anywhere in the note (found by a full-note tag scan, not the stored table).
+export interface OrphanGroup {
+  symbolId: string;
+  refs: RefLocation[];
+}
+
 // Stroke data captured from an existing element, ready for re-insertion.
 export interface SerializedStroke {
   thickness: number;

@@ -5,7 +5,7 @@
 import {AppRegistry, Image} from 'react-native';
 import {name as appName} from './app.json';
 import App from './App';
-import {handleLassoButton, handleSidebarButton, onMotionDown, onMotionUp} from './src/index';
+import {handleLassoButton, handleSidebarButton, handleInspectOrphansButton, onMotionDown, onMotionUp} from './src/index';
 import {cleanupPluginDir} from './src/utils/fileStorage';
 import {PluginManager} from 'sn-plugin-lib';
 import {
@@ -14,6 +14,7 @@ import {
   BTN_DEFINE_ID, BTN_DEFINE_NAME,
   BTN_RENAME_ID, BTN_RENAME_NAME,
   BTN_USE_ID,    BTN_USE_NAME,
+  BTN_INSPECT_ID, BTN_INSPECT_NAME,
 } from './src/constants';
 
 AppRegistry.registerComponent(appName, () => App);
@@ -45,6 +46,13 @@ PluginManager.registerButton(1, ['NOTE'], {
   res => console.log(`${LOG} registerButton USE (sidebar):`, res),
   err => console.log(`${LOG} registerButton USE (sidebar) err:`, err),
 );
+PluginManager.registerButton(1, ['NOTE'], {
+  id: BTN_INSPECT_ID, name: BTN_INSPECT_NAME, icon,
+  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
+}).then(
+  res => console.log(`${LOG} registerButton INSPECT (sidebar):`, res),
+  err => console.log(`${LOG} registerButton INSPECT (sidebar) err:`, err),
+);
 
 PluginManager.registerButtonListener({
   onButtonPress: event => {
@@ -54,6 +62,8 @@ PluginManager.registerButtonListener({
       handleLassoButton(id);
     } else if (id === BTN_USE_ID) {
       handleSidebarButton();
+    } else if (id === BTN_INSPECT_ID) {
+      handleInspectOrphansButton();
     }
   },
 });

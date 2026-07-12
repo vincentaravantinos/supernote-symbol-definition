@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, dismissOrphans} from './src/logic/pickerBridge';
 
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
@@ -15,7 +15,7 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols} = getPickerState();
+  const {mode, symbols, orphans} = getPickerState();
 
   if (mode === 'idle') return null;
 
@@ -24,6 +24,30 @@ export default function App(): React.JSX.Element | null {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <Text style={styles.title}>Working…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (mode === 'orphans') {
+    return (
+      <View style={styles.backdrop}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Orphaned references</Text>
+          <ScrollView style={styles.list}>
+            {orphans.map((group, i) => (
+              <View key={group.symbolId} style={styles.row}>
+                <Text style={styles.rowText}>
+                  {'Orphaned symbol ' + (i + 1) + '  ·  ' + group.refs.length +
+                    ' reference(s)  ·  page(s) ' +
+                    group.refs.map(r => r.page + 1).join(', ')}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+          <TouchableOpacity style={styles.cancelBtn} onPress={() => dismissOrphans()}>
+            <Text style={styles.cancelText}>Close</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );

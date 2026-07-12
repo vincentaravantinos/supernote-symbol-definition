@@ -8,8 +8,8 @@ import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
-import {ensureHealthy} from './logic/symbolTable';
-import {showBusy, setIdle} from './logic/pickerBridge';
+import {ensureHealthy, findOrphanedReferences} from './logic/symbolTable';
+import {showBusy, setIdle, openOrphansList} from './logic/pickerBridge';
 import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
@@ -233,6 +233,43 @@ export async function handleSidebarButton(): Promise<void> {
     resultMessage = await useSymbolAction(filePath, page);
   } catch (e) {
     console.error(`${LOG} handleSidebarButton error`, e);
+    resultMessage = 'An error occurred.';
+  } finally {
+    clearTimeout(watchdog);
+    releaseBusy();
+    setIdle();
+    try { await PluginManager.closePluginView(); } catch {}
+  }
+
+  if (resultMessage) alert(resultMessage);
+}
+
+// ---- inspect-orphans sidebar button handler ---------------------------------
+
+export async function handleInspectOrphansButton(): Promise<void> {
+  if (!acquireBusy()) { alert('Busy — please wait.'); return; }
+  const watchdog = setTimeout(() => releaseBusy(), 300_000);
+  let resultMessage: string | null = null;
+
+  try {
+    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
+    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
+      resultMessage = 'Cannot get current file path.'; return;
+    }
+    const filePath = filePathRes.result as string;
+
+    showBusy();
+    await PluginManager.showPluginView();
+
+    console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
+    const groups = await findOrphanedReferences(filePath);
+    if (groups.length === 0) {
+      resultMessage = 'No orphaned references found.';
+    } else {
+      await openOrphansList(groups);
+    }
+  } catch (e) {
+    console.error(`${LOG} handleInspectOrphansButton error`, e);
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);

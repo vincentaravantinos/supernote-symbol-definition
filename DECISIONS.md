@@ -105,3 +105,31 @@ handwriting. `recognizeElements` is not called during Define or Redefine.
 picker (Phase 3) must show visual ink previews rather than a text list. The
 "Rename" button is more accurately a "Redefine" — it replaces ink content, not
 a name string.
+
+---
+
+## 2026-07-12 — Orphan inspector (F-006) is a text list, no thumbnails or navigation
+
+**Decision**: "Inspect Orphaned References" presents a plain text list grouped
+by symbol id (reference count + page numbers). Selecting a group does not
+navigate anywhere and no ink preview is shown.
+
+**Alternatives rejected**:
+- *Ink preview per group*, generated fresh from a surviving reference's own
+  strokes (the original definition is gone, so there's no def-time capture to
+  reuse). Rejected: `generateLassoPreview` requires an active lasso on the
+  *currently displayed* page, so a preview per group would mean navigating to
+  that reference's page and running the lasso pipeline once per orphan group
+  during the scan — slow, and the lasso pipeline has its own landscape-mode
+  hang risk (SDK_DOC.md).
+- *Navigate to a reference on selection*, mirroring "Go to definition".
+  Rejected: there is no SDK API to change the note's current page from plugin
+  code. "Go to definition" only appears to navigate because the *user's own
+  tap* on a native stroke link triggers navigation; the plugin merely detects
+  that (motion listener) and polls for arrival. There is no reference-side
+  equivalent to tap from inside a modal plugin view.
+
+**Consequence**: the feature is read-only and page-number-based; the user
+manually turns to the listed page and recognizes their own ink. Tracked as
+BACKLOG F-007 to revisit if Ratta ever exposes a navigation API — which would
+also let "Go to definition" drop its reliance on the user's own tap.

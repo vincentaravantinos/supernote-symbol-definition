@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- New sidebar button, "Inspect Orphans", scans the whole note for references
+  whose definition has been deleted and lists them grouped by their original
+  symbol, with reference counts and page numbers — a note-wide complement to
+  the per-page ⚠ warning below, for finding orphans without stumbling onto
+  them by touch.
 - Orphaned references (whose definition was manually deleted) now show a ⚠
   warning marker on the first finger tap on that page after arriving (a
   page-turn swipe or writing with the pen doesn't count — an actual tap is

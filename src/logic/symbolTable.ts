@@ -1,6 +1,6 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
 import {LOG, SCHEMA_V} from '../constants';
-import {SymbolTable, SymbolRecord, RefLocation} from '../model/types';
+import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
 import {parseTag} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 
@@ -100,7 +100,12 @@ function getElementsTimeout(filePath: string, page: number): Promise<any> {
   ]);
 }
 
-async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
+interface ScanResult {
+  symbolMap: Map<string, SymbolRecord>;
+  pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
+}
+
+async function scanTags(filePath: string): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
   const MAX_PAGES = 100;
@@ -139,9 +144,26 @@ async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
     if (emptyStreak >= STREAK_LIMIT) break;
   }
 
+  return {symbolMap, pendingRefs};
+}
+
+async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
+  const {symbolMap} = await scanTags(filePath);
   const symbols = Array.from(symbolMap.values());
   console.log(`${LOG} buildTableFromScan: found ${symbols.length} symbol(s)`);
   return {v: SCHEMA_V, symbols};
+}
+
+// Full-note scan for references whose symbol id has no matching definition
+// anywhere in the note. Independent of the persisted table (which drops an
+// orphaned symbol's ref list once healed) — reads tags directly off pages.
+export async function findOrphanedReferences(filePath: string): Promise<OrphanGroup[]> {
+  const {pendingRefs} = await scanTags(filePath);
+  const groups = Array.from(pendingRefs.entries())
+    .map(([symbolId, refs]) => ({symbolId, refs}))
+    .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
+  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s)`);
+  return groups;
 }
 
 // Session-level heal flag — standard heal (validate known symbols) runs once per

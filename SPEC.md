@@ -78,6 +78,38 @@ lassoes the symbol's **definition together with the new strokes** and presses
 - References carry no ≜ annotation; their stroke links are rebuilt in place.
 - The symbol table entry is updated (same id, same reference locations).
 
+### Orphaned references (automatic, on-page)
+**Trigger**: the user's first settled single-finger tap on a page, after
+arriving on it, when that page holds a reference whose definition has been
+deleted by hand.
+
+**Outcome**:
+- A ⚠ marker is inserted next to the orphaned reference.
+- Detection is per-page and touch-driven — it does not fire on page-turn
+  arrival by itself (swipe) or on pen/stylus input; only a settled finger tap
+  triggers it. See `BUGS/B-012.md` for why.
+
+### Inspect orphaned references (manual, note-wide)
+**Trigger**: user presses the plugin's **Inspect Orphaned References** button
+(sidebar / toolbar, not lasso-dependent, distinct from **Use Defined
+Symbol**).
+
+**Outcome**:
+- The plugin scans the whole note (every page) for references whose
+  definition no longer exists — not just the current page, and not
+  contingent on the automatic on-page warning having fired yet.
+- Results are presented in the plugin's own view, as a text list grouped by
+  the reference's original (now-undefined) symbol id: each group shows how
+  many orphaned references it has and which page(s) they're on. No ink
+  preview — the SDK has no page-navigation API (see "Go to definition"), so
+  the plugin cannot jump the user to a reference on selection; the user
+  turns to the listed page themselves and recognizes their own ink there.
+  Grouping by symbol id is still useful even without a preview: it tells the
+  user "these N references came from the same now-deleted symbol."
+- This is read-only. The plugin does not delete references or symbol-table
+  entries here — inspection only locates them so the user can act by hand
+  (erase, redefine, leave as-is).
+
 ## Persistence requirements
 
 **Hard requirement**, as for every Supernote plugin: state must survive the
@@ -114,9 +146,10 @@ no state may live only in JS memory across operations. (See
   and geometry in a Define selection are ignored (with a notice).
 - Deleting a definition or reference by hand (eraser, lasso-delete) cannot
   be intercepted by a plugin. Defined behaviour: references to a deleted
-  definition become inert ink; the next plugin operation that notices the
-  loss warns the user (e.g. "Symbol 'foo': definition deleted, 3 references
-  remain as inert ink") and cleans up the symbol table.
+  definition become inert ink; the symbol-table entry for a definition found
+  missing is silently dropped on the next heal (`ensureHealthy`). Discovery
+  of the resulting orphaned references is per "Orphaned references" above —
+  automatic on-page warning, or manual note-wide inspection.
 - Known v1 limitation: inserting/deleting pages shifts page numbers, so an
   existing reference link can jump to the wrong page until the plugin
   detects the shift (self-heal or rename), at which point it auto-repairs
@@ -169,3 +202,17 @@ and should be validated on-device before committing to a design:
    different page's elements while the user is viewing another page is
    supported at the data layer. This de-risks rename-propagation and
    reference-insertion across pages.
+
+7. **Note-wide orphan scan cost and data source (F-006).** The symbol table
+   cannot be trusted as the source of an orphan's reference locations: once
+   `ensureHealthy`/`healTable` has run in a session, a symbol whose
+   definition is missing is dropped from the table entirely, taking its
+   `refs[]` with it. Finding orphans reliably therefore requires a per-page
+   tag scan of the whole note (same pattern as `symbolTable.ts`'s existing
+   `buildTableFromScan`, which already distinguishes `def` from `ref` tags
+   per symbol id — though today it silently discards refs whose def was
+   never found, which is exactly the orphan case F-006 needs to keep instead
+   of drop). Per SDK_DOC.md, `getElements` cost scales with page size, so a
+   full-note scan on a long note is not instant — needs a busy indicator
+   (existing `showBusy`/`showPluginView` pattern) and a sane page cap, to be
+   settled during architecture review.

@@ -6,7 +6,7 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 
 ## Open features
 
-- F-006 - Toolbar menu option (not lasso menu) to manually inspect all orphaned references across the note, since discovery today depends on stumbling onto a stray tap per B-012. List orphans grouped by their (now-missing) defining symbol, similar in style to the existing "Use Symbol" picker.
+- F-007 - Blocked on the SDK: if/when Ratta adds a plugin API to navigate the note to an arbitrary page, replace the "Inspect Orphans" feature's text-only page-number listing with real navigation (tap an orphaned-reference entry, land on it directly) — same upgrade would also simplify "Go to definition", which today only works because the user's own tap on a native stroke link triggers navigation and the plugin just detects and reacts to it.
 
 ---
 

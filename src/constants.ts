@@ -13,9 +13,11 @@ export const BTN_DEFINE_NAME = 'Define Symbol';
 export const BTN_RENAME_ID   = 203;
 export const BTN_RENAME_NAME = 'Rename Symbol';
 
-// Sidebar button (type 1).
+// Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;
 export const BTN_USE_NAME = 'Use Symbol';
+export const BTN_INSPECT_ID   = 205;
+export const BTN_INSPECT_NAME = 'Inspect Orphans';
 
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
