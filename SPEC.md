@@ -62,6 +62,12 @@ mechanism). No button or lasso interaction is required.
 **Outcome**:
 - The plugin detects the finger tap via the motion listener and fires a
   highlight concurrently with the native link jump.
+- A "Working…" indicator is shown from the moment the tap is detected until
+  the highlight is inserted (or the attempt fails) — this can take a
+  noticeable moment (page arrival + reload + highlight placement all involve
+  device I/O), and without feedback a user has no way to tell that from a
+  stuck/broken plugin. Same visual treatment as the busy indicator already
+  used for Define/Use Symbol/Inspect Orphans.
 - A temporary light-grey outline appears around the definition when the
   user arrives on that page — visible immediately, with no extra touch.
 - The highlight is swept before the next plugin operation on that page.

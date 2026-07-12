@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Improvements
+- "Go to definition" now shows a "Working…" indicator between the tap and
+  the highlight appearing, instead of leaving the screen looking stuck
+  during that gap.
 - "Rename Symbol" is gone as a separate button — the lasso toolbar now has
   just one, "Define Symbol", which redefines an existing symbol whenever the
   selection includes its ≜ marker (and/or its old definition strokes). Two

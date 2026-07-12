@@ -169,3 +169,28 @@ other changes: it already re-resolves state from the def page independently
 of what was in the triggering lasso, so both the erase-first and
 lasso-everything-together workflows (and lassoing only *part* of the old ink
 to shorten a definition) all funnel through the same unchanged logic.
+
+---
+
+## 2026-07-12 — Go-to-definition shows the existing busy overlay and takes the busy lock
+
+**Decision**: `onMotionUp`'s go-to-definition path now shows the same
+"Working…" overlay used by Define/Use Symbol/Inspect Orphans for the
+duration of `goToDefWithHighlight`, and acquires/releases the
+`acquireBusy()`/`releaseBusy()` lock around it.
+
+**Alternatives rejected**:
+- *Visual feedback only, leave the busy lock alone*: considered and
+  rejected. `goToDefWithHighlight` was the only mutating flow that never
+  took the lock — a quiet gap, since nothing else was telling the user to
+  wait, so the odds of a colliding tap/press were low. Once the UI is
+  explicitly asking the user to wait, silently allowing another operation to
+  interleave writes with it (the exact corruption risk `busy.ts` was written
+  to prevent) would make the "Working…" box a lie. Closed both at once
+  rather than leaving the gap for a future bug report.
+
+**Consequence**: a tap that lands while another busy-guarded operation is
+running is now silently skipped (`acquireBusy()` returns false) instead of
+racing with it — matches the existing silent-skip behavior of the
+`_highlightInFlight` guard already at the top of `onMotionUp`, no new
+user-facing error surface added.

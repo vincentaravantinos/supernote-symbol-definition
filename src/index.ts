@@ -95,9 +95,20 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   _highlightInFlight = true;
   console.log(`${LOG} onMotionUp: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
-  goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId)
-    .catch(e => console.error(`${LOG} goToDefWithHighlight error`, e))
-    .finally(() => { _highlightInFlight = false; });
+  (async () => {
+    if (!acquireBusy()) return; // another operation in progress — skip this tap
+    showBusy();
+    try { await PluginManager.showPluginView(); } catch {}
+    try {
+      await goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId);
+    } catch (e) {
+      console.error(`${LOG} goToDefWithHighlight error`, e);
+    } finally {
+      releaseBusy();
+      setIdle();
+      try { await PluginManager.closePluginView(); } catch {}
+    }
+  })().finally(() => { _highlightInFlight = false; });
 }
 
 // ---- lasso button handler --------------------------------------------------
