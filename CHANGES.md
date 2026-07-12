@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- Plugin icon redrawn: bolder strokes, pure black, and real transparency.
+  The old file had no alpha channel at all — its "transparent" background
+  was actually an opaque grey/white checkerboard baked into the image,
+  invisible as a problem in most desktop viewers but rendering as a visible
+  grey background on-device.
 - New sidebar button, "Inspect Orphans", scans the whole note for references
   whose definition has been deleted and lists them grouped by their original
   symbol, with reference counts and page numbers — a note-wide complement to
