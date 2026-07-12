@@ -1,6 +1,6 @@
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
-  BTN_DEFINE_ID, BTN_RENAME_ID,
+  BTN_DEFINE_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
 } from './constants';
 import {acquireBusy, releaseBusy} from './logic/busy';
@@ -28,20 +28,16 @@ function isGoToSelection(elements: any[]): boolean {
   return hasRef && !hasDef;
 }
 
-// Return the symbolId of any SD_DEF/SD_DEFM stroke in the lasso, or null.
+// Return the symbolId of any SD_DEF/SD_DEFM stroke, or the ≜ marker (a TEXT
+// element tagged SD_DEFMARK), found in the lasso — or null if neither is present.
 function findDefSymbolId(elements: any[]): string | null {
   for (const el of elements) {
-    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
     const tag = parseTag(el?.userData);
-    if (tag.kind === 'def' || tag.kind === 'defm') return tag.id;
+    if (el?.type === ELEMENT_TYPES.STROKE && (tag.kind === 'def' || tag.kind === 'defm')) return tag.id;
+    if (el?.type === ELEMENT_TYPES.TEXT && tag.kind === 'defmark') return tag.id;
   }
   return null;
 }
-
-// ---- rename two-phase state --------------------------------------------------
-
-interface PendingRename { symbolId: string; filePath: string; }
-let _pendingRename: PendingRename | null = null;
 
 // ---- motion listener --------------------------------------------------------
 
@@ -136,54 +132,28 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
       if (buttonId === BTN_DEFINE_ID) {
         if (isGoToSelection(elements)) {
           resultMessage = 'These are reference strokes — tap them with your finger to jump to the definition.';
-        } else if (findDefSymbolId(elements)) {
-          resultMessage = 'Selection contains definition strokes — use Rename Symbol instead.';
         } else {
-          // Show busy view immediately so the user gets feedback before ensureHealthy/defineAction.
+          const symbolId = findDefSymbolId(elements);
+          // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
           await ensureHealthy(filePath);
-          resultMessage = await defineAction(filePath, page, elements);
-        }
 
-      } else if (buttonId === BTN_RENAME_ID) {
-        await ensureHealthy(filePath);
-        // If the pending rename is for a different file, cancel it.
-        if (_pendingRename && _pendingRename.filePath !== filePath) {
-          _pendingRename = null;
-        }
-
-        if (_pendingRename === null) {
-          // Phase 1: user should lasso the symbol to rename.
-          const symbolId = findDefSymbolId(elements);
-          if (!symbolId) {
-            resultMessage = 'Lasso the symbol you want to rename, then press Rename Symbol.';
-          } else {
-            _pendingRename = {symbolId, filePath};
-            resultMessage =
-              'Now draw your new symbol somewhere on the page, lasso it, and press Rename Symbol again.';
-          }
-        } else {
-          // Phase 2: user should lasso the new ink.
-          const newEls = elements.filter(
-            el => el?.type === ELEMENT_TYPES.STROKE && parseTag(el?.userData).kind === 'unknown',
-          );
-          if (newEls.length === 0) {
-            // Maybe user changed their mind and picked a different symbol.
-            const newSymbolId = findDefSymbolId(elements);
-            if (newSymbolId) {
-              _pendingRename = {symbolId: newSymbolId, filePath};
+          if (symbolId) {
+            // Redefine: every stroke in the selection is the new content, tagged
+            // or not — a subset of old tagged strokes means "keep only this
+            // part"; untagged strokes are fresh ink; both can be mixed.
+            const contentStrokes = elements.filter(el => el?.type === ELEMENT_TYPES.STROKE);
+            if (contentStrokes.length === 0) {
               resultMessage =
-                'Now draw your new symbol somewhere on the page, lasso it, and press Rename Symbol again.';
+                'You pressed Define Symbol on an already-defined symbol. This lets you rename it, ' +
+                'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
+                'the ≜ marker and try again.';
             } else {
-              resultMessage =
-                'No new strokes found — draw your new symbol, lasso it, then press Rename Symbol.';
+              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol redefined.';
             }
           } else {
-            const pending = _pendingRename;
-            _pendingRename = null;
-            resultMessage =
-              await renameAction(filePath, page, pending.symbolId, newEls) ?? 'Symbol redefined.';
+            resultMessage = await defineAction(filePath, page, elements);
           }
         }
       }

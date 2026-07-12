@@ -12,7 +12,6 @@ import {
   LOG,
   BUILD_TAG,
   BTN_DEFINE_ID, BTN_DEFINE_NAME,
-  BTN_RENAME_ID, BTN_RENAME_NAME,
   BTN_USE_ID,    BTN_USE_NAME,
   BTN_INSPECT_ID, BTN_INSPECT_NAME,
 } from './src/constants';
@@ -31,13 +30,6 @@ PluginManager.registerButton(2, ['NOTE'], {
 }).then(
   res => console.log(`${LOG} registerButton DEFINE:`, res),
   err => console.log(`${LOG} registerButton DEFINE err:`, err),
-);
-PluginManager.registerButton(2, ['NOTE'], {
-  id: BTN_RENAME_ID, name: BTN_RENAME_NAME, icon,
-  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
-}).then(
-  res => console.log(`${LOG} registerButton RENAME:`, res),
-  err => console.log(`${LOG} registerButton RENAME err:`, err),
 );
 PluginManager.registerButton(1, ['NOTE'], {
   id: BTN_USE_ID, name: BTN_USE_NAME, icon,
@@ -58,7 +50,7 @@ PluginManager.registerButtonListener({
   onButtonPress: event => {
     console.log(`${LOG} onButtonPress id=${event?.id} name=${event?.name}`);
     const id = event?.id;
-    if (id === BTN_DEFINE_ID || id === BTN_RENAME_ID) {
+    if (id === BTN_DEFINE_ID) {
       handleLassoButton(id);
     } else if (id === BTN_USE_ID) {
       handleSidebarButton();

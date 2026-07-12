@@ -41,10 +41,14 @@ export async function renameAction(
   if (validNew.length === 0) return 'Failed to read new stroke data.';
 
   // 4. Resolve old def strokes and old marker from the def page (single getElements call).
+  // oldDefTagged can legitimately be empty: the user may have erased the old
+  // definition ink by hand before writing the new ink in its place (the
+  // erase-first redefine workflow). Only bail if the marker is gone too —
+  // that means the symbol has no trace left on the page at all.
   const allOldTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm', 'defmark']);
   const oldDefTagged  = allOldTagged.filter(t => t.tag.kind === 'def' || t.tag.kind === 'defm');
   const oldMarkTagged = allOldTagged.filter(t => t.tag.kind === 'defmark');
-  if (oldDefTagged.length === 0) {
+  if (oldDefTagged.length === 0 && oldMarkTagged.length === 0) {
     return `Definition not found on page ${defPage + 1} — it may have been deleted.`;
   }
   const oldDefSerialized = (

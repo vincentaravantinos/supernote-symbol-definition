@@ -133,3 +133,39 @@ navigate anywhere and no ink preview is shown.
 manually turns to the listed page and recognizes their own ink. Tracked as
 BACKLOG F-007 to revisit if Ratta ever exposes a navigation API — which would
 also let "Go to definition" drop its reliance on the user's own tap.
+
+---
+
+## 2026-07-12 — Merge "Rename Symbol" into "Define Symbol" (one lasso button)
+
+**Decision**: drop the separate "Rename Symbol" button and its two-phase
+pending-state flow. "Define Symbol" now detects redefinition automatically:
+if the lasso selection contains anything tagged as an existing definition
+(the ≜ marker, a TEXT element, and/or `SD_DEF`/`SD_DEFM`-tagged strokes),
+every stroke in the selection — tagged or not — becomes the new definition
+content; otherwise it's a fresh definition. Inspired by collapse_expand's
+simpler "lasso the icon + other strokes = those strokes are the name"
+pattern.
+
+**Alternatives rejected**:
+- *Keep two buttons*: rejected per the user's own motivation — fewer lasso
+  menu entries. Also removes an entire two-press state machine
+  (`_pendingRename`) for free.
+- *Require the old definition ink to still be present*: this was the
+  original assumption (`renameAction.ts`'s guard bailed if no `def`/`defm`
+  strokes were found) and shipped once, then broke immediately on the
+  erase-old-ink-first workflow: the user is expected to be able to erase the
+  old ink by hand, write new ink in its place, and lasso just the ≜ marker
+  with the new ink. Fixed by only bailing when *both* the old strokes and
+  the marker are missing — the marker alone is sufficient proof the symbol
+  still exists. This was a missed case in the initial design, not a
+  deliberate trade-off; recorded here so the constraint (marker survival is
+  the real signal, not old-ink survival) doesn't get re-broken later.
+
+**Consequence**: `findDefSymbolId` now scans TEXT elements for the `defmark`
+tag, not just STROKE elements for `def`/`defm` — the ≜ marker is the only
+reliable signal once old ink is erased. `renameAction.ts` itself needed no
+other changes: it already re-resolves state from the def page independently
+of what was in the triggering lasso, so both the erase-first and
+lasso-everything-together workflows (and lassoing only *part* of the old ink
+to shorten a definition) all funnel through the same unchanged logic.

@@ -7,11 +7,10 @@ export function dlog(...args: any[]): void {
 
 export const BUILD_TAG = 's1r8';
 
-// Lasso-toolbar buttons (type 2).
+// Lasso-toolbar button (type 2). Also handles redefining an existing symbol
+// (detected from selection content) — no separate rename button.
 export const BTN_DEFINE_ID   = 201;
 export const BTN_DEFINE_NAME = 'Define Symbol';
-export const BTN_RENAME_ID   = 203;
-export const BTN_RENAME_NAME = 'Rename Symbol';
 
 // Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;

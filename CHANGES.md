@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Improvements
+- "Rename Symbol" is gone as a separate button — the lasso toolbar now has
+  just one, "Define Symbol", which redefines an existing symbol whenever the
+  selection includes its ≜ marker (and/or its old definition strokes). Two
+  workflows both work: erase the old definition ink by hand first and write
+  the new ink in its place, then lasso the ≜ marker with the new ink; or
+  skip erasing and lasso everything together. Lassoing the marker with only
+  *part* of the old ink (nothing new written) keeps just that part — useful
+  for shortening a definition.
 - Plugin icon redrawn: bolder strokes, pure black, and real transparency.
   The old file had no alpha channel at all — its "transparent" background
   was actually an opaque grey/white checkerboard baked into the image,

@@ -21,7 +21,10 @@ definition location and the locations of all its references.
 ## Core operations
 
 ### Define symbol
-**Trigger**: user lassoes handwriting and presses **Define Symbol**.
+**Trigger**: user lassoes plain handwriting — nothing tagged as an existing
+definition's ≜ marker or definition strokes — and presses **Define Symbol**.
+The same button also handles redefining an existing symbol; see "Redefine
+symbol" below for how the two are told apart.
 
 **Outcome**:
 - The lassoed strokes are registered as a new symbol's definition in the
@@ -64,17 +67,33 @@ mechanism). No button or lasso interaction is required.
 - The highlight is swept before the next plugin operation on that page.
 
 ### Redefine symbol
-**Trigger**: user writes replacement handwriting somewhere on the page, then
-lassoes the symbol's **definition together with the new strokes** and presses
-**Rename Symbol**.
+**Trigger**: there is no separate button — redefinition shares the **Define
+Symbol** button with fresh definitions. The user writes replacement
+handwriting on the page, then lassoes it together with the existing
+definition's ≜ marker (and/or its tagged definition strokes, if not erased
+first) and presses **Define Symbol**. Two equivalent workflows both work,
+since detection is based on what's tagged in the selection, not on how the
+user got there:
+- Erase the old definition ink by hand first (leaving only the ≜ marker in
+  place), write the new ink where the old ink was, then lasso the ≜ marker
+  together with the new ink.
+- Or skip erasing: lasso the old definition ink, the ≜ marker, and the new
+  ink all together — the plugin deletes the old ink for you.
+
+The plugin tells "define" from "redefine" by whether the lassoed selection
+contains anything tagged as belonging to an existing definition (the ≜
+marker and/or `SD_DEF`/`SD_DEFM`-tagged strokes). If so, every *untagged*
+stroke in the selection is treated as the new definition content for that
+symbol id. If not, the selection is a fresh definition (see above).
 
 **Outcome**:
 - The definition's ink is replaced with the new (untagged) strokes from the
-  selection.
+  selection; any old tagged definition strokes still present in the
+  selection are deleted.
 - Every reference to the symbol, on any page, is replaced with the new ink
   too.
-- The old ≜ annotation (SD_DEFMARK) on the definition is deleted; a new one
-  is placed at the upper-right corner of the new definition's bounding box.
+- The old ≜ annotation (SD_DEFMARK) is deleted; a new one is placed at the
+  upper-right corner of the new definition's bounding box.
 - References carry no ≜ annotation; their stroke links are rebuilt in place.
 - The symbol table entry is updated (same id, same reference locations).
 
@@ -170,15 +189,15 @@ and should be validated on-device before committing to a design:
 
 2. **Multiple plugin buttons.** `registerButtonRes`/`PluginManager.
    registerButton` (type 1 sidebar, 2 lasso toolbar, 3 doc-selection toolbar)
-   can register several buttons with distinct ids. It's unconfirmed whether
-   the lasso toolbar can show **three** plugin buttons ("Define Symbol", "Go
-   to Definition", "Rename Symbol") simultaneously, or whether the UI limits
-   this. *Decision:* spike three buttons on-device first; if the toolbar
-   won't show all three, fall back to the proven collapse_expand pattern —
-   **one** lasso-toolbar button that dispatches based on what's selected
-   (plain handwriting → define; a reference → go-to-definition; a definition
-   plus fresh handwriting → rename). Either way a sidebar button hosts "Use
-   Defined Symbol".
+   can register several buttons with distinct ids. Three simultaneous
+   lasso-toolbar buttons were confirmed to work on-device, so "Define Symbol"
+   and "Rename Symbol" shipped as separate buttons (go-to-definition needed
+   no button — it's finger-tap-only). *Revisited:* the single-button fallback
+   sketched here originally is now adopted anyway, not because three buttons
+   don't fit, but because a shared button reads better to the user — see
+   "Redefine symbol" above. The lasso toolbar now has one button ("Define
+   Symbol") instead of two; a sidebar button still hosts "Use Defined
+   Symbol" (plus "Inspect Orphans", added later).
 
 3. **Recognizing a symbol's name from handwriting.** *Resolved (dropped):*
    symbols are purely visual — no name is extracted. The picker shows ink
