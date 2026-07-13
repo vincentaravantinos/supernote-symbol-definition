@@ -46,10 +46,12 @@ export const TAG_WARN     = 'SD_WARN:';
 
 export const SCHEMA_V = 1;
 
-// ≜ definition marker TEXT element — same proven values as collapse_expand icon.
-export const DEFMARK_GLYPH     = '≜';
+// ≝ definition marker TEXT element — same proven sizing as collapse_expand icon.
+// ≝ renders as "def" over a bar (clearer than ≜'s triangle); confirmed on-device.
+export const DEFMARK_GLYPH     = '≝';
 export const DEFMARK_FONT_SIZE = 40;
 export const DEFMARK_SIZE      = 50; // px
+export const DEFMARK_OFFSET_X  = 6;  // px — extra horizontal gap from the definition's strokes
 
 // Initial placement of a "Use Symbol" reference, as a fraction of the page's
 // EMR dimensions. The user lasso-drags it into its final position.

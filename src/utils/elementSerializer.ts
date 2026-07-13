@@ -1,5 +1,5 @@
 import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE} from '../constants';
+import {ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X} from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
 
 async function drainAccessor<T>(accessor: any): Promise<T[]> {
@@ -80,7 +80,7 @@ export async function buildDefMarkEl(
 
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
-  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2));
+  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X));
   const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, screenRect.top  - DEFMARK_SIZE / 2));
 
   el.textBox = {

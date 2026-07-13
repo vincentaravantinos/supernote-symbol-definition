@@ -22,14 +22,14 @@ definition location and the locations of all its references.
 
 ### Define symbol
 **Trigger**: user lassoes plain handwriting — nothing tagged as an existing
-definition's ≜ marker or definition strokes — and presses **Define Symbol**.
+definition's ≝ marker or definition strokes — and presses **Define Symbol**.
 The same button also handles redefining an existing symbol; see "Redefine
 symbol" below for how the two are told apart.
 
 **Outcome**:
 - The lassoed strokes are registered as a new symbol's definition in the
   symbol table (identified by an internal ID; no text name is extracted).
-- A ≜ text element is inserted near the upper-right corner of the
+- A ≝ text element is inserted near the upper-right corner of the
   definition's bounding box as the visual marker. It carries the tag
   `SD_DEFMARK:<id>` in `userData`.
 - The symbol becomes available for use everywhere in the note.
@@ -46,9 +46,9 @@ defined in the file.
   on the current page; the user lasso-drags it into place.
 - The inserted copy is marked visually as a reference by an underline via a
   native stroke link whose destination is the definition's page. The underline
-  is the sole visual indicator; references do not carry a ≜ annotation.
-- The underline distinguishes a reference (link, no ≜) from a definition
-  (≜, no link).
+  is the sole visual indicator; references do not carry a ≝ annotation.
+- The underline distinguishes a reference (link, no ≝) from a definition
+  (≝, no link).
 - The symbol table records this new location as one of the symbol's
   references.
 
@@ -76,18 +76,18 @@ mechanism). No button or lasso interaction is required.
 **Trigger**: there is no separate button — redefinition shares the **Define
 Symbol** button with fresh definitions. The user writes replacement
 handwriting on the page, then lassoes it together with the existing
-definition's ≜ marker (and/or its tagged definition strokes, if not erased
+definition's ≝ marker (and/or its tagged definition strokes, if not erased
 first) and presses **Define Symbol**. Two equivalent workflows both work,
 since detection is based on what's tagged in the selection, not on how the
 user got there:
-- Erase the old definition ink by hand first (leaving only the ≜ marker in
-  place), write the new ink where the old ink was, then lasso the ≜ marker
+- Erase the old definition ink by hand first (leaving only the ≝ marker in
+  place), write the new ink where the old ink was, then lasso the ≝ marker
   together with the new ink.
-- Or skip erasing: lasso the old definition ink, the ≜ marker, and the new
+- Or skip erasing: lasso the old definition ink, the ≝ marker, and the new
   ink all together — the plugin deletes the old ink for you.
 
 The plugin tells "define" from "redefine" by whether the lassoed selection
-contains anything tagged as belonging to an existing definition (the ≜
+contains anything tagged as belonging to an existing definition (the ≝
 marker and/or `SD_DEF`/`SD_DEFM`-tagged strokes). If so, every *untagged*
 stroke in the selection is treated as the new definition content for that
 symbol id. If not, the selection is a fresh definition (see above).
@@ -98,9 +98,9 @@ symbol id. If not, the selection is a fresh definition (see above).
   selection are deleted.
 - Every reference to the symbol, on any page, is replaced with the new ink
   too.
-- The old ≜ annotation (SD_DEFMARK) is deleted; a new one is placed at the
+- The old ≝ annotation (SD_DEFMARK) is deleted; a new one is placed at the
   upper-right corner of the new definition's bounding box.
-- References carry no ≜ annotation; their stroke links are rebuilt in place.
+- References carry no ≝ annotation; their stroke links are rebuilt in place.
 - The symbol table entry is updated (same id, same reference locations).
 
 ### Orphaned references (automatic, on-page)
@@ -159,8 +159,8 @@ no state may live only in JS memory across operations. (See
   `id` (e.g. `SD_DEF:<id>`, `SD_REF:<id>`), analogous to collapse_expand's
   `CE_PART:`/`CE_MASK:` tagging.
 - `SD_DEFMARK:<id>` — a TEXT element inserted near the upper-right corner of
-  the definition bounding box, displaying ≜.
-- Visual marking: definitions use the ≜ TEXT annotation; references use an
+  the definition bounding box, displaying ≝.
+- Visual marking: definitions use the ≝ TEXT annotation; references use an
   underline stroke link targeting the definition page.
 
 ## Scope decisions (confirmed 2026-06-12)

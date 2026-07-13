@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- Definition marker switched from ≜ (triangle) to ≝ ("def" over a bar) —
+  clearer at a glance, both on the toolbar icon and the marker placed next
+  to each definition. Existing notes keep their old ≜ markers (only new or
+  redefined symbols get ≝); both render and function identically, since the
+  plugin identifies markers by tag, not by which glyph is displayed.
 - "Go to definition" now shows a "Working…" indicator between the tap and
   the highlight appearing, instead of leaving the screen looking stuck
   during that gap.

@@ -194,3 +194,30 @@ running is now silently skipped (`acquireBusy()` returns false) instead of
 racing with it — matches the existing silent-skip behavior of the
 `_highlightInFlight` guard already at the top of `onMotionUp`, no new
 user-facing error surface added.
+
+---
+
+## 2026-07-13 — Definition marker switched from ≜ to ≝
+
+**Decision**: `DEFMARK_GLYPH` changed from ≜ (triangle over a bar) to ≝
+("def" over a bar), on both the toolbar icon (a pre-rendered PNG, no risk)
+and the on-page marker (live `textContentFull` in a TEXT element, rendered
+by the device's own font engine at runtime — real risk of an unsupported
+glyph rendering as a blank box).
+
+**Alternatives rejected**:
+- *Plain ASCII `"def"` text*, guaranteed to render since regular text
+  already works everywhere in this plugin. Rejected as the *first* choice,
+  not permanently: ≜ (U+225C) already ships and renders correctly, and ≝
+  (U+225D) is the immediately adjacent codepoint in the same
+  rarely-implemented Unicode block, making it reasonably likely a font
+  supporting one supports the other. Confirmed working on-device before
+  committing to it — plain text remained the fallback if it hadn't been.
+
+**Consequence**: existing notes keep their already-inserted ≜ markers
+(no retroactive migration — cosmetic-only, since identification is via the
+`SD_DEFMARK:` tag prefix, not the displayed glyph). New and redefined
+symbols get ≝. `DEFMARK_OFFSET_X` (6px) added to nudge the marker further
+from the definition's strokes — ≝'s "def" text sits visually closer to its
+own left edge than ≜'s triangle did, so the same anchor offset that worked
+for the triangle read as too tight for the new glyph.
