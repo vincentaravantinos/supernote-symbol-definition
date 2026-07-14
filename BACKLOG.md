@@ -6,7 +6,9 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 
 ## Open features
 
-- F-007 - Mostly resolved: "Inspect Orphans" now navigates via real native text links (`Link` category=0) on a generated report page, not a page-navigation API — Ratta's help wasn't needed after all. What's still blocked on the SDK: "Go to definition" only works today because the user's own tap on a native stroke link triggers navigation and the plugin just detects and reacts to it; a real navigate-to-page API would let the plugin trigger that jump directly instead. Low priority — current behavior already works correctly, this would only simplify the internals.
+- F-007 - Improve "Inspect Orphans" with an in-place menu that navigates to an orphan's page directly on click, instead of today's generated report page — blocked by lack of a go-to-page API.
+- F-008 - Orphan report page needs a wider left margin: the current `REPORT_MARGIN_X` is overridden/covered by the device's left-side toolbar, so row content near the left edge is obscured. Likely needs an asymmetric margin (more on the left than the right) rather than the current uniform value.
+- F-009 - Group the orphan report by (now-undefined) symbol, with a visual preview above each group so the user can tell which symbol is gone — a picture or the reference's own strokes, whichever's simpler. Note: unlike the old modal popup (where a preview was ruled out — `generateLassoPreview` needs an active lasso on the *currently displayed* page), the report is a real note page now, so copying one orphaned reference's actual strokes onto it (same `serializeStroke`/`buildStroke` utilities `useSymbolAction`/`renameAction` already use) is straightforward — no lasso needed.
 
 ---
 
