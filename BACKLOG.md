@@ -14,4 +14,4 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 
 | ID                     | Status  | Summary                                                                                  |
 |------------------------|---------|------------------------------------------------------------------------------------------|
-| [B-006](BUGS/B-006.md) | Parked  | DEF stroke permanently deleted on second navigate-to-definition                          |
+| _(none currently)_     |         |                                                                                            |
