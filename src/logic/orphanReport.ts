@@ -2,7 +2,7 @@ import {PluginCommAPI, PluginFileAPI} from 'sn-plugin-lib';
 import {
   LOG, ELEMENT_TYPES,
   REPORT_TITLE_TEXT, REPORT_MAX_ROWS, REPORT_TITLE_FONT_SIZE, REPORT_ROW_FONT_SIZE,
-  REPORT_MARGIN_X, REPORT_TITLE_HEIGHT, REPORT_ROW_HEIGHT,
+  REPORT_MARGIN_LEFT, REPORT_MARGIN_RIGHT, REPORT_TITLE_HEIGHT, REPORT_ROW_HEIGHT,
 } from '../constants';
 import {PageSize} from '../model/types';
 import {buildReportTag} from '../utils/tags';
@@ -36,7 +36,7 @@ async function buildTitleEl(page: number, pageSize: PageSize): Promise<any | nul
   el.textBox = {
     fontSize:           REPORT_TITLE_FONT_SIZE,
     textContentFull:    REPORT_TITLE_TEXT,
-    textRect:           {left: REPORT_MARGIN_X, top: 20, right: pageSize.width - REPORT_MARGIN_X, bottom: REPORT_TITLE_HEIGHT},
+    textRect:           {left: REPORT_MARGIN_LEFT, top: 20, right: pageSize.width - REPORT_MARGIN_RIGHT, bottom: REPORT_TITLE_HEIGHT},
     textAlign:          0,
     textBold:           1,
     textItalics:        0,
@@ -64,9 +64,9 @@ async function buildRowLinkEl(
   el.link = {
     ...el.link,
     category: 0, // text link
-    X: REPORT_MARGIN_X,
+    X: REPORT_MARGIN_LEFT,
     Y: top,
-    width: pageSize.width - 2 * REPORT_MARGIN_X,
+    width: pageSize.width - REPORT_MARGIN_LEFT - REPORT_MARGIN_RIGHT,
     height: REPORT_ROW_HEIGHT - 10,
     style: 1, // solid border — visibly delineates the tappable area
     linkType: 0, // jump to note page
@@ -88,7 +88,7 @@ async function buildTruncationEl(page: number, pageSize: PageSize, extraCount: n
   el.textBox = {
     fontSize:           REPORT_ROW_FONT_SIZE,
     textContentFull:    `+${extraCount} more — resolve some and re-run`,
-    textRect:           {left: REPORT_MARGIN_X, top, right: pageSize.width - REPORT_MARGIN_X, bottom: top + REPORT_ROW_HEIGHT - 10},
+    textRect:           {left: REPORT_MARGIN_LEFT, top, right: pageSize.width - REPORT_MARGIN_RIGHT, bottom: top + REPORT_ROW_HEIGHT - 10},
     textAlign:          0,
     textBold:           0,
     textItalics:        1,

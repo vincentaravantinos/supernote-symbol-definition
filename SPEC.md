@@ -139,6 +139,10 @@ Symbol**).
 - If there are more orphaned references than fit legibly on one page, the
   report is capped and says so ("+N more — resolve some and re-run") rather
   than growing unbounded or spilling onto additional pages.
+- Row content keeps clear of the device's own on-screen chrome (the
+  left-side toolbar), which a uniform margin does not — the left margin
+  must be wide enough on its own, independent of whatever the right margin
+  needs.
 - This is read-only *for the note's actual content* — the plugin does not
   delete references or symbol-table entries here, only the report page
   itself is plugin-managed (created/replaced). Inspection locates orphans so

@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Improvements
+- Orphan report page's rows now have a wider left margin, so they no
+  longer sit under the device's left-side toolbar.
 - "Inspect Orphans" no longer shows a dead-end popup — it now generates a
   report page appended to the end of the note, with one tappable entry per
   orphaned reference. Tapping an entry jumps straight to that reference's
