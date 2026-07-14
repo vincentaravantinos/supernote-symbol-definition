@@ -221,3 +221,38 @@ symbols get ≝. `DEFMARK_OFFSET_X` (6px) added to nudge the marker further
 from the definition's strokes — ≝'s "def" text sits visually closer to its
 own left edge than ≜'s triangle did, so the same anchor offset that worked
 for the triangle read as too tight for the new glyph.
+
+---
+
+## 2026-07-13 — Orphan report page appends at the end of the note, never mid-note
+
+**Decision**: "Inspect Orphans" generates its report as a new page appended
+to the *end* of the note (`insertNotePage(notePath, page: total, ...)`),
+never adjacent to wherever the user currently is, even though that would
+have been more convenient and the SDK technically allows an arbitrary
+insertion index.
+
+**Alternatives rejected**:
+- *Insert next to the user's current page*: rejected after code inspection
+  showed this plugin has no mechanism to survive it safely. Page
+  insertion/deletion shifts every later page's real index, but `healTable`
+  only ever checks a symbol's *stored* `defPage`/`ref.page` for its tag —
+  there is no re-anchoring by tag scan anywhere in the codebase. A shift
+  makes `healTable` look on the wrong (stale) page, find nothing, and
+  silently drop the symbol from the table, even though the ink is intact
+  a page over. Appending at the end triggers this class of bug on *every*
+  use of the feature instead of only rarely (a user manually inserting a
+  page). Filed as `BUGS/B-013.md` — a real, pre-existing defect, not
+  specific to this feature, but this feature would have made it common
+  instead of rare if it inserted anywhere else.
+- *A separate note file* (`createNote`): rejected — no plugin API exists to
+  open a note the plugin just created, so the user would have to hunt for
+  it in their file browser, the exact "can't navigate there" problem this
+  feature exists to solve. Untested bonus risk: whether a text link whose
+  `destPath` differs from the file it lives in even navigates correctly.
+
+**Consequence**: the report page is purely additive — nothing else in the
+note shifts, so B-013 cannot be triggered by generating a report, no matter
+how many times it's regenerated. SPEC.md's "Known v1 limitation" bullet,
+which had claimed page shifts are "auto-repaired," is corrected to describe
+the actual (unrepaired) behavior, cross-referencing B-013.

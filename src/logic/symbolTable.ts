@@ -103,11 +103,13 @@ function getElementsTimeout(filePath: string, page: number): Promise<any> {
 interface ScanResult {
   symbolMap: Map<string, SymbolRecord>;
   pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
+  reportPage: number | null; // page holding the orphan-report title marker, if any
 }
 
-async function scanTags(filePath: string): Promise<ScanResult> {
+export async function scanTags(filePath: string): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
+  let reportPage: number | null = null;
   const MAX_PAGES = 100;
   const STREAK_LIMIT = 3;
   let emptyStreak = 0;
@@ -136,6 +138,9 @@ async function scanTags(filePath: string): Promise<ScanResult> {
           if (!pending.some(r => r.refId === tag.refId)) pending.push({page, refId: tag.refId});
           pendingRefs.set(tag.id, pending);
         }
+      } else if (tag.kind === 'report') {
+        foundTag = true;
+        reportPage = page;
       } else if (tag.kind === 'defm' || tag.kind === 'table' || tag.kind === 'hl') {
         foundTag = true;
       }
@@ -144,7 +149,7 @@ async function scanTags(filePath: string): Promise<ScanResult> {
     if (emptyStreak >= STREAK_LIMIT) break;
   }
 
-  return {symbolMap, pendingRefs};
+  return {symbolMap, pendingRefs, reportPage};
 }
 
 async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
@@ -157,13 +162,17 @@ async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
 // Full-note scan for references whose symbol id has no matching definition
 // anywhere in the note. Independent of the persisted table (which drops an
 // orphaned symbol's ref list once healed) — reads tags directly off pages.
-export async function findOrphanedReferences(filePath: string): Promise<OrphanGroup[]> {
-  const {pendingRefs} = await scanTags(filePath);
+// Also surfaces the existing orphan-report page (if any), found in the same
+// scan pass, so callers don't need a second full-note scan to locate it.
+export async function findOrphanedReferences(
+  filePath: string,
+): Promise<{groups: OrphanGroup[]; reportPage: number | null}> {
+  const {pendingRefs, reportPage} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => ({symbolId, refs}))
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
-  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s)`);
-  return groups;
+  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}`);
+  return {groups, reportPage};
 }
 
 // Session-level heal flag — standard heal (validate known symbols) runs once per

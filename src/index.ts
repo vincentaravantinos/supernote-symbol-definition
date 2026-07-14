@@ -8,11 +8,12 @@ import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
-import {ensureHealthy, findOrphanedReferences} from './logic/symbolTable';
-import {showBusy, setIdle, openOrphansList} from './logic/pickerBridge';
+import {ensureHealthy} from './logic/symbolTable';
+import {showBusy, setIdle} from './logic/pickerBridge';
 import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
+import {generateOrphanReport} from './logic/orphanReport';
 
 // ---- selection helpers ------------------------------------------------------
 
@@ -243,12 +244,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
     await PluginManager.showPluginView();
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
-    const groups = await findOrphanedReferences(filePath);
-    if (groups.length === 0) {
-      resultMessage = 'No orphaned references found.';
-    } else {
-      await openOrphansList(groups);
-    }
+    resultMessage = await generateOrphanReport(filePath);
   } catch (e) {
     console.error(`${LOG} handleInspectOrphansButton error`, e);
     resultMessage = 'An error occurred.';

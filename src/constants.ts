@@ -43,6 +43,7 @@ export const TAG_REF      = 'SD_REF:';
 export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';
+export const TAG_REPORT   = 'SD_REPORT:'; // marks the orphan-report page's title element
 
 export const SCHEMA_V = 1;
 
@@ -67,3 +68,12 @@ export const HL_PEN_WIDTH = 300;
 export const WARN_GLYPH     = '⚠';
 export const WARN_FONT_SIZE = 40;
 export const WARN_SIZE      = 55;
+
+// Orphan-report page layout (one Link per orphaned reference, plus a title).
+export const REPORT_TITLE_TEXT       = 'Orphaned References Report';
+export const REPORT_MAX_ROWS         = 20; // fits one page; truncate beyond this
+export const REPORT_TITLE_FONT_SIZE  = 36;
+export const REPORT_ROW_FONT_SIZE    = 28;
+export const REPORT_MARGIN_X         = 60; // px, both sides
+export const REPORT_TITLE_HEIGHT     = 100; // px, reserved at top
+export const REPORT_ROW_HEIGHT       = 70; // px per entry

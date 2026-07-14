@@ -123,17 +123,31 @@ Symbol**).
 - The plugin scans the whole note (every page) for references whose
   definition no longer exists — not just the current page, and not
   contingent on the automatic on-page warning having fired yet.
-- Results are presented in the plugin's own view, as a text list grouped by
-  the reference's original (now-undefined) symbol id: each group shows how
-  many orphaned references it has and which page(s) they're on. No ink
-  preview — the SDK has no page-navigation API (see "Go to definition"), so
-  the plugin cannot jump the user to a reference on selection; the user
-  turns to the listed page themselves and recognizes their own ink there.
-  Grouping by symbol id is still useful even without a preview: it tells the
-  user "these N references came from the same now-deleted symbol."
-- This is read-only. The plugin does not delete references or symbol-table
-  entries here — inspection only locates them so the user can act by hand
-  (erase, redefine, leave as-is).
+- Results are written as a **report page**, appended to the end of the
+  note: one tappable entry per orphaned reference (not grouped into a
+  single non-navigable row per symbol), each labeled with its symbol group
+  and page number, and each backed by a real native text link (`Link`,
+  `category=0`) targeting that reference's page. Tapping an entry navigates
+  there exactly like tapping a normal reference — this works without any
+  SDK page-navigation API because the native link-tap mechanism does the
+  navigating, the same trick "Go to definition" already relies on.
+- Repeat use **replaces** the previous report page rather than appending
+  another one: the report page is tagged so the plugin can find and remove
+  it before writing a fresh one. The report is a snapshot at generation
+  time — it does not update itself if the user later fixes an orphan; re-run
+  to refresh it.
+- If there are more orphaned references than fit legibly on one page, the
+  report is capped and says so ("+N more — resolve some and re-run") rather
+  than growing unbounded or spilling onto additional pages.
+- This is read-only *for the note's actual content* — the plugin does not
+  delete references or symbol-table entries here, only the report page
+  itself is plugin-managed (created/replaced). Inspection locates orphans so
+  the user can act on the underlying ink by hand (erase, redefine,
+  leave as-is).
+- Creating/removing the report page is a file-level mutation, not a
+  lasso-pipeline edit, so it is **not covered by the device's native undo**
+  (see SDK_DOC.md). A user who doesn't want the report page has to delete it
+  by hand, or just re-run the feature to replace it.
 
 ## Persistence requirements
 
@@ -175,10 +189,15 @@ no state may live only in JS memory across operations. (See
   missing is silently dropped on the next heal (`ensureHealthy`). Discovery
   of the resulting orphaned references is per "Orphaned references" above —
   automatic on-page warning, or manual note-wide inspection.
-- Known v1 limitation: inserting/deleting pages shifts page numbers, so an
-  existing reference link can jump to the wrong page until the plugin
-  detects the shift (self-heal or rename), at which point it auto-repairs
-  the affected links.
+- Known v1 limitation: inserting/deleting pages shifts page numbers. There
+  is **no self-repair** for this today (`BUGS/B-013.md`) — `healTable`
+  trusts each symbol's stored `defPage`/`ref.page` and never re-discovers a
+  tag that has moved, so a shift can make it conclude a definition or
+  reference is gone and silently drop it from the table, even though the
+  ink is intact one page over. The orphan-report feature deliberately
+  appends its own page at the very end of the note rather than adjacent to
+  the user's current page, specifically to avoid triggering this on every
+  use (see DECISIONS.md).
 
 ## Open questions / SDK feasibility risks (to validate before implementation)
 

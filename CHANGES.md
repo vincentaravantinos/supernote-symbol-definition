@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- "Inspect Orphans" no longer shows a dead-end popup — it now generates a
+  report page appended to the end of the note, with one tappable entry per
+  orphaned reference. Tapping an entry jumps straight to that reference's
+  page, the same way tapping a normal reference does. Repeat use replaces
+  the previous report page rather than piling up new ones.
 - Definition marker switched from ≜ (triangle) to ≝ ("def" over a bar) —
   clearer at a glance, both on the toolbar icon and the marker placed next
   to each definition. Existing notes keep their old ≜ markers (only new or
