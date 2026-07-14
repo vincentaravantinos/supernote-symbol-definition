@@ -15,4 +15,3 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 | ID                     | Status  | Summary                                                                                  |
 |------------------------|---------|------------------------------------------------------------------------------------------|
 | [B-006](BUGS/B-006.md) | Parked  | DEF stroke permanently deleted on second navigate-to-definition                          |
-| [B-013](BUGS/B-013.md) | Pending | Page insertion/deletion silently drops symbols from the table (no self-heal)             |

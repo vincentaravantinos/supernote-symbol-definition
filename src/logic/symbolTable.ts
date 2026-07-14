@@ -199,16 +199,38 @@ export async function ensureHealthy(filePath: string): Promise<void> {
 }
 
 // Check every symbol in the table against the real file. For each symbol:
-// - if its definition strokes are gone → remove symbol silently (checkOrphanedRefs warns on affected pages)
-// - if dangling refs exist → remove them silently (strokes already gone)
+// - if its definition/refs aren't at their stored page, re-find them via a
+//   full tag scan (B-013) before concluding they're deleted — the stored
+//   page is only a hint and can go stale from anything that relocates
+//   tagged content (page insert/delete anywhere before it, cut-paste, drag).
+//   The scan (scanTags) runs at most once per call, memoized, regardless of
+//   how many symbols/refs turn out to have moved.
+// - only genuinely missing (not found anywhere in the scan either) →
+//   removed silently (checkOrphanedRefs warns on affected pages for refs).
 // Rewrites the table only if changes were made. Returns the healed table.
 export async function healTable(filePath: string): Promise<SymbolTable> {
   const table = await getOrCreateTable(filePath);
   let changed = false;
   const survivingSymbols: SymbolRecord[] = [];
 
+  let scan: ScanResult | null = null;
+  const getScan = async (): Promise<ScanResult> => scan ?? (scan = await scanTags(filePath));
+
   for (const sym of table.symbols) {
-    const defFound = await hasTaggedStroke(filePath, sym.defPage, `SD_DEF:${sym.id}`);
+    let defPage = sym.defPage;
+    let defFound = await hasTaggedStroke(filePath, defPage, `SD_DEF:${sym.id}`);
+    let rescanned: SymbolRecord | undefined;
+
+    if (!defFound) {
+      rescanned = (await getScan()).symbolMap.get(sym.id);
+      if (rescanned) {
+        defPage = rescanned.defPage;
+        defFound = true;
+        changed = true;
+        console.warn(`${LOG} healTable: symbol ${sym.id} definition moved ${sym.defPage} → ${defPage}`);
+      }
+    }
+
     if (!defFound) {
       console.warn(`${LOG} healTable: symbol ${sym.id} definition missing — removing from table`);
       changed = true;
@@ -217,11 +239,22 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
 
     const validRefs: RefLocation[] = [];
     for (const ref of sym.refs) {
-      const refFound = await hasTaggedStroke(filePath, ref.page, `SD_REF:${sym.id}:${ref.refId}`);
-      if (refFound) validRefs.push(ref);
+      let refPage = ref.page;
+      let refFound = await hasTaggedStroke(filePath, refPage, `SD_REF:${sym.id}:${ref.refId}`);
+      if (!refFound) {
+        const symScan = rescanned ?? (await getScan()).symbolMap.get(sym.id);
+        const movedRef = symScan?.refs.find(r => r.refId === ref.refId);
+        if (movedRef) {
+          refPage = movedRef.page;
+          refFound = true;
+          changed = true;
+          console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} moved ${ref.page} → ${refPage}`);
+        }
+      }
+      if (refFound) validRefs.push({page: refPage, refId: ref.refId});
       else changed = true;
     }
-    survivingSymbols.push({...sym, refs: validRefs});
+    survivingSymbols.push({...sym, defPage, refs: validRefs});
   }
 
   if (changed) {

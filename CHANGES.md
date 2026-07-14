@@ -51,6 +51,14 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-013**: A symbol whose definition or a reference moved to a different
+  page — from a page inserted/removed anywhere before it, cut-and-paste, or
+  any other relocation — no longer gets silently dropped from the symbol
+  table as "deleted." Root cause: the table only ever checked a symbol's
+  *stored* page number, with no way to notice a tag had simply moved. Fix:
+  on a stored-position miss, search the whole note once (memoized, so it
+  only happens if something actually moved) and re-anchor by symbol id
+  instead of assuming deletion.
 - **B-008**: Two-finger swipe no longer crashes the note app when a highlight is
   active or the ref-rect cache is cold. Root cause: for two-finger swipes,
   `ACTION_UP` fires simultaneously with `turnPage`, so the page-change guard

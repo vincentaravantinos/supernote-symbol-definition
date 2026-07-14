@@ -256,3 +256,31 @@ note shifts, so B-013 cannot be triggered by generating a report, no matter
 how many times it's regenerated. SPEC.md's "Known v1 limitation" bullet,
 which had claimed page shifts are "auto-repaired," is corrected to describe
 the actual (unrepaired) behavior, cross-referencing B-013.
+
+---
+
+## 2026-07-14 — B-013 fix: two-stage reconciliation, not a page-count heuristic
+
+**Decision**: `healTable` keeps its existing per-symbol/per-ref
+stored-position check as a fast first pass (unchanged cost on the common
+case). On a miss, it runs a full `scanTags` — memoized so it happens at
+most once per `healTable` call, not once per missed item — and re-anchors
+the symbol by id using the scan's current position, rather than assuming
+deletion.
+
+**Alternatives rejected**:
+- *Compare a stored page count to the current count, and only do the
+  expensive scan when they differ.* This was the initial proposal. Rejected
+  once it became clear it only detects one specific *cause* of a shift
+  (page insertion/deletion) — a cut-and-paste of a definition to a
+  different page leaves the page count unchanged while still invalidating
+  the stored position, so this heuristic would silently miss exactly the
+  case it needed to catch. The existing stored-position check doesn't have
+  this blind spot: it directly tests the invariant that actually matters
+  ("is the tag where the table says it is"), regardless of what caused it
+  not to be.
+
+**Consequence**: no new persisted field (`pageCount` was dropped along with
+the rejected heuristic). Detection is by symptom (position mismatch), not
+by inferring a plausible cause, so it's immune to relocation mechanisms
+not yet imagined, not just the ones considered while designing the fix.
