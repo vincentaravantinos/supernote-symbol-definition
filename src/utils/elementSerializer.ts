@@ -29,6 +29,9 @@ export async function serializeStroke(el: any): Promise<SerializedStroke | null>
 // Create a new stroke element from serialized data, rescaling points from the
 // source EMR space (srcMaxX/Y) to the page's native EMR space (pageMaxX/Y).
 // emrDelta translates the stroke to a new position in page-EMR units.
+// extraScale additionally shrinks/grows the stroke around its own origin
+// (applied on top of the source→page rescaling) — used to fit a small
+// preview copy into a fixed-size box; omit for a normal, full-size copy.
 export async function buildStroke(
   data: SerializedStroke,
   page: number,
@@ -36,6 +39,7 @@ export async function buildStroke(
   emrDelta: {x: number; y: number},
   pageSize: PageSize,
   thicknessOverride?: number,
+  extraScale: number = 1,
 ): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.STROKE);
   if (!res?.success || !res.result) return null;
@@ -43,8 +47,8 @@ export async function buildStroke(
 
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
-  const sx = data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1;
-  const sy = data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1;
+  const sx = (data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1) * extraScale;
+  const sy = (data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1) * extraScale;
 
   el.thickness = thicknessOverride ?? data.thickness;
   el.pageNum = page;

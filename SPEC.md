@@ -124,9 +124,13 @@ Symbol**).
   definition no longer exists — not just the current page, and not
   contingent on the automatic on-page warning having fired yet.
 - Results are written as a **report page**, appended to the end of the
-  note: one tappable entry per orphaned reference (not grouped into a
-  single non-navigable row per symbol), each labeled with its symbol group
-  and page number, and each backed by a real native text link (`Link`,
+  note, grouped by symbol: each group starts with a small **ink preview**
+  — a copy of one of that symbol's own orphaned reference's strokes, since
+  every reference is already a full copy of the original definition ink —
+  so the user can visually recognize which symbol is gone, the same way
+  they'd recognize it in the "Use Symbol" picker. Below the preview, one
+  tappable entry per orphaned reference in that group, each labeled with
+  its page number and backed by a real native text link (`Link`,
   `category=0`) targeting that reference's page. Tapping an entry navigates
   there exactly like tapping a normal reference — this works without any
   SDK page-navigation API because the native link-tap mechanism does the
@@ -136,9 +140,11 @@ Symbol**).
   it before writing a fresh one. The report is a snapshot at generation
   time — it does not update itself if the user later fixes an orphan; re-run
   to refresh it.
-- If there are more orphaned references than fit legibly on one page, the
-  report is capped and says so ("+N more — resolve some and re-run") rather
-  than growing unbounded or spilling onto additional pages.
+- If there are more orphaned groups than fit legibly on one page (preview +
+  rows per group takes more vertical space than a flat list did), the
+  report is capped by whole groups — never cutting a group off mid-list —
+  and says so ("+N more group(s) — resolve some and re-run") rather than
+  growing unbounded or spilling onto additional pages.
 - Row content keeps clear of the device's own on-screen chrome (the
   left-side toolbar), which a uniform margin does not — the left margin
   must be wide enough on its own, independent of whatever the right margin

@@ -16,7 +16,7 @@ export const BTN_DEFINE_NAME = 'Define Symbol';
 export const BTN_USE_ID   = 204;
 export const BTN_USE_NAME = 'Use Symbol';
 export const BTN_INSPECT_ID   = 205;
-export const BTN_INSPECT_NAME = 'Inspect Orphans';
+export const BTN_INSPECT_NAME = 'Generate Orphan Report';
 
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
@@ -69,12 +69,17 @@ export const WARN_GLYPH     = '⚠';
 export const WARN_FONT_SIZE = 40;
 export const WARN_SIZE      = 55;
 
-// Orphan-report page layout (one Link per orphaned reference, plus a title).
+// Orphan-report page layout: grouped by symbol, one ink preview + one Link
+// per orphaned reference per group, plus a page title. Groups are capped by
+// vertical space (height budget), not a flat row count.
 export const REPORT_TITLE_TEXT       = 'Orphaned References Report';
-export const REPORT_MAX_ROWS         = 20; // fits one page; truncate beyond this
 export const REPORT_TITLE_FONT_SIZE  = 36;
 export const REPORT_ROW_FONT_SIZE    = 28;
 export const REPORT_MARGIN_LEFT      = 160; // px — clears the device's left-side toolbar
 export const REPORT_MARGIN_RIGHT     = 60;  // px
+export const REPORT_MARGIN_BOTTOM    = 40;  // px
 export const REPORT_TITLE_HEIGHT     = 100; // px, reserved at top
-export const REPORT_ROW_HEIGHT       = 70; // px per entry
+export const REPORT_ROW_HEIGHT       = 70;  // px per entry
+export const REPORT_PREVIEW_WIDTH    = 300; // px
+export const REPORT_PREVIEW_HEIGHT   = 70;  // px — roughly one row's worth
+export const REPORT_GROUP_GAP        = 20;  // px, extra space between groups

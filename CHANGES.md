@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Improvements
+- Sidebar button renamed "Inspect Orphans" → "Generate Orphan Report", and
+  its result message simplified to "Report added to last page." instead of
+  naming a specific page number.
+- Orphan report is now grouped by symbol, with a small ink preview above
+  each group — a copy of one of that symbol's own orphaned references —
+  so the user can visually recognize which symbol is gone before deciding
+  what to do about it.
 - Orphan report page's rows now have a wider left margin, so they no
   longer sit under the device's left-side toolbar.
 - "Inspect Orphans" no longer shows a dead-end popup — it now generates a
