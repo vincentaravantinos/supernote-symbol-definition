@@ -11,6 +11,7 @@ import {buildReportTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {resolveRefInstanceOnPage} from './resolve';
 import {findOrphanedReferences} from './symbolTable';
+import {checkOrphanedRefs} from './orphanWarning';
 
 async function buildTitleEl(page: number, pageSize: PageSize): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
@@ -149,16 +150,42 @@ function groupHeight(group: OrphanGroup): number {
 // text link per reference in the group. Read-only over the note's actual
 // content — only the report page itself is plugin-managed (created/replaced).
 export async function generateOrphanReport(filePath: string): Promise<string> {
-  const {groups, reportPage: oldReportPage} = await findOrphanedReferences(filePath);
-  if (groups.length === 0) return 'No orphaned references found.';
+  const curPageRes: any = await PluginCommAPI.getCurrentPageNum();
+  console.log(`${LOG} generateOrphanReport: [A] currentPage=${curPageRes?.result}`);
+
+  const {groups: scannedGroups, reportPage: oldReportPage} = await findOrphanedReferences(filePath);
+  if (scannedGroups.length === 0) return 'No orphaned references found.';
+  console.log(`${LOG} generateOrphanReport: [B] oldReportPage=${oldReportPage}`);
+
+  // Page numbers above were captured before any removal below. Removing a
+  // single page at oldReportPage shifts every later page down by exactly
+  // one — adjust here instead of re-scanning after removal (same result,
+  // one scan instead of two).
+  const groups = oldReportPage === null
+    ? scannedGroups
+    : scannedGroups.map(g => ({
+        ...g,
+        refs: g.refs.map(r => r.page > oldReportPage ? {...r, page: r.page - 1} : r),
+      }));
 
   if (oldReportPage !== null) {
     const removeRes: any = await PluginFileAPI.removeNotePage(filePath, oldReportPage);
     console.log(`${LOG} generateOrphanReport: removed old report page=${oldReportPage} success=${removeRes?.success}`);
   }
 
+  // Warn every orphan immediately, same as the tap-triggered path — the
+  // user shouldn't have to visit and tap each page just to see the marker
+  // for something the report already found. Must run after the removal
+  // above: `groups`' page numbers are already adjusted for that shift
+  // (B-021 — checking them before the real removal reads the wrong page).
+  const orphanPages = new Set(groups.flatMap(g => g.refs.map(r => r.page)));
+  for (const p of orphanPages) {
+    await checkOrphanedRefs(filePath, p);
+  }
+
   const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const total: number = totalRes?.result;
+  console.log(`${LOG} generateOrphanReport: [C] total=${total} (raw=${JSON.stringify(totalRes)})`);
   if (typeof total !== 'number') return 'Could not determine the note’s page count.';
 
   // Use getNoteSystemTemplates' bare `name` — confirmed working. Its `vUri`/
@@ -170,11 +197,14 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   const template: string = firstTemplate?.name;
   if (!template) return 'Could not determine a page template to use.';
 
+  console.log(`${LOG} generateOrphanReport: [D] calling insertNotePage with page=${total}`);
   const insertPageRes: any = await PluginFileAPI.insertNotePage({notePath: filePath, page: total, template});
   if (!insertPageRes?.success) {
     console.error(`${LOG} generateOrphanReport: insertNotePage failed`, insertPageRes);
     return 'Failed to create the report page.';
   }
+  const postTotalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  console.log(`${LOG} generateOrphanReport: [E] insertNotePage success, totalAfter=${postTotalRes?.result}`);
   const reportPage = total;
 
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, reportPage);

@@ -6,6 +6,9 @@
 - The ≝ definition marker is now vertically centered on the right edge of
   the definition's bounding box, instead of sitting at its top-right
   corner.
+- "Generate Orphan Report" now inserts the ⚠ warning marker on every
+  orphaned reference it finds, immediately — the user no longer has to
+  separately visit and tap each page to reveal it.
 - Sidebar button renamed "Inspect Orphans" → "Generate Orphan Report", and
   its result message simplified to "Report added to last page." instead of
   naming a specific page number.

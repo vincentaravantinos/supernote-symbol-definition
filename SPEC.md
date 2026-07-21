@@ -106,13 +106,19 @@ symbol id. If not, the selection is a fresh definition (see above).
 ### Orphaned references (automatic, on-page)
 **Trigger**: the user's first settled single-finger tap on a page, after
 arriving on it, when that page holds a reference whose definition has been
-deleted by hand.
+deleted by hand — **or** running "Inspect orphaned references" (below),
+which proactively triggers this same warning for every page it finds an
+orphan on, without waiting for a tap.
 
 **Outcome**:
 - A ⚠ marker is inserted next to the orphaned reference.
-- Detection is per-page and touch-driven — it does not fire on page-turn
-  arrival by itself (swipe) or on pen/stylus input; only a settled finger tap
-  triggers it. See `BUGS/B-012.md` for why.
+- Detection is per-page and touch-driven when tap-triggered — it does not
+  fire on page-turn arrival by itself (swipe) or on pen/stylus input; only
+  a settled finger tap triggers it that way. See `BUGS/B-012.md` for why.
+  This restriction does not apply to the report-triggered path, which
+  reaches every orphan page directly.
+- Re-running "Inspect orphaned references" does not insert duplicate
+  markers on a page already warned (tap-triggered or report-triggered).
 
 ### Inspect orphaned references (manual, note-wide)
 **Trigger**: user presses the plugin's **Inspect Orphaned References** button
@@ -123,6 +129,9 @@ Symbol**).
 - The plugin scans the whole note (every page) for references whose
   definition no longer exists — not just the current page, and not
   contingent on the automatic on-page warning having fired yet.
+- Every orphan the scan finds gets its ⚠ marker inserted immediately, on
+  its own page, the same way the automatic on-page trigger would — the
+  user doesn't have to separately visit and tap each page to reveal it.
 - Results are written as a **report page**, appended to the end of the
   note, grouped by symbol: each group starts with a small **ink preview**
   — a copy of one of that symbol's own orphaned reference's strokes, since
