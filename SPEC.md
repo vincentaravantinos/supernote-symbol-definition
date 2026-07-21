@@ -29,9 +29,9 @@ symbol" below for how the two are told apart.
 **Outcome**:
 - The lassoed strokes are registered as a new symbol's definition in the
   symbol table (identified by an internal ID; no text name is extracted).
-- A ≝ text element is inserted near the upper-right corner of the
-  definition's bounding box as the visual marker. It carries the tag
-  `SD_DEFMARK:<id>` in `userData`.
+- A ≝ text element is inserted at the right edge of the definition's
+  bounding box, vertically centered, as the visual marker. It carries the
+  tag `SD_DEFMARK:<id>` in `userData`.
 - The symbol becomes available for use everywhere in the note.
 
 ### Use a defined symbol (insert a reference)
@@ -99,7 +99,7 @@ symbol id. If not, the selection is a fresh definition (see above).
 - Every reference to the symbol, on any page, is replaced with the new ink
   too.
 - The old ≝ annotation (SD_DEFMARK) is deleted; a new one is placed at the
-  upper-right corner of the new definition's bounding box.
+  right edge of the new definition's bounding box, vertically centered.
 - References carry no ≝ annotation; their stroke links are rebuilt in place.
 - The symbol table entry is updated (same id, same reference locations).
 
@@ -182,8 +182,8 @@ no state may live only in JS memory across operations. (See
 - Definition and reference elements tagged with a prefix carrying the symbol
   `id` (e.g. `SD_DEF:<id>`, `SD_REF:<id>`), analogous to collapse_expand's
   `CE_PART:`/`CE_MASK:` tagging.
-- `SD_DEFMARK:<id>` — a TEXT element inserted near the upper-right corner of
-  the definition bounding box, displaying ≝.
+- `SD_DEFMARK:<id>` — a TEXT element inserted at the right edge of the
+  definition bounding box, vertically centered, displaying ≝.
 - Visual marking: definitions use the ≝ TEXT annotation; references use an
   underline stroke link targeting the definition page.
 

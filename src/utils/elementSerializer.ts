@@ -71,7 +71,7 @@ export async function buildStroke(
   return el;
 }
 
-// Create a ≜ TEXT marker element at the upper-right corner of screenRect.
+// Create a ≝ TEXT marker element at the vertical middle of screenRect's right edge.
 export async function buildDefMarkEl(
   symbolId: string,
   screenRect: {left: number; top: number; right: number; bottom: number},
@@ -85,7 +85,7 @@ export async function buildDefMarkEl(
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
   const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X));
-  const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, screenRect.top  - DEFMARK_SIZE / 2));
+  const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - DEFMARK_SIZE / 2)));
 
   el.textBox = {
     fontSize:           DEFMARK_FONT_SIZE,

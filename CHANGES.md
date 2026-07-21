@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Improvements
+- The ≝ definition marker is now vertically centered on the right edge of
+  the definition's bounding box, instead of sitting at its top-right
+  corner.
 - Sidebar button renamed "Inspect Orphans" → "Generate Orphan Report", and
   its result message simplified to "Report added to last page." instead of
   naming a specific page number.
