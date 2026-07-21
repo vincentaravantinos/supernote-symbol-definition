@@ -9,6 +9,8 @@
 - "Generate Orphan Report" now inserts the ⚠ warning marker on every
   orphaned reference it finds, immediately — the user no longer has to
   separately visit and tap each page to reveal it.
+- The orphan report's result dialog is now titled "Info" instead of the
+  default "Alert".
 - Sidebar button renamed "Inspect Orphans" → "Generate Orphan Report", and
   its result message simplified to "Report added to last page." instead of
   naming a specific page number.

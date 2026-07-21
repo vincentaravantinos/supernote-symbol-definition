@@ -1,3 +1,4 @@
+import {Alert} from 'react-native';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID,
@@ -70,7 +71,10 @@ export async function onMotionDown(): Promise<void> {
 // By action=1 the gesture is complete and the native element list is stable.
 // If the page changed since action=0 it was a navigation gesture — skip entirely.
 export async function onMotionUp(x: number, y: number): Promise<void> {
-  if (_highlightInFlight) return;
+  if (_highlightInFlight) {
+    console.log(`${LOG} onMotionUp: [B-019/A] bailed — highlight already in flight`);
+    return;
+  }
 
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
@@ -80,7 +84,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
 
-  if (page !== _motionPage || filePath !== _motionFile) return;
+  if (page !== _motionPage || filePath !== _motionFile) {
+    console.log(`${LOG} onMotionUp: [B-019/B] bailed — page/file changed since finger-down (page=${page} motionPage=${_motionPage} sameFile=${filePath === _motionFile})`);
+    return;
+  }
 
   await ensurePageLoaded(filePath, page);
   await sweepActiveHL(filePath, page);
@@ -255,5 +262,5 @@ export async function handleInspectOrphansButton(): Promise<void> {
     try { await PluginManager.closePluginView(); } catch {}
   }
 
-  if (resultMessage) alert(resultMessage);
+  if (resultMessage) Alert.alert('Info', resultMessage);
 }
