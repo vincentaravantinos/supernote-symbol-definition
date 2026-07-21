@@ -59,6 +59,13 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-023**: Renaming a symbol via the "erase old ink first" workflow no
+  longer fails with "Symbol not found." Root cause: the symbol-table
+  healing check only recognized the definition's stroke tags, never the
+  ≝ marker left behind while the old ink is erased and new ink is being
+  written — so healing concluded the definition was deleted right before
+  the rename could use it. Fix: the marker's presence now also counts as
+  proof the definition is intentionally still there.
 - **B-013**: A symbol whose definition or a reference moved to a different
   page — from a page inserted/removed anywhere before it, cut-and-paste, or
   any other relocation — no longer gets silently dropped from the symbol

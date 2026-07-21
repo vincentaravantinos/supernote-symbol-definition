@@ -93,10 +93,18 @@ export async function removeRef(
 // from the distributed tags. Used when the storage file is missing or has no
 // entry for this note (e.g. first use after reinstall, or note shared from
 // another device). Stops after STREAK_LIMIT consecutive empty pages.
+//
+// The race timeout exists to skip past genuinely nonexistent pages quickly
+// (confirmed via B-015 trace: a real "page doesn't exist" response resolves
+// in ~13ms, timeout or not) — it must NOT be mistaken for a page-is-empty
+// signal on a slow-but-real read. Per SDK_DOC.md, getElements cost scales
+// with a page's element count and can legitimately take seconds on a
+// content-heavy page, so the ceiling needs to comfortably exceed that,
+// not just bound a fast "no such page" case.
 function getElementsTimeout(filePath: string, page: number): Promise<any> {
   return Promise.race([
     getElements(filePath, page),
-    new Promise<{success: false}>(resolve => setTimeout(() => resolve({success: false}), 1000)),
+    new Promise<{success: false}>(resolve => setTimeout(() => resolve({success: false}), 10000)),
   ]);
 }
 
@@ -125,9 +133,27 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
         foundTag = true;
-        const buffered = pendingRefs.get(tag.id) ?? [];
-        pendingRefs.delete(tag.id);
-        symbolMap.set(tag.id, {id: tag.id, defPage: page, refs: buffered});
+        // A prior 'defmark' sighting on this same page may have already
+        // created the entry (see below) — reaffirm defPage without
+        // dropping refs it already buffered.
+        const existing = symbolMap.get(tag.id);
+        if (existing) {
+          existing.defPage = page;
+        } else {
+          const buffered = pendingRefs.get(tag.id) ?? [];
+          pendingRefs.delete(tag.id);
+          symbolMap.set(tag.id, {id: tag.id, defPage: page, refs: buffered});
+        }
+      } else if (tag.kind === 'defmark') {
+        // The ≝ marker alone also counts as proof the definition is
+        // intentionally still there (B-023, erase-first redefine
+        // workflow) — only create the entry if 'def' hasn't already.
+        foundTag = true;
+        if (!symbolMap.has(tag.id)) {
+          const buffered = pendingRefs.get(tag.id) ?? [];
+          pendingRefs.delete(tag.id);
+          symbolMap.set(tag.id, {id: tag.id, defPage: page, refs: buffered});
+        }
       } else if (tag.kind === 'ref') {
         foundTag = true;
         const sym = symbolMap.get(tag.id);
@@ -175,13 +201,15 @@ export async function findOrphanedReferences(
   return {groups, reportPage};
 }
 
-// Session-level heal flag — standard heal (validate known symbols) runs once per
-// file per plugin session. Rebuild-from-scan runs whenever the table is missing.
-const _sessionHealed = new Set<string>();
-
 // Call at the start of every user-triggered operation.
 // • If table is missing → rebuild from tag scan (transparent to user unless symbols found).
-// • If table exists and not yet healed this session → run standard heal.
+// • If table exists → run standard heal every time. Its stage-1 check
+//   (B-013) costs one getElements call per symbol/ref, not per page — it's
+//   bounded by content volume, not note length, so it's cheap enough to
+//   run on every call rather than gating it to once per session (B-016:
+//   a once-per-session gate let a mid-session deletion go unnoticed for
+//   the rest of the session). Stage 2 (a full-note scan) still only
+//   triggers when something has actually moved.
 export async function ensureHealthy(filePath: string): Promise<void> {
   const existing = await readTable(filePath);
   if (existing === null) {
@@ -190,11 +218,8 @@ export async function ensureHealthy(filePath: string): Promise<void> {
       await writeTable(filePath, rebuilt);
       alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
     }
-    _sessionHealed.delete(filePath);
     return;
   }
-  if (_sessionHealed.has(filePath)) return;
-  _sessionHealed.add(filePath);
   await healTable(filePath);
 }
 
@@ -218,7 +243,13 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
 
   for (const sym of table.symbols) {
     let defPage = sym.defPage;
-    let defFound = await hasTaggedStroke(filePath, defPage, `SD_DEF:${sym.id}`);
+    // The ≝ marker alone (SD_DEFMARK) also counts as proof the definition
+    // is intentionally still there — the erase-first redefine workflow
+    // (SPEC.md) leaves only the marker on the page while the old ink is
+    // erased and new ink is being written, and that must not read as
+    // "deleted" (B-023).
+    let defFound = (await hasTaggedStroke(filePath, defPage, `SD_DEF:${sym.id}`))
+      || (await hasTaggedStroke(filePath, defPage, `SD_DEFMARK:${sym.id}`));
     let rescanned: SymbolRecord | undefined;
 
     if (!defFound) {
