@@ -67,6 +67,10 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-028**: Renaming a symbol now correctly replaces its definition's
+  underline (F-011) instead of leaving the old one behind alongside the
+  new one. Root cause: the lookup used to find the old underline was
+  missing that tag kind from one of its two internal filters.
 - **B-025**: The "Use Symbol" picker's preview no longer shows the ≝
   marker for a redefined symbol. Root cause: the preview was captured
   from the user's own lasso selection, which always contains the marker
