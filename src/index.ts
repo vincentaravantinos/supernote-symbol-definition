@@ -190,7 +190,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
   }
 
   // Alert after view is closed so it isn't suppressed.
-  if (resultMessage) alert(resultMessage);
+  if (resultMessage) Alert.alert('Info', resultMessage);
 }
 
 // ---- sidebar button handler ------------------------------------------------
