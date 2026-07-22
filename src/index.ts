@@ -1,5 +1,5 @@
 import {Alert} from 'react-native';
-import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager, NativeUIUtils} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
@@ -153,26 +153,45 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           resultMessage = 'These are reference strokes — tap them with your finger to jump to the definition.';
         } else {
           const symbolId = findDefSymbolId(elements);
-          // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
-          showBusy();
-          try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-          await ensureHealthy(filePath);
+          let proceed = true;
+          let contentStrokes: any[] = [];
 
           if (symbolId) {
             // Redefine: every stroke in the selection is the new content, tagged
             // or not — a subset of old tagged strokes means "keep only this
             // part"; untagged strokes are fresh ink; both can be mixed.
-            const contentStrokes = elements.filter(el => el?.type === ELEMENT_TYPES.STROKE);
+            contentStrokes = elements.filter(el => el?.type === ELEMENT_TYPES.STROKE);
             if (contentStrokes.length === 0) {
               resultMessage =
                 'You pressed Define/Rename Symbol on an already-defined symbol. This lets you rename it, ' +
                 'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
                 'the ≜ marker and try again.';
+              proceed = false;
             } else {
-              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol renamed.';
+              // Ask before mutating anything — shown before the busy view
+              // opens, since native blocking dialogs can behave oddly while
+              // the plugin's own view is showing (SDK_DOC.md).
+              const confirmed = await NativeUIUtils.showRattaDialog(
+                'This will rename the symbol.', 'Cancel', 'OK', true,
+              );
+              if (!confirmed) {
+                resultMessage = 'Rename cancelled.';
+                proceed = false;
+              }
             }
-          } else {
-            resultMessage = await defineAction(filePath, page, elements);
+          }
+
+          if (proceed) {
+            // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
+            showBusy();
+            try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+            await ensureHealthy(filePath);
+
+            if (symbolId) {
+              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol renamed.';
+            } else {
+              resultMessage = await defineAction(filePath, page, elements);
+            }
           }
         }
       }

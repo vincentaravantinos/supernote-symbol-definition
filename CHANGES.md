@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Improvements
+- Renaming a symbol now asks for confirmation ("This will rename the
+  symbol", OK/Cancel) before making any change. A fresh definition is
+  unaffected — only redefining an existing symbol is gated.
 - The ≝ definition marker is now vertically centered on the right edge of
   the definition's bounding box, instead of sitting at its top-right
   corner.

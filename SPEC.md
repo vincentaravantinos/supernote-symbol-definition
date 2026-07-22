@@ -73,8 +73,8 @@ mechanism). No button or lasso interaction is required.
 - The highlight is swept before the next plugin operation on that page.
 
 ### Redefine symbol
-**Trigger**: there is no separate button — redefinition shares the **Define
-Symbol** button with fresh definitions. The user writes replacement
+**Trigger**: there is no separate button — redefinition shares the
+**Define/Rename Symbol** button with fresh definitions. The user writes replacement
 handwriting on the page, then lassoes it together with the existing
 definition's ≝ marker (and/or its tagged definition strokes, if not erased
 first) and presses **Define/Rename Symbol**. Two equivalent workflows both work,
@@ -91,6 +91,12 @@ contains anything tagged as belonging to an existing definition (the ≝
 marker and/or `SD_DEF`/`SD_DEFM`-tagged strokes). If so, every *untagged*
 stroke in the selection is treated as the new definition content for that
 symbol id. If not, the selection is a fresh definition (see above).
+
+Once detected as a redefine (and only then — a fresh definition is not
+gated), the plugin asks for confirmation ("This will rename the symbol",
+OK/Cancel) before making any change. Cancelling leaves the note
+untouched and reports the rename was cancelled; nothing runs (no
+`ensureHealthy`, no mutation) unless the user confirms.
 
 **Outcome**:
 - The definition's ink is replaced with the new (untagged) strokes from the
