@@ -22,7 +22,7 @@ definition location and the locations of all its references.
 
 ### Define symbol
 **Trigger**: user lassoes plain handwriting — nothing tagged as an existing
-definition's ≝ marker or definition strokes — and presses **Define Symbol**.
+definition's ≝ marker or definition strokes — and presses **Define/Rename Symbol**.
 The same button also handles redefining an existing symbol; see "Redefine
 symbol" below for how the two are told apart.
 
@@ -77,7 +77,7 @@ mechanism). No button or lasso interaction is required.
 Symbol** button with fresh definitions. The user writes replacement
 handwriting on the page, then lassoes it together with the existing
 definition's ≝ marker (and/or its tagged definition strokes, if not erased
-first) and presses **Define Symbol**. Two equivalent workflows both work,
+first) and presses **Define/Rename Symbol**. Two equivalent workflows both work,
 since detection is based on what's tagged in the selection, not on how the
 user got there:
 - Erase the old definition ink by hand first (leaving only the ≝ marker in

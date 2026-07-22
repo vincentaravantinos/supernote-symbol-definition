@@ -165,11 +165,11 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             const contentStrokes = elements.filter(el => el?.type === ELEMENT_TYPES.STROKE);
             if (contentStrokes.length === 0) {
               resultMessage =
-                'You pressed Define Symbol on an already-defined symbol. This lets you rename it, ' +
+                'You pressed Define/Rename Symbol on an already-defined symbol. This lets you rename it, ' +
                 'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
                 'the ≜ marker and try again.';
             } else {
-              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol redefined.';
+              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol renamed.';
             }
           } else {
             resultMessage = await defineAction(filePath, page, elements);
