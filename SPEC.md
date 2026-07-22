@@ -47,8 +47,12 @@ defined in the file.
 - The inserted copy is marked visually as a reference by an underline via a
   native stroke link whose destination is the definition's page. The underline
   is the sole visual indicator; references do not carry a ≝ annotation.
-- The underline distinguishes a reference (link, no ≝) from a definition
-  (≝, no link).
+- Both a definition and its references are now underlined (F-011 — makes
+  clear which strokes belong to the symbol, for definitions too); the ≝
+  marker is the sole way to tell a definition apart from a reference. A
+  definition's underline is purely visual (no navigation — it's already
+  the destination), unlike a reference's, which is a real native stroke
+  link.
 - The symbol table records this new location as one of the symbol's
   references.
 
@@ -199,8 +203,11 @@ no state may live only in JS memory across operations. (See
   `CE_PART:`/`CE_MASK:` tagging.
 - `SD_DEFMARK:<id>` — a TEXT element inserted at the right edge of the
   definition bounding box, vertically centered, displaying ≝.
-- Visual marking: definitions use the ≝ TEXT annotation; references use an
-  underline stroke link targeting the definition page.
+- Visual marking: both definitions and references are underlined; the ≝
+  TEXT annotation is the sole way to tell them apart. A reference's
+  underline is a real native stroke link (navigates on tap); a
+  definition's is a purely visual decoration (no navigation, no tap
+  behavior — it's already the destination).
 
 ## Scope decisions (confirmed 2026-06-12)
 

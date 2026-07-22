@@ -1,5 +1,8 @@
 import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X} from '../constants';
+import {
+  ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
+  TAG_DEFLINE, DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD,
+} from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
 
 async function drainAccessor<T>(accessor: any): Promise<T[]> {
@@ -100,6 +103,42 @@ export async function buildDefMarkEl(
   };
   el.userData = TAG_DEFMARK + symbolId;
   el.pageNum  = page;
+  return el;
+}
+
+// Create a purely-visual underline (GEO_polygon line, no navigation) below
+// a definition's bounding box (F-011) — tagged SD_DEFLINE:<id> so it can be
+// found and replaced on redefine, the same way the ≝ marker already is.
+export async function buildDefLineEl(
+  symbolId: string,
+  screenRect: {left: number; top: number; right: number; bottom: number},
+  page: number,
+  pageSize: PageSize,
+): Promise<any | null> {
+  const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.GEO);
+  if (!res?.success || !res.result) return null;
+  const el: any = res.result;
+
+  const H = pageSize.height - 1;
+  const y = Math.min(H, screenRect.bottom + DEFLINE_PAD);
+
+  el.pageNum  = page;
+  el.userData = TAG_DEFLINE + symbolId;
+  el.geometry = {
+    type:   'GEO_polygon',
+    penColor: DEFLINE_PEN_COLOR,
+    penType:  DEFLINE_PEN_TYPE,
+    penWidth: DEFLINE_PEN_WIDTH,
+    showLassoAfterInsert: false,
+    points: [
+      {x: screenRect.left,  y},
+      {x: screenRect.right, y},
+    ],
+    ellipseCenterPoint: null,
+    ellipseMajorAxisRadius: 0,
+    ellipseMinorAxisRadius: 0,
+    ellipseAngle: 0,
+  };
   return el;
 }
 

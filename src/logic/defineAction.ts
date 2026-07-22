@@ -2,7 +2,7 @@ import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} 
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
 import {sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
@@ -78,6 +78,10 @@ export async function defineAction(
     : null;
   const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
   if (markEl) newEls.push(markEl);
+
+  // 6c. Build the definition's underline (F-011) and batch it in too.
+  const lineEl = screenRect ? await buildDefLineEl(id, screenRect, page, pageSize) : null;
+  if (lineEl) newEls.push(lineEl);
 
   // 7. Insert new before delete (crash-safe ordering).
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);

@@ -35,6 +35,7 @@ export const ELEMENT_TYPES = {
 // SD_DEFM:   + <id>                  → other strokes of the same definition
 // SD_REF:    + <id>:<refId>          → every stroke of one reference instance
 // SD_REFLINK:+ <id>:<refId>          → the stroke link (underline) for one reference instance
+// SD_DEFLINE:+ <id>                  → the purely-visual underline below a definition
 // SD_TABLE:  + JSON({v,symbols:[…]}) → symbol-table text element (page 0)
 // SD_HL:     + <page>                → transient highlight GEO; swept on next op
 export const TAG_DEF      = 'SD_DEF:';
@@ -42,6 +43,7 @@ export const TAG_DEFM     = 'SD_DEFM:';
 export const TAG_DEFMARK  = 'SD_DEFMARK:';
 export const TAG_REF      = 'SD_REF:';
 export const TAG_REFLINK  = 'SD_REFLINK:';
+export const TAG_DEFLINE  = 'SD_DEFLINE:';
 export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';
@@ -55,6 +57,14 @@ export const DEFMARK_GLYPH     = '≝';
 export const DEFMARK_FONT_SIZE = 40;
 export const DEFMARK_SIZE      = 50; // px
 export const DEFMARK_OFFSET_X  = 6;  // px — extra horizontal gap from the definition's strokes
+
+// Purely-visual underline below a definition (F-011) — no navigation, unlike
+// a reference's stroke-link underline. Thinner/darker than the highlight
+// frame so it reads as a text-style underline, not a highlight box.
+export const DEFLINE_PEN_COLOR = 0x00; // black
+export const DEFLINE_PEN_TYPE  = 10;   // fineliner (solid)
+export const DEFLINE_PEN_WIDTH = 100; // SDK minimum for a GEO_polygon's penWidth
+export const DEFLINE_PAD       = 30;   // px — vertical gap below the definition's strokes
 
 // Initial placement of a "Use Symbol" reference, as a fraction of the page's
 // EMR dimensions. The user lasso-drags it into its final position.

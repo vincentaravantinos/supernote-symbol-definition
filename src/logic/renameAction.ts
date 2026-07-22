@@ -2,7 +2,7 @@ import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} 
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SerializedStroke} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, resolveRefLinkOnPage, sweepHLOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
@@ -45,9 +45,10 @@ export async function renameAction(
   // definition ink by hand before writing the new ink in its place (the
   // erase-first redefine workflow). Only bail if the marker is gone too —
   // that means the symbol has no trace left on the page at all.
-  const allOldTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm', 'defmark']);
+  const allOldTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm', 'defmark', 'defline']);
   const oldDefTagged  = allOldTagged.filter(t => t.tag.kind === 'def' || t.tag.kind === 'defm');
   const oldMarkTagged = allOldTagged.filter(t => t.tag.kind === 'defmark');
+  const oldLineTagged = allOldTagged.filter(t => t.tag.kind === 'defline');
   if (oldDefTagged.length === 0 && oldMarkTagged.length === 0) {
     return `Definition not found on page ${defPage + 1} — it may have been deleted.`;
   }
@@ -104,6 +105,12 @@ export async function renameAction(
     : null;
   if (newMarkEl) newDefEls.push(newMarkEl);
 
+  // 8c. Build new definition underline (F-011) and batch it in too.
+  const newLineEl = newScreenRect
+    ? await buildDefLineEl(symbolId, newScreenRect, defPage, defPageSize)
+    : null;
+  if (newLineEl) newDefEls.push(newLineEl);
+
   // 9. Insert new def strokes (crash-safe: before delete).
   const insRes: any = await PluginFileAPI.insertElements(filePath, defPage, newDefEls);
   if (!insRes?.success) {
@@ -111,15 +118,16 @@ export async function renameAction(
     return 'Failed to insert new definition strokes.';
   }
 
-  // 10. Delete old def strokes, old marker, and the raw new strokes.
+  // 10. Delete old def strokes, old marker, old underline, and the raw new strokes.
   const oldDefNums  = oldDefTagged.map(te => te.numInPage);
   const oldMarkNums = oldMarkTagged.map(t => t.numInPage);
+  const oldLineNums = oldLineTagged.map(t => t.numInPage);
   const newRawNums  = newElements.map((el: any) => el.numInPage as number);
   if (currentPage === defPage) {
-    await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...newRawNums]);
+    await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums, ...newRawNums]);
   } else {
     await Promise.all([
-      PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums]),
+      PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums]),
       PluginFileAPI.deleteElements(filePath, currentPage, newRawNums),
     ]);
   }
