@@ -16,6 +16,17 @@ import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 
+// Wait for a state update (e.g. showBusy()) to actually be
+// committed/painted before revealing the native plugin view —
+// showPluginView() can otherwise capture stale (pre-update) content if
+// called before React's render has flushed. Double rAF is the standard RN
+// "wait for the next frame to have been committed" technique (B-029).
+function waitForPaint(): Promise<void> {
+  return new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
 // ---- selection helpers ------------------------------------------------------
 
 // True if the lasso contains any SD_REF strokes (and no def strokes).
@@ -106,6 +117,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   (async () => {
     if (!acquireBusy()) return; // another operation in progress — skip this tap
     showBusy();
+    await waitForPaint();
     try { await PluginManager.showPluginView(); } catch {}
     try {
       await goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId);
@@ -180,6 +192,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           if (proceed) {
             // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
             showBusy();
+            await waitForPaint();
             try { await PluginManager.showPluginView(); viewShown = true; } catch {}
             await ensureHealthy(filePath);
 
@@ -228,10 +241,16 @@ export async function handleSidebarButton(): Promise<void> {
     const filePath = filePathRes.result as string;
     const page     = pageRes.result as number;
 
-    await ensureHealthy(filePath);
-
+    // Busy view up front — ensureHealthy (B-016: healTable runs every
+    // call now) does one getElements call per symbol/ref and can take
+    // several seconds on a content-heavy note. Showing it only after
+    // ensureHealthy (the old order) meant that entire wait had zero
+    // visual feedback (Bug D/B-029).
     showBusy();
+    await waitForPaint();
     await PluginManager.showPluginView();
+
+    await ensureHealthy(filePath);
 
     console.log(`${LOG} sidebar "Use Symbol" fired page=${page} build=${BUILD_TAG}`);
     resultMessage = await useSymbolAction(filePath, page);
@@ -263,6 +282,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
     const filePath = filePathRes.result as string;
 
     showBusy();
+    await waitForPaint();
     await PluginManager.showPluginView();
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);

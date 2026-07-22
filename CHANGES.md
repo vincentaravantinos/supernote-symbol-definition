@@ -67,6 +67,13 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-029**: "Use Symbol" now shows its "Working…" indicator immediately,
+  for the entire time the picker takes to open (previously up to ~9s with
+  no feedback on a note with several symbols/references). Root cause:
+  the busy indicator was shown *after* a per-symbol/per-reference
+  validation pass, not before it. Also hardened the indicator generally
+  against a render race where the native view could be revealed before
+  its "busy" state had actually painted.
 - **B-028**: Renaming a symbol now correctly replaces its definition's
   underline (F-011) instead of leaving the old one behind alongside the
   new one. Root cause: the lookup used to find the old underline was
