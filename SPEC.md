@@ -94,13 +94,12 @@ The plugin tells "define" from "redefine" by whether the lassoed selection
 contains anything tagged as belonging to an existing definition (the ≝
 marker and/or `SD_DEF`/`SD_DEFM`-tagged strokes). If so, every *untagged*
 stroke in the selection is treated as the new definition content for that
-symbol id. If not, the selection is a fresh definition (see above).
-
-Once detected as a redefine (and only then — a fresh definition is not
-gated), the plugin asks for confirmation ("This will rename the symbol",
-OK/Cancel) before making any change. Cancelling leaves the note
-untouched and reports the rename was cancelled; nothing runs (no
-`ensureHealthy`, no mutation) unless the user confirms.
+symbol id. If not, the selection is a fresh definition (see above). No
+confirmation is asked before redefining — the definition's underline and
+≝ marker already make it visually obvious this is existing content, and
+the button itself is named "Define/Rename Symbol" (an earlier version did
+ask for confirmation; dropped as redundant once those visual cues were in
+place — see DECISIONS.md).
 
 **Outcome**:
 - The definition's ink is replaced with the new (untagged) strokes from the

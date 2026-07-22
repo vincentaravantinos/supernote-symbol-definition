@@ -284,3 +284,33 @@ deletion.
 the rejected heuristic). Detection is by symptom (position mismatch), not
 by inferring a plausible cause, so it's immune to relocation mechanisms
 not yet imagined, not just the ones considered while designing the fix.
+
+---
+
+## 2026-07-22 — Drop the rename confirmation dialog (F-008 reversed)
+
+**Decision**: removed the "This will rename the symbol" OK/Cancel prompt
+(F-008, shipped earlier the same day) and the "Symbol renamed."
+success popup — a redefine now proceeds silently, the same as a fresh
+definition.
+
+**Why now**: F-008 was requested before the definition underline (F-011)
+existed. Once ink for both definitions and references is visually
+underlined and the button is labeled "Define/Rename Symbol", the
+confirmation no longer adds information the user doesn't already have at
+a glance — it became pure friction.
+
+**Alternatives rejected**:
+- *Keep the dialogs, mitigate the side effect instead* (B-026): both
+  native dialogs turned out to let the pen's EMR contact on their buttons
+  leak through as a stray ink mark on the page underneath (touch and pen
+  are independent input layers on this hardware). A snapshot-before/after
+  cleanup was implemented and worked, but removing the dialogs outright
+  is strictly simpler and removes the failure mode entirely rather than
+  papering over it on every use.
+
+**Consequence**: B-026 is resolved by elimination, not by the cleanup
+code — that code was removed along with the dialogs it was protecting
+(dead code otherwise). If a future feature reintroduces a blocking
+native dialog in this flow, the same pen-leak mechanism applies and the
+same snapshot-before/after technique is the known fix.

@@ -1,5 +1,5 @@
 import {Alert} from 'react-native';
-import {PluginCommAPI, PluginManager, NativeUIUtils} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
@@ -167,18 +167,14 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
                 'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
                 'the ≜ marker and try again.';
               proceed = false;
-            } else {
-              // Ask before mutating anything — shown before the busy view
-              // opens, since native blocking dialogs can behave oddly while
-              // the plugin's own view is showing (SDK_DOC.md).
-              const confirmed = await NativeUIUtils.showRattaDialog(
-                'This will rename the symbol.', 'Cancel', 'OK', true,
-              );
-              if (!confirmed) {
-                resultMessage = 'Rename cancelled.';
-                proceed = false;
-              }
             }
+            // No confirmation dialog — the underline + ≝ marker (and the
+            // "Define/Rename Symbol" button name itself) already make it
+            // clear this redefines existing content. An earlier version
+            // asked for confirmation here; dropped as redundant, and it
+            // also sidesteps a pen/EMR-vs-touch quirk where tapping a
+            // native dialog's buttons with the pen left a stray mark on
+            // the page underneath (B-026, DECISIONS.md 2026-07-22).
           }
 
           if (proceed) {
@@ -188,7 +184,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             await ensureHealthy(filePath);
 
             if (symbolId) {
-              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes) ?? 'Symbol renamed.';
+              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes);
             } else {
               resultMessage = await defineAction(filePath, page, elements);
             }
