@@ -100,6 +100,9 @@ export async function defineAction(
   // 10. Reload so thickened strokes render.
   await PluginCommAPI.reloadFile();
 
-  console.log(`${LOG} defineAction: defined id=${id} page=${page} preview=${!!previewPath}`);
+  // [B-027] Tagged for correlation with the parked native-crash investigation
+  // — if a crash recurs shortly after this line, it narrows the trigger to
+  // this action's write tail (last reloadFile a few lines above).
+  console.log(`${LOG} defineAction: [B-027] defined id=${id} page=${page} preview=${!!previewPath}`);
   return skipped > 0 ? `${skipped} non-stroke element(s) ignored.` : null;
 }

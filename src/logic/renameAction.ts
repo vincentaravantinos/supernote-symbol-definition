@@ -153,7 +153,10 @@ export async function renameAction(
   // 13. Final reload.
   await PluginCommAPI.reloadFile();
 
-  console.log(`${LOG} renameAction: id=${symbolId} defPage=${defPage} refs=${sym.refs.length}`);
+  // [B-027] Tagged for correlation with the parked native-crash investigation
+  // — if a crash recurs shortly after this line, it narrows the trigger to
+  // this action's write tail (last reloadFile a few lines above).
+  console.log(`${LOG} renameAction: [B-027] id=${symbolId} defPage=${defPage} refs=${sym.refs.length}`);
   return null;
 }
 

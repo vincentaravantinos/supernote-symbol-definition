@@ -118,6 +118,10 @@ export async function useSymbolAction(
     });
   }
 
-  console.log(`${LOG} useSymbolAction: inserted ref=${refId} sym=${sym.id} page=${currentPage}`);
+  // [B-027] Tagged for correlation with the parked native-crash investigation
+  // — the one recorded crash happened ~6s after this exact line. If it
+  // recurs shortly after, that confirms this action's write tail (the two
+  // reloadFile calls above) as the trigger rather than coincidence.
+  console.log(`${LOG} useSymbolAction: [B-027] inserted ref=${refId} sym=${sym.id} page=${currentPage}`);
   return null;
 }
