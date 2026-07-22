@@ -150,12 +150,8 @@ function groupHeight(group: OrphanGroup): number {
 // text link per reference in the group. Read-only over the note's actual
 // content — only the report page itself is plugin-managed (created/replaced).
 export async function generateOrphanReport(filePath: string): Promise<string> {
-  const curPageRes: any = await PluginCommAPI.getCurrentPageNum();
-  console.log(`${LOG} generateOrphanReport: [A] currentPage=${curPageRes?.result}`);
-
   const {groups: scannedGroups, reportPage: oldReportPage} = await findOrphanedReferences(filePath);
   if (scannedGroups.length === 0) return 'No orphaned references found.';
-  console.log(`${LOG} generateOrphanReport: [B] oldReportPage=${oldReportPage}`);
 
   // Page numbers above were captured before any removal below. Removing a
   // single page at oldReportPage shifts every later page down by exactly
@@ -185,7 +181,6 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
 
   const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const total: number = totalRes?.result;
-  console.log(`${LOG} generateOrphanReport: [C] total=${total} (raw=${JSON.stringify(totalRes)})`);
   if (typeof total !== 'number') return 'Could not determine the note’s page count.';
 
   // Use getNoteSystemTemplates' bare `name` — confirmed working. Its `vUri`/
@@ -197,14 +192,11 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   const template: string = firstTemplate?.name;
   if (!template) return 'Could not determine a page template to use.';
 
-  console.log(`${LOG} generateOrphanReport: [D] calling insertNotePage with page=${total}`);
   const insertPageRes: any = await PluginFileAPI.insertNotePage({notePath: filePath, page: total, template});
   if (!insertPageRes?.success) {
     console.error(`${LOG} generateOrphanReport: insertNotePage failed`, insertPageRes);
     return 'Failed to create the report page.';
   }
-  const postTotalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
-  console.log(`${LOG} generateOrphanReport: [E] insertNotePage success, totalAfter=${postTotalRes?.result}`);
   const reportPage = total;
 
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, reportPage);

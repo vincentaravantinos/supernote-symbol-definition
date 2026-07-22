@@ -18,6 +18,5 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 | ID                     | Status  | Summary                                                                                  |
 |------------------------|---------|------------------------------------------------------------------------------------------|
 | [B-015](BUGS/B-015.md) | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed)  |
-| [B-018](BUGS/B-018.md) | Pending | Orphan report page inserted near current page instead of at the end                      |
 | [B-019](BUGS/B-019.md) | Pending | No highlight on arrival after tapping a reference link                                   |
 | [B-027](BUGS/B-027.md) | Parked  | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                       |
