@@ -9,8 +9,7 @@ Full bug context lives in `BUGS/B-NNN.md`. Feature items are listed here directl
 - F-007 - Improve "Generate Orphan Report" with an in-place menu that navigates to an orphan's page directly on click, instead of today's generated report page — blocked by lack of a go-to-page API.
 - F-009 - Add a context menu "Generate Usages Report" that enables the user to select a given symbol and show all the usages of that symbol - in a format similar to the orphan report
 - F-010 - When there is no more orphan and the user pressed 'Generate Orphan Report' then the plugin shall remove the previous report if there was one
-- Bug: when picking a symbol for usage, the picture of the symbol sometimes includes the marker ≝ - it should not
-- Bug: when renaming a symbol some new very small strokes (dot, or little dash) always show up in a specific part of the page, it's very strange and seems to happen at every rename.
+- Bug B: when renaming a symbol some new very small strokes (dot, or little dash) always show up in a specific part of the page, it's very strange and seems to happen at every rename.
 ---
 
 ## Open bugs

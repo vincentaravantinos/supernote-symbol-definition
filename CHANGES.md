@@ -70,6 +70,12 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-025**: The "Use Symbol" picker's preview no longer shows the ≝
+  marker for a redefined symbol. Root cause: the preview was captured
+  from the user's own lasso selection, which always contains the marker
+  during a redefine (that's how a redefine is detected in the first
+  place). Fix: capture from a fresh, programmatic selection scoped to
+  just the new ink's own bounding box instead.
 - **B-024**: After renaming a symbol, a reference's underline now resizes
   to match its new ink, on every page — not just the page the rename was
   performed on. Root cause: the stroke link (underline) was never found

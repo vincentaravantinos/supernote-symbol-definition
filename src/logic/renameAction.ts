@@ -64,16 +64,28 @@ export async function renameAction(
       ? {x: oldDefBbox.minX - newBboxOnDef.minX, y: oldDefBbox.minY - newBboxOnDef.minY}
       : {x: 0, y: 0};
 
-  // 6. Capture lasso preview (only new ink is in the lasso — clean preview).
+  const pageMaxX = PointUtils.getRealMaxX(defPageSize);
+  const pageMaxY = PointUtils.getRealMaxY(defPageSize);
+
+  // 6. Capture a clean preview: the user's own lasso also contains the ≝
+  // marker (required for redefine detection), so lasso just the new ink's
+  // own bounding box instead, capture from that, then close it (B-025).
   let previewPath: string | undefined;
-  try {
-    const pluginDir = await PluginManager.getPluginDirPath();
-    if (!pluginDir) throw new Error('no plugin dir');
-    const previewFile = `${pluginDir}/preview_${symbolId}.png`;
-    const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
-    if (prevRes?.success && prevRes.result?.imagePath) previewPath = prevRes.result.imagePath;
-  } catch (e) {
-    console.warn(`${LOG} renameAction: generateLassoPreview threw`, e);
+  if (newBboxOnDef) {
+    try {
+      const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, pageMaxX, pageMaxY, 0);
+      const lassoRes: any = await PluginCommAPI.lassoElements(previewRect);
+      if (lassoRes?.success) {
+        const pluginDir = await PluginManager.getPluginDirPath();
+        if (!pluginDir) throw new Error('no plugin dir');
+        const previewFile = `${pluginDir}/preview_${symbolId}.png`;
+        const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
+        if (prevRes?.success && prevRes.result?.imagePath) previewPath = prevRes.result.imagePath;
+        await PluginCommAPI.setLassoBoxState(2);
+      }
+    } catch (e) {
+      console.warn(`${LOG} renameAction: preview capture threw`, e);
+    }
   }
 
   // 7. Sweep stale highlights on def page, dismiss lasso, save.
@@ -91,8 +103,6 @@ export async function renameAction(
   if (newDefEls.length === 0) return 'Failed to build new definition strokes.';
 
   // 8b. Build new ≜ marker and batch it into the same insertElements call.
-  const pageMaxX = PointUtils.getRealMaxX(defPageSize);
-  const pageMaxY = PointUtils.getRealMaxY(defPageSize);
   const newPlacedBbox = newBboxOnDef ? {
     minX: newBboxOnDef.minX + emrDelta.x, minY: newBboxOnDef.minY + emrDelta.y,
     maxX: newBboxOnDef.maxX + emrDelta.x, maxY: newBboxOnDef.maxY + emrDelta.y,
