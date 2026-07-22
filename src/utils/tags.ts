@@ -1,4 +1,4 @@
-import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_TABLE, TAG_HL, TAG_WARN, TAG_REPORT} from '../constants';
+import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFLINK, TAG_TABLE, TAG_HL, TAG_WARN, TAG_REPORT} from '../constants';
 import {ParsedTag, SymbolTable} from '../model/types';
 // TAG_TABLE is kept for parseTag backward compatibility (legacy carrier strokes on old notes).
 
@@ -18,6 +18,10 @@ export function buildDefMarkTag(id: string): string {
 
 export function buildRefTag(id: string, refId: string): string {
   return TAG_REF + id + ':' + refId;
+}
+
+export function buildRefLinkTag(id: string, refId: string): string {
+  return TAG_REFLINK + id + ':' + refId;
 }
 
 export function buildHlTag(page: number): string {
@@ -50,6 +54,15 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
   if (userData.startsWith(TAG_DEFMARK)) {
     const id = userData.slice(TAG_DEFMARK.length);
     return id ? {kind: 'defmark', id} : {kind: 'unknown'};
+  }
+
+  if (userData.startsWith(TAG_REFLINK)) {
+    const rest = userData.slice(TAG_REFLINK.length);
+    const sep = rest.lastIndexOf(':');
+    if (sep > 0) {
+      return {kind: 'reflink', id: rest.slice(0, sep), refId: rest.slice(sep + 1)};
+    }
+    return {kind: 'unknown'};
   }
 
   if (userData.startsWith(TAG_REF)) {

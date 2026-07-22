@@ -79,6 +79,27 @@ export async function resolveRefInstanceOnPage(
   return out;
 }
 
+// Return the stroke-link element (the underline) for a specific reference
+// instance, found by its own SD_REFLINK tag — normally 0 or 1 elements.
+export async function resolveRefLinkOnPage(
+  filePath: string,
+  page: number,
+  symbolId: string,
+  refId: string,
+): Promise<TaggedElement[]> {
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return [];
+  const elements: any[] = res.result ?? [];
+  const out: TaggedElement[] = [];
+  for (const el of elements) {
+    const tag = parseTag(el?.userData);
+    if (tag.kind === 'reflink' && tag.id === symbolId && tag.refId === refId) {
+      out.push({el, numInPage: el.numInPage as number, tag});
+    }
+  }
+  return out;
+}
+
 // Delete any SD_HL elements on the given page. Called before every operation
 // that touches a definition page to sweep transient highlights.
 export async function sweepHLOnPage(filePath: string, page: number): Promise<void> {

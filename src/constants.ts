@@ -31,15 +31,17 @@ export const ELEMENT_TYPES = {
 };
 
 // ---- userData tag prefixes -----------------------------------------------
-// SD_DEF:  + JSON({v,id,name})     → definition anchor stroke (first of def)
-// SD_DEFM: + <id>                  → other strokes of the same definition
-// SD_REF:  + <id>:<refId>          → every stroke of one reference instance
-// SD_TABLE:+ JSON({v,symbols:[…]}) → symbol-table text element (page 0)
-// SD_HL:   + <page>                → transient highlight GEO; swept on next op
+// SD_DEF:    + JSON({v,id,name})     → definition anchor stroke (first of def)
+// SD_DEFM:   + <id>                  → other strokes of the same definition
+// SD_REF:    + <id>:<refId>          → every stroke of one reference instance
+// SD_REFLINK:+ <id>:<refId>          → the stroke link (underline) for one reference instance
+// SD_TABLE:  + JSON({v,symbols:[…]}) → symbol-table text element (page 0)
+// SD_HL:     + <page>                → transient highlight GEO; swept on next op
 export const TAG_DEF      = 'SD_DEF:';
 export const TAG_DEFM     = 'SD_DEFM:';
 export const TAG_DEFMARK  = 'SD_DEFMARK:';
 export const TAG_REF      = 'SD_REF:';
+export const TAG_REFLINK  = 'SD_REFLINK:';
 export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';

@@ -4,7 +4,7 @@ import {PageSize, SerializedStroke} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, resolveRefLinkOnPage, sweepHLOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {cacheRefRect, emrBboxToScreenRect, invalidatePage} from './refRectCache';
 
@@ -158,12 +158,15 @@ async function updateRef(
   const refMaxX = PointUtils.getRealMaxX(refPageSize);
   const refMaxY = PointUtils.getRealMaxY(refPageSize);
 
-  // B. Resolve existing ref strokes.
+  // B. Resolve existing ref strokes and the old stroke-link (if any), before
+  // anything is mutated — the link has no tag connecting it to specific
+  // strokes other than SD_REFLINK itself, so it must be found now (B-024).
   const oldTagged = await resolveRefInstanceOnPage(filePath, refPage, symbolId, refId);
   if (oldTagged.length === 0) {
     console.warn(`${LOG} updateRef: no strokes for refId=${refId} page=${refPage} — skipping`);
     return;
   }
+  const oldLinkTagged = await resolveRefLinkOnPage(filePath, refPage, symbolId, refId);
 
   // C. Get old ref bbox for placement.
   const oldSerialized = (
@@ -190,27 +193,29 @@ async function updateRef(
     return;
   }
 
-  // F. Insert (crash-safe) then delete.
+  // F. Insert (crash-safe) then delete the old strokes and old link together.
   const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, newRefEls);
   if (!insRes?.success) {
     console.error(`${LOG} updateRef: insertElements failed refId=${refId}`, insRes);
     return;
   }
-  await PluginFileAPI.deleteElements(filePath, refPage, oldTagged.map(te => te.numInPage));
+  const oldNums = [...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage)];
+  await PluginFileAPI.deleteElements(filePath, refPage, oldNums);
 
-  // G. Rebuild stroke link only if ref is on the current page (reloadFile syncs it).
+  // G. Rebuild the stroke link for every reference, regardless of page
+  // (B-024 — this used to be same-page only). reloadFile() is only needed
+  // here for the same-page case's immediate visual refresh; reading back
+  // the just-inserted strokes' numInPage below doesn't depend on it.
   if (refPage === currentPage) {
     await PluginCommAPI.reloadFile();
-    const inserted = await resolveRefInstanceOnPage(filePath, refPage, symbolId, refId);
-    const controlNums = inserted.map(te => te.numInPage);
-    if (controlNums.length > 0) {
-      const linkEl = await buildStrokeLinkEl(filePath, refPage, defPage, controlNums);
-      if (linkEl) await PluginFileAPI.insertElements(filePath, refPage, [linkEl]);
-    } else {
-      console.warn(`${LOG} updateRef: inserted strokes not found for link refId=${refId}`);
-    }
+  }
+  const inserted = await resolveRefInstanceOnPage(filePath, refPage, symbolId, refId);
+  const controlNums = inserted.map(te => te.numInPage);
+  if (controlNums.length > 0) {
+    const linkEl = await buildStrokeLinkEl(filePath, refPage, defPage, controlNums, symbolId, refId);
+    if (linkEl) await PluginFileAPI.insertElements(filePath, refPage, [linkEl]);
   } else {
-    console.warn(`${LOG} updateRef: cross-page ref ${refId} p=${refPage} — link not rebuilt`);
+    console.warn(`${LOG} updateRef: inserted strokes not found for link refId=${refId}`);
   }
 
   // H. Invalidate + re-warm refRectCache.

@@ -9,8 +9,8 @@
 - "Generate Orphan Report" now inserts the ⚠ warning marker on every
   orphaned reference it finds, immediately — the user no longer has to
   separately visit and tap each page to reveal it.
-- The orphan report's result dialog is now titled "Info" instead of the
-  default "Alert".
+- The orphan report's and "Define Symbol"'s result dialogs are now titled
+  "Info" instead of the default "Alert".
 - Sidebar button renamed "Inspect Orphans" → "Generate Orphan Report", and
   its result message simplified to "Report added to last page." instead of
   naming a specific page number.
@@ -59,6 +59,13 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-024**: After renaming a symbol, a reference's underline now resizes
+  to match its new ink, on every page — not just the page the rename was
+  performed on. Root cause: the stroke link (underline) was never found
+  or explicitly replaced; it was only rebuilt when a reference happened
+  to sit on the same page as the rename itself. Fix: the link is now
+  tagged (like the reference strokes already are) so it can be found and
+  replaced directly, on any page.
 - **B-023**: Renaming a symbol via the "erase old ink first" workflow no
   longer fails with "Symbol not found." Root cause: the symbol-table
   healing check only recognized the definition's stroke tags, never the

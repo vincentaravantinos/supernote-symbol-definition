@@ -90,7 +90,7 @@ export async function useSymbolAction(
 
   // 10. Insert stroke link (underline + tap-to-jump to def page).
   if (controlNums.length > 0) {
-    const linkEl = await buildStrokeLinkEl(filePath, currentPage, sym.defPage, controlNums);
+    const linkEl = await buildStrokeLinkEl(filePath, currentPage, sym.defPage, controlNums, sym.id, refId);
     if (linkEl) {
       await PluginFileAPI.insertElements(filePath, currentPage, [linkEl]);
     }
