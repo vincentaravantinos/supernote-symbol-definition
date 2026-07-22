@@ -15,7 +15,7 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols} = getPickerState();
+  const {mode, symbols, cacheBust} = getPickerState();
 
   if (mode === 'idle') return null;
 
@@ -42,7 +42,7 @@ export default function App(): React.JSX.Element | null {
               onPress={() => selectSymbol(sym.id)}>
               {sym.previewPath ? (
                 <Image
-                  source={{uri: 'file://' + sym.previewPath}}
+                  source={{uri: 'file://' + sym.previewPath + '?t=' + cacheBust}}
                   style={styles.preview}
                   resizeMode="contain"
                 />

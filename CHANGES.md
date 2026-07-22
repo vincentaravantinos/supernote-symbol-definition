@@ -67,6 +67,15 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-016**: The "Use Symbol" picker no longer keeps listing a symbol
+  whose definition was deleted mid-session. Root cause: the symbol
+  table's self-heal check only ran once per file per session; a
+  deletion after that first heal went unnoticed until restart. Fix:
+  run the (already cheap, per-symbol/per-reference) check every time
+  instead of gating it.
+- **B-017**: The "Use Symbol" picker now shows a redefined symbol's new
+  ink immediately, instead of a stale cached preview of the old ink.
+  Fix: bust the preview image's cache at render time.
 - **B-029**: "Use Symbol" now shows its "Working…" indicator immediately,
   for the entire time the picker takes to open (previously up to ~9s with
   no feedback on a note with several symbols/references). Root cause:

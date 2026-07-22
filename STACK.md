@@ -1,10 +1,3 @@
-## Frame 1
-- Process: Implementation (called from Bug investigation step 8, for B-016 + B-017)
-- Step: 4 — Build and deploy
-- Role: n/a (Developer/Integrator)
-- Context: Both PLAN.md steps are coded (symbolTable.ts drops the once-per-session heal gate; App.tsx cache-busts the picker's preview <Image> URI) but not yet built, installed, or validated on-device. B-016/B-017 remain Pending in BACKLOG.md and DIAGNOSTIC.md/PLAN.md are still in place.
-- Resume: Run `./buildPlugin.sh` + TypeScript check (Implementation step 4), have the user install and validate on-device (step 5), then continue through step 6 (delete PLAN.md), 7 (CHANGES.md), 8 (FEEDBACK.md if needed), 9 (DECISIONS.md if needed), 10 (propose commits). Then close B-016/B-017 per bug-lifecycle step 3 and remove DIAGNOSTIC.md per bug-investigation step 9.
-
 ## Frame 2
 - Process: Bug investigation (B-018 — orphan report inserted mid-note instead of at the end)
 - Step: 4 — Build and deploy
