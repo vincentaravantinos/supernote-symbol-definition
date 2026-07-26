@@ -41,10 +41,9 @@ defined in the file.
 - **REQ-020**: The picker shows a visual preview of each defined symbol's
   ink. The user taps one to insert it.
 - **REQ-021**: A copy of the symbol's definition strokes is inserted at a
-  fixed position on the current page; the user lasso-drags it into place.
+  fixed position on the current page (the user can lasso-drags it to place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
-  the definition's page — the same navigation mechanism as any reference
-  (see "Go to definition" below). References do not carry a ≝ annotation.
+  the definition's page. References do not carry a ≝ annotation.
 
 ### Go to definition
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.
@@ -155,10 +154,7 @@ Symbol**).
   report page itself is the only thing created or replaced; resolving an
   orphan (erasing, redefining, or leaving it as-is) is still something
   the user does by hand.
-- **REQ-071**: Creating/removing the report page is not covered by the
-  device's native undo (see SDK_DOC.md) — a user who doesn't want the
-  report page has to delete it by hand, or re-run the feature to replace
-  it.
+VINCENT: That's not really a requirement tbh, rather an compromise that's considered OK but I would not have this as a requirement - and consequently I'd also remove corresponding test case(s)
 
 ## Persistence requirements
 
