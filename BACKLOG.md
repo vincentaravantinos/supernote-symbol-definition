@@ -5,14 +5,21 @@
 | ID                      | Type | Status       | Summary                                                                                 |
 |-------------------------|------|--------------|-----------------------------------------------------------------------------------------|
 | [B-015](BUGS/B-015.md)  | Bug  | Pending      | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed) |
-| [B-019](BUGS/B-019.md)  | Bug  | Pending      | No highlight on arrival after tapping a reference link                                  |
 | [B-027](BUGS/B-027.md)  | Bug  | Parked       | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                     |
 | [B-030](BUGS/B-030.md)  | Bug  | Pending      | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)         |
 | [B-031](BUGS/B-031.md)  | Bug  | Pending      | Symbol preview sometimes crops a border stroke                                          |
+| [B-033](BUGS/B-033.md)  | Bug  | Pending      | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
 | [CR-001](CRS/CR-001.md) | CR   | Logged       | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-002](CRS/CR-002.md) | CR   | Logged       | "Generate Usages Report" context menu                                                   |
-| [CR-003](CRS/CR-003.md) | CR   | Fast-tracked | Remove the stale orphan report page when no orphans remain (blocked on B-030)           |
+| [CR-004](CRS/CR-004.md) | CR   | Logged       | Propose a redefine mechanism directly from orphan detection                             |
+| [CR-005](CRS/CR-005.md) | CR   | Logged       | Prefix the busy indicator with the plugin name                                          |
 
 ---
 
 ## Closed
+
+| ID                      | Type | Status | Summary                                                                             |
+|-------------------------|------|--------|-------------------------------------------------------------------------------------|
+| [B-019](BUGS/B-019.md)  | Bug  | Fixed  | No highlight on arrival after tapping a reference link                              |
+| [B-032](BUGS/B-032.md)  | Bug  | Fixed  | A stuck, resumed go-to-definition tap corrupts whatever operation runs concurrently |
+| [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                          |
