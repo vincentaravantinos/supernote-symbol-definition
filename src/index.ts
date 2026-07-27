@@ -147,16 +147,6 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     const elements: any[]  = elementsRes?.success ? (elementsRes.result ?? []) : [];
     if (elements.length === 0) { resultMessage = 'Please make a selection first.'; return; }
 
-    // Dismiss the triggering lasso now, right after reading its contents —
-    // the actual stroke data needed below is already captured in `elements`,
-    // nothing later depends on the lasso staying open this long. Per
-    // SDK_DOC.md, any file-level mutation while a lasso is still open
-    // elsewhere can drift the host's plugin-facing element list; CR-006's
-    // disambiguation (inside ensureHealthy, below) is the first thing in
-    // this path to mutate note elements directly, so this used to run with
-    // the lasso still open the whole time.
-    await PluginCommAPI.setLassoBoxState(2);
-
     console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} build=${BUILD_TAG}`);
 
     try {
