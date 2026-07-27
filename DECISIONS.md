@@ -337,3 +337,27 @@ should not be "cleaned up" for consistency without first checking
 `BUGS/B-030.md`. Revisit removing the guard only once B-030 has either
 recurred (confirming and letting a real fix be scoped) or been open long
 enough with zero recurrence that the risk is judged negligible.
+
+---
+
+## 2026-07-27 — Orphan-warning tag format changed to include refId, no migration (B-034)
+
+**Decision**: the `SD_WARN` tag now carries both the symbol id and the
+reference instance id (`SD_WARN:<symbolId>:<refId>`, was
+`SD_WARN:<symbolId>`), so "already warned" tracking is per reference
+instance rather than per symbol. No migration for markers already placed
+by a pre-fix build — they simply stop being recognized as the `warn`
+kind (fall through to `unknown`) and won't be swept, though nothing
+inserts a duplicate at their exact same spot either.
+
+**Alternatives rejected**:
+- *Migrate existing `SD_WARN:<symbolId>` tags on read*: rejected as
+  unnecessary complexity for a v1 plugin with no released users yet —
+  only affects test notes created before this fix, on the one device
+  this has been tested on so far.
+
+**Consequence**: any note carrying pre-fix warning markers may show a
+duplicate marker the next time an affected page is checked, until the
+stale one is erased by hand. Worth reconsidering a migration path (or a
+one-time cleanup pass) before an actual release, if by then existing
+users' notes could carry the old tag format.

@@ -17,9 +17,11 @@
 
 ## Closed
 
-| ID                      | Type | Status | Summary                                                                             |
-|-------------------------|------|--------|-------------------------------------------------------------------------------------|
-| [B-019](BUGS/B-019.md)  | Bug  | Fixed  | No highlight on arrival after tapping a reference link                              |
-| [B-032](BUGS/B-032.md)  | Bug  | Fixed  | A stuck, resumed go-to-definition tap corrupts whatever operation runs concurrently |
-| [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                          |
-| [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                      |
+| ID                      | Type | Status | Summary                                                                                    |
+|-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-019](BUGS/B-019.md)  | Bug  | Fixed  | No highlight on arrival after tapping a reference link                                     |
+| [B-032](BUGS/B-032.md)  | Bug  | Fixed  | A stuck, resumed go-to-definition tap corrupts whatever operation runs concurrently        |
+| [B-034](BUGS/B-034.md)  | Bug  | Fixed  | Orphan warning groups by symbol, not reference instance — misses most refs on a page       |
+| [B-035](BUGS/B-035.md)  | Bug  | Fixed  | Orphan report undercounts a symbol's references; preview looks wrong (working as designed) |
+| [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                                 |
+| [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |

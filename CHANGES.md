@@ -72,6 +72,19 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-034**: References to the same symbol on one page now each get
+  their own ⚠ orphan-warning marker, positioned next to that specific
+  reference's own ink. Root cause: markers were grouped and placed once
+  per symbol, not once per reference instance, so a page with several
+  references to the same orphaned symbol only ever got a single marker
+  spanning all of them.
+- **B-019 / B-032**: "Go to definition" no longer risks getting stuck
+  indefinitely if the device sits idle right after the tap. Root cause:
+  a double-`requestAnimationFrame` wait, meant to avoid a render race
+  before showing the highlight, doesn't fire while the plugin is idle —
+  it could hang for 90+ seconds, then resume the moment any other button
+  was pressed, corrupting whatever that later action was doing on the
+  same page. Fix: removed the wait; it was never actually necessary.
 - **B-016**: The "Use Symbol" picker no longer keeps listing a symbol
   whose definition was deleted mid-session. Root cause: the symbol
   table's self-heal check only ran once per file per session; a

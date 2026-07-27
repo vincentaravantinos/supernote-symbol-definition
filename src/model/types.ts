@@ -53,6 +53,6 @@ export type ParsedTag =
   | {kind: 'reflink'; id: string; refId: string}
   | {kind: 'table';   table: SymbolTable}
   | {kind: 'hl';      page: number}
-  | {kind: 'warn';    id: string}
+  | {kind: 'warn';    id: string; refId: string}
   | {kind: 'report'}
   | {kind: 'unknown'};

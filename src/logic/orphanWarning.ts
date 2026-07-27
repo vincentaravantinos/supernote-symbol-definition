@@ -15,37 +15,46 @@ export async function checkOrphanedRefs(filePath: string, page: number): Promise
   if (!res?.success) return;
   const elements: any[] = res.result ?? [];
 
-  const refsBySymbol = new Map<string, any[]>();
+  // Keyed by "symbolId:refId" — one bucket per reference *instance*, not
+  // per symbol, so a page with several references to the same symbol gets
+  // one marker each rather than a single marker spanning all of them.
+  const refsByInstance = new Map<string, {symbolId: string; refId: string; strokes: any[]}>();
   const alreadyWarned = new Set<string>();
 
   for (const el of elements) {
     const tag = parseTag(el?.userData);
     if (tag.kind === 'ref') {
-      const bucket = refsBySymbol.get(tag.id) ?? [];
-      bucket.push(el);
-      refsBySymbol.set(tag.id, bucket);
+      const key = `${tag.id}:${tag.refId}`;
+      const entry = refsByInstance.get(key) ?? {symbolId: tag.id, refId: tag.refId, strokes: []};
+      entry.strokes.push(el);
+      refsByInstance.set(key, entry);
     } else if (tag.kind === 'warn') {
-      alreadyWarned.add(tag.id);
+      alreadyWarned.add(`${tag.id}:${tag.refId}`);
     }
   }
 
-  if (refsBySymbol.size === 0) return;
+  if (refsByInstance.size === 0) return;
 
   const table = await getOrCreateTable(filePath);
-  const toWarn: Array<{symbolId: string; strokes: any[]}> = [];
+  const toWarn: Array<{symbolId: string; refId: string; strokes: any[]}> = [];
+  const defExistsCache = new Map<string, boolean>();
 
-  for (const [symbolId, strokes] of refsBySymbol) {
-    if (alreadyWarned.has(symbolId)) continue;
+  for (const {symbolId, refId, strokes} of refsByInstance.values()) {
+    if (alreadyWarned.has(`${symbolId}:${refId}`)) continue;
 
     const sym = table.symbols.find(s => s.id === symbolId);
     if (!sym) {
-      toWarn.push({symbolId, strokes});
+      toWarn.push({symbolId, refId, strokes});
       continue;
     }
 
-    const defExists = await hasDefOnDisk(filePath, sym.defPage, symbolId);
+    let defExists = defExistsCache.get(symbolId);
+    if (defExists === undefined) {
+      defExists = await hasDefOnDisk(filePath, sym.defPage, symbolId);
+      defExistsCache.set(symbolId, defExists);
+    }
     if (!defExists) {
-      toWarn.push({symbolId, strokes});
+      toWarn.push({symbolId, refId, strokes});
     }
   }
 
@@ -58,8 +67,8 @@ export async function checkOrphanedRefs(filePath: string, page: number): Promise
       : {width: 1404, height: 1872};
 
   let inserted = 0;
-  for (const {symbolId, strokes} of toWarn) {
-    const ok = await insertWarnText(filePath, page, symbolId, strokes, pageSize);
+  for (const {symbolId, refId, strokes} of toWarn) {
+    const ok = await insertWarnText(filePath, page, symbolId, refId, strokes, pageSize);
     if (ok) inserted++;
   }
 
@@ -82,6 +91,7 @@ async function insertWarnText(
   filePath: string,
   page: number,
   symbolId: string,
+  refId: string,
   refStrokes: any[],
   pageSize: PageSize,
 ): Promise<boolean> {
@@ -114,7 +124,7 @@ async function insertWarnText(
     textFrameStyle: 0,
     textEditable: 0,
   };
-  el.userData = buildWarnTag(symbolId);
+  el.userData = buildWarnTag(symbolId, refId);
   el.pageNum = page;
 
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, [el]);

@@ -32,8 +32,8 @@ export function buildHlTag(page: number): string {
   return TAG_HL + String(page);
 }
 
-export function buildWarnTag(id: string): string {
-  return TAG_WARN + id;
+export function buildWarnTag(id: string, refId: string): string {
+  return TAG_WARN + id + ':' + refId;
 }
 
 export function buildReportTag(): string {
@@ -99,8 +99,12 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
   }
 
   if (userData.startsWith(TAG_WARN)) {
-    const id = userData.slice(TAG_WARN.length);
-    return id ? {kind: 'warn', id} : {kind: 'unknown'};
+    const rest = userData.slice(TAG_WARN.length);
+    const sep = rest.lastIndexOf(':');
+    if (sep > 0) {
+      return {kind: 'warn', id: rest.slice(0, sep), refId: rest.slice(sep + 1)};
+    }
+    return {kind: 'unknown'};
   }
 
   if (userData.startsWith(TAG_REPORT)) {

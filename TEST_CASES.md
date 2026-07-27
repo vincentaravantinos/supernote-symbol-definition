@@ -21,7 +21,7 @@ expected: The ink now has a ≝ marker at its right edge, vertically centered, a
   Symbol" picker with a preview matching what you wrote.
 last_result:
   status: pass
-  date: 2026-07-26
+  date: 2026-07-27
   note: null
 ```
 
@@ -45,7 +45,7 @@ expected: A copy of the definition's ink appears at a fixed insertion point,
   its new position.
 last_result:
   status: pass
-  date: 2026-07-26
+  date: 2026-07-27
   note: null
 ```
 
@@ -64,13 +64,12 @@ steps:
   - From a page with a reference, finger-tap the reference's underlined ink.
   - Observe arrival on the definition's page.
   - Tap elsewhere on that page (a settled tap that misses any reference).
-expected: >-
-  Arrival on the definition's page is followed by a temporary light-grey
-  outline visible without any further action. After the next tap on that
-  page, the highlight is gone (swept).
+expected: Arrival on the definition's page is followed by a temporary light-grey
+  outline visible without any further action. After the next tap on that page,
+  the highlight is gone (swept).
 last_result:
-  status: null
-  date: null
+  status: pass
+  date: 2026-07-27
   note: null
 ```
 
@@ -99,13 +98,9 @@ expected: The definition now shows the new ink, with the ≝ marker and underlin
   reference on the other page also now shows the new ink, underlined to match
   its new size.
 last_result:
-  status: fail
-  date: 2026-07-26
-  note: the reference shows the new ink, yes. However the definition itself is
-    pure madness. First some light grey outline showed for a second or so. It
-    felt almost like it finally picked up the request to have an outline that
-    failed in my previous test (TC03), then it refrehsed and now it shows only
-    parts of the new ink, no underline and no ≝ marker. Big big fail
+  status: pass
+  date: 2026-07-27
+  note: null
 ```
 
 ---
@@ -129,7 +124,7 @@ expected: The definition now shows both the old ink and the new ink together
   same combined ink.
 last_result:
   status: pass
-  date: 2026-07-26
+  date: 2026-07-27
   note: null
 ```
 
@@ -154,9 +149,9 @@ expected: No warning appears after the swipe alone (step 3). After the settled
   tap (step 4), a ⚠ marker appears next to the orphaned reference. Repeating the
   tap (step 5) does not add a second ⚠ marker.
 last_result:
-  status: fail
-  date: 2026-07-26
-  note: no  ⚠ marker appears
+  status: pass
+  date: 2026-07-27
+  note: null
 ```
 
 ---
@@ -166,34 +161,36 @@ last_result:
 ```yaml
 id: TC-007
 title: Generate Orphan Report (with orphans present)
-traces_to: [REQ-031, REQ-060, REQ-061, REQ-062, REQ-063, REQ-064, REQ-065, REQ-066, REQ-069]
+traces_to:
+  - REQ-031
+  - REQ-060
+  - REQ-061
+  - REQ-062
+  - REQ-063
+  - REQ-064
+  - REQ-065
+  - REQ-066
+  - REQ-069
 steps:
-  - >-
-    Create at least one orphaned reference (as in TC-006) on a page you are
-    not currently viewing.
-  - >-
-    From any page, press "Generate Orphan Report" and watch for the
-    "Working…" indicator.
-  - >-
-    Visit the orphan's page directly (without using the report).
-  - >-
-    Run "Generate Orphan Report" again.
-  - >-
-    Inspect the report page's left edge against the device's own left-side
+  - Create at least one orphaned reference (as in TC-006) on a page you are not
+    currently viewing.
+  - From any page, press "Generate Orphan Report" and watch for the "Working…"
+    indicator.
+  - Visit the orphan's page directly (without using the report).
+  - Run "Generate Orphan Report" again.
+  - Inspect the report page's left edge against the device's own left-side
     toolbar chrome.
-expected: >-
-  "Working…" appears immediately on step 2, not partway through or not at
-  all (see BUGS/B-022.md if this ever regresses). A report page appears
-  at the very end of the note, grouped by symbol with an ink preview and
-  a tappable, page-labeled entry per orphan; tapping an entry navigates
-  like a normal reference. Step 3 shows the ⚠ marker already placed (from
-  step 2's scan), without needing to tap. The second run (step 4)
-  replaces the report page rather than adding another. Row content
-  (preview, text, links) is not obscured by or overlapping the device's
-  toolbar.
+expected: "\"Working…\" appears immediately on step 2, not partway through or
+  not at all (see BUGS/B-022.md if this ever regresses). A report page appears
+  at the very end of the note, grouped by symbol with an ink preview and a
+  tappable, page-labeled entry per orphan; tapping an entry navigates like a
+  normal reference. Step 3 shows the ⚠ marker already placed (from step 2's
+  scan), without needing to tap. The second run (step 4) replaces the report
+  page rather than adding another. Row content (preview, text, links) is not
+  obscured by or overlapping the device's toolbar."
 last_result:
-  status: null
-  date: null
+  status: pass
+  date: 2026-07-27
   note: null
 ```
 
@@ -204,19 +201,17 @@ last_result:
 ```yaml
 id: TC-008
 title: Generate Orphan Report with zero orphans (stale report cleanup)
-traces_to: [REQ-067]
+traces_to:
+  - REQ-067
 steps:
-  - >-
-    With an existing report page from a prior run, resolve every orphan
+  - With an existing report page from a prior run, resolve every orphan
     (redefine or otherwise make sure no orphaned references remain).
-  - >-
-    Press "Generate Orphan Report".
-expected: >-
-  The stale report page is removed entirely (not just cleared to blank) —
-  the note's page count decreases by one, and no report page remains.
+  - Press "Generate Orphan Report".
+expected: The stale report page is removed entirely (not just cleared to blank)
+  — the note's page count decreases by one, and no report page remains.
 last_result:
-  status: null
-  date: null
+  status: pass
+  date: 2026-07-27
   note: null
 ```
 
@@ -337,6 +332,59 @@ expected: >-
   The symbol is still listed and the reference still navigates to the
   definition correctly. Known to currently fail (B-013) — record the
   actual failure mode observed, if any, in the note field.
+last_result:
+  status: null
+  date: null
+  note: null
+```
+
+---
+
+### TC-014 — Copy-pasting a reference does not create an independent one
+
+```yaml
+id: TC-014
+title: Copy-pasting a reference does not create an independent one
+traces_to: [REQ-023]
+steps:
+  - >-
+    Insert a reference via "Use Defined Symbol".
+  - >-
+    Copy and paste that reference's ink (device copy/paste, not the
+    plugin) to create a second visual copy on the page.
+  - >-
+    Erase the definition, then generate an orphan report.
+expected: >-
+  The report lists this as a single orphaned reference, not two — the
+  pasted copy is not independently tracked. (B-035: confirmed this is
+  the expected, documented behavior, not a defect.)
+last_result:
+  status: null
+  date: null
+  note: null
+```
+
+---
+
+### TC-015 — Multiple references to the same symbol each get their own orphan warning
+
+```yaml
+id: TC-015
+title: Multiple references to the same symbol each get their own orphan warning
+traces_to: [REQ-050, REQ-052]
+steps:
+  - >-
+    Insert several references (3+) to the same symbol on one page, each
+    via a separate "Use Defined Symbol" press (not copy/paste).
+  - >-
+    Erase the definition by hand.
+  - >-
+    Settle a single finger tap on the page (missing all references).
+expected: >-
+  Every reference instance gets its own ⚠ marker, positioned next to
+  that specific instance's own ink — not one combined marker for the
+  whole symbol. (B-034: previously all references to the same symbol
+  shared a single marker spanning all of them.)
 last_result:
   status: null
   date: null
