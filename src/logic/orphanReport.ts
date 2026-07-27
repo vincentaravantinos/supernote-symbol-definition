@@ -151,7 +151,28 @@ function groupHeight(group: OrphanGroup): number {
 // content — only the report page itself is plugin-managed (created/replaced).
 export async function generateOrphanReport(filePath: string): Promise<string> {
   const {groups: scannedGroups, reportPage: oldReportPage} = await findOrphanedReferences(filePath);
-  if (scannedGroups.length === 0) return 'No orphaned references found.';
+  if (scannedGroups.length === 0) {
+    if (oldReportPage !== null) {
+      // [B-030] checkpoint before the call — if this doesn't appear either,
+      // something upstream is the problem, not removeNotePage itself.
+      console.log(`${LOG} generateOrphanReport: [B-030] about to removeNotePage(${oldReportPage})`);
+      const removeRes: any = await Promise.race([
+        PluginFileAPI.removeNotePage(filePath, oldReportPage),
+        new Promise<{success: false; timedOut: true}>(resolve =>
+          setTimeout(() => resolve({success: false, timedOut: true}), 10000)),
+      ]);
+      console.log(`${LOG} generateOrphanReport: [B-030] removeNotePage settled`, removeRes);
+      if ((removeRes as any)?.timedOut) {
+        return 'Timed out removing the previous report page.';
+      }
+      // Unlike the regenerate-with-orphans path, nothing else mutates the
+      // note afterward here, so nothing else would trigger a refresh —
+      // reload explicitly or the removal doesn't visibly finalize.
+      await PluginCommAPI.reloadFile();
+      return 'No orphaned references found. Previous report removed.';
+    }
+    return 'No orphaned references found.';
+  }
 
   // Page numbers above were captured before any removal below. Removing a
   // single page at oldReportPage shifts every later page down by exactly

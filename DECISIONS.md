@@ -310,3 +310,30 @@ code — that code was removed along with the dialogs it was protecting
 (dead code otherwise). If a future feature reintroduces a blocking
 native dialog in this flow, the same pen-leak mechanism applies and the
 same snapshot-before/after technique is the known fix.
+
+---
+
+## 2026-07-27 — Timeout guard kept permanently around the CR-003 removeNotePage call, despite an unconfirmed, non-reproducing root cause (B-030)
+
+**Decision**: `generateOrphanReport`'s stale-report-removal branch (CR-003)
+races `PluginFileAPI.removeNotePage` against a 10-second timeout and logs
+`[B-030]` checkpoints immediately before and after, even though a clean
+on-device retest of the exact original scenario completed in 41ms with no
+issue, and B-030 (the bug that motivated this) stays open/Pending rather
+than closed.
+
+**Alternatives rejected**:
+- *Remove the guard now that it isn't reproducing*: rejected — the
+  original hang was observed once, its cause was never confirmed (whether
+  `removeNotePage` itself hung, or something else silently swallowed an
+  error), and it's the only place in the codebase that removes a note's
+  actual last page with nothing else queued to mutate the note
+  afterward — a narrow, easy-to-miss condition if it ever recurs.
+
+**Consequence**: this `removeNotePage` call site is deliberately
+inconsistent with every other one in the codebase (no timeout, no
+checkpoint logging) — that asymmetry is intentional, not an oversight, and
+should not be "cleaned up" for consistency without first checking
+`BUGS/B-030.md`. Revisit removing the guard only once B-030 has either
+recurred (confirming and letting a real fix be scoped) or been open long
+enough with zero recurrence that the risk is judged negligible.

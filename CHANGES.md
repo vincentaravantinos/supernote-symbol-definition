@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Improvements
+- "Generate Orphan Report" now removes the previous report page when a
+  re-run finds no orphans left, instead of leaving it behind still
+  listing already-resolved problems.
 - A symbol's definition ink is now underlined too, not just its
   references — the ≝ marker is now the sole way to tell a definition
   apart from a reference. The definition's underline is purely visual (no
