@@ -44,17 +44,18 @@ defined in the file.
   fixed position on the current page (the user can lasso-drags it to place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the definition's page. References do not carry a ≝ annotation.
+- **REQ-031**: A "Working…" indicator is shown for the duration of any
+  plugin operation that may take a noticeable moment before completing
+  (e.g. opening this picker, generating an orphan report) — without
+  feedback, the user cannot tell that apart from a stuck/broken plugin.
+  Fast operations (e.g. going to a definition) are not expected to show
+  one.
 
 ### Go to definition
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.
 
 **Outcome**:
 - **REQ-030**: The app navigates to the definition page of the referenced symbol.
-- **REQ-031**: A "Working…" indicator is shown for the duration of any
-  plugin operation that may take a noticeable moment before completing
-  (e.g. going to a definition, using a symbol, generating a report) —
-  without feedback, the user cannot tell that apart from a stuck/broken
-  plugin.
 - **REQ-032**: A temporary light-grey outline (so-called "highlight")
   appears around the definition when the user arrives on that page —
   visible immediately, with no extra touch.
@@ -114,6 +115,9 @@ deleted by hand.
 Symbol**).
 
 **Outcome**:
+- REQ-031 (see "Use a defined symbol" above) also applies here: the scan
+  can take a noticeable moment on a large note, so a "Working…" indicator
+  is shown for its duration.
 - **REQ-060**: The plugin scans the whole note (every page) for
   references whose definition no longer exists — not just the current
   page, regardless of whether the automatic on-page warning (REQ-050) has
@@ -149,12 +153,6 @@ Symbol**).
   chrome (the left-side toolbar), which a uniform margin does not — the
   left margin must be wide enough on its own, independent of whatever the
   right margin needs.
-- **REQ-070**: Generating the report does not modify the note's actual
-  content — it does not delete or alter any reference or definition. The
-  report page itself is the only thing created or replaced; resolving an
-  orphan (erasing, redefining, or leaving it as-is) is still something
-  the user does by hand.
-VINCENT: That's not really a requirement tbh, rather an compromise that's considered OK but I would not have this as a requirement - and consequently I'd also remove corresponding test case(s)
 
 ## Persistence requirements
 
