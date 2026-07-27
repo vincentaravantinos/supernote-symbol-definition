@@ -12,7 +12,6 @@
 | [CR-001](CRS/CR-001.md) | CR   | Logged       | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-002](CRS/CR-002.md) | CR   | Logged       | "Generate Usages Report" context menu                                                   |
 | [CR-004](CRS/CR-004.md) | CR   | Logged       | Propose a redefine mechanism directly from orphan detection                             |
-| [CR-005](CRS/CR-005.md) | CR   | Logged       | Prefix the busy indicator with the plugin name                                          |
 
 ---
 
@@ -23,3 +22,4 @@
 | [B-019](BUGS/B-019.md)  | Bug  | Fixed  | No highlight on arrival after tapping a reference link                              |
 | [B-032](BUGS/B-032.md)  | Bug  | Fixed  | A stuck, resumed go-to-definition tap corrupts whatever operation runs concurrently |
 | [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                          |
+| [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                      |

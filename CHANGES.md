@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Improvements
+- The "Working…" busy overlay now shows "Symbol Definition" alongside it,
+  matching the sibling plugins' convention.
 - "Generate Orphan Report" now removes the previous report page when a
   re-run finds no orphans left, instead of leaving it behind still
   listing already-resolved problems.

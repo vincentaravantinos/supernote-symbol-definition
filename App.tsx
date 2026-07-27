@@ -22,8 +22,9 @@ export default function App(): React.JSX.Element | null {
   if (mode === 'busy') {
     return (
       <View style={styles.backdrop}>
-        <View style={styles.card}>
-          <Text style={styles.title}>Working…</Text>
+        <View style={styles.busyCard}>
+          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.sub}>Working…</Text>
         </View>
       </View>
     );
@@ -81,7 +82,18 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: 12,
   },
+  busyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#000000',
+    backgroundColor: '#ffffff',
+  },
   title: {fontSize: 18, fontWeight: '700', color: '#000000', textAlign: 'center'},
+  sub: {marginLeft: 10, fontSize: 15, color: '#000000'},
   list: {maxHeight: 320},
   row: {
     paddingVertical: 12,
