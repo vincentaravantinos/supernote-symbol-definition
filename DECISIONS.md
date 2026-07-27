@@ -361,3 +361,53 @@ duplicate marker the next time an affected page is checked, until the
 stale one is erased by hand. Worth reconsidering a migration path (or a
 one-time cleanup pass) before an actual release, if by then existing
 users' notes could carry the old tag format.
+
+---
+
+## 2026-07-27 — Copy-paste disambiguation only guarantees same-page detection (CR-006)
+
+**Decision**: `healTable`'s new duplicate-reference disambiguation
+(CR-006) catches a copy-pasted duplicate for certain when it lands on the
+same page as the reference it was copied from (reusing a read `healTable`
+already does — no new I/O). A duplicate pasted onto a *different* page is
+only caught opportunistically, when a full note-wide scan already runs
+for some unrelated reason (something else confirmed moved) in that same
+call — not guaranteed on the next operation.
+
+**Alternatives rejected**:
+- *Always run a full note-wide scan to catch cross-page duplicates
+  exhaustively*: rejected — `healTable` is deliberately structured as a
+  cheap stage-1 check that only escalates to an expensive full-note scan
+  (`scanTags`) when something is confirmed stale, specifically to avoid
+  paying full-scan cost on every operation on a long note. Guaranteeing
+  cross-page detection would mean forcing that expensive scan on every
+  single call, undoing the reason that split exists.
+
+**Consequence**: a copy-pasted duplicate on a different page from its
+original may take multiple operations (until some other heal reason
+triggers a full scan) to actually get disambiguated, rather than the
+very next one. Same-page — the realistic common case (pasting near where
+you're already working) — is always caught on the next operation.
+
+## 2026-07-27 — `modifyElements` on a stroke link split into two calls (CR-006)
+
+**Decision**: disambiguating a duplicate reference rewrites the
+`reflink` element's tag and the strokes its `controlTrailNums` lists in
+**two separate** `modifyElements` calls (strokes first, then the link
+alone), not one combined batch.
+
+**Alternatives rejected**:
+- *One combined `modifyElements([linkEl, ...strokeEls])` call*: this was
+  the first implementation and failed on-device with error 502
+  ("Invalid element index for the link. Corresponding element not
+  found."), even though every element in the batch was confirmed real
+  and current via a fresh `getElements` read immediately beforehand. Two
+  other theories were tried and ruled out first (the triggering lasso
+  still open during the mutation; passing a spread copy instead of
+  mutating the fetched object in place) before targeted logging isolated
+  it to the batching itself — see `SDK_DOC.md`.
+
+**Consequence**: documented as a general SDK caution (`SDK_DOC.md`) —
+any future code that needs to modify a link alongside elements its own
+fields reference should split the calls defensively, not just for this
+one case.

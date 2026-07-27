@@ -25,3 +25,4 @@
 | [B-035](BUGS/B-035.md)  | Bug  | Fixed  | Orphan report undercounts a symbol's references; preview looks wrong (working as designed) |
 | [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                                 |
 | [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |
+| [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |

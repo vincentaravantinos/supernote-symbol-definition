@@ -340,12 +340,12 @@ last_result:
 
 ---
 
-### TC-014 — Copy-pasting a reference does not create an independent one
+### TC-014 — Copy-pasting a reference is recognized as independent (CR-006)
 
 ```yaml
 id: TC-014
-title: Copy-pasting a reference does not create an independent one
-traces_to: [REQ-023]
+title: Copy-pasting a reference is recognized as independent (CR-006)
+traces_to: [REQ-023, REQ-024]
 steps:
   - >-
     Insert a reference via "Use Defined Symbol".
@@ -353,11 +353,14 @@ steps:
     Copy and paste that reference's ink (device copy/paste, not the
     plugin) to create a second visual copy on the page.
   - >-
+    Perform any other plugin operation (e.g. define a different symbol
+    elsewhere) — this is what triggers recognition.
+  - >-
     Erase the definition, then generate an orphan report.
 expected: >-
-  The report lists this as a single orphaned reference, not two — the
-  pasted copy is not independently tracked. (B-035: confirmed this is
-  the expected, documented behavior, not a defect.)
+  The report lists two independent orphaned references, not one — each
+  with its own entry, not merged with the other's count or preview.
+  (CR-006: supersedes the old B-035 behavior, which merged them.)
 last_result:
   status: null
   date: null
@@ -385,6 +388,37 @@ expected: >-
   that specific instance's own ink — not one combined marker for the
   whole symbol. (B-034: previously all references to the same symbol
   shared a single marker spanning all of them.)
+last_result:
+  status: null
+  date: null
+  note: null
+```
+
+---
+
+### TC-016 — Redefining a symbol updates a disambiguated copy-paste independently
+
+```yaml
+id: TC-016
+title: Redefining a symbol updates a disambiguated copy-paste independently
+traces_to: [REQ-023, REQ-044]
+steps:
+  - >-
+    Insert a reference via "Use Defined Symbol".
+  - >-
+    Copy and paste that reference's ink to create a second visual copy.
+  - >-
+    Perform any other plugin operation, to trigger recognition (CR-006).
+  - >-
+    Redefine the symbol (erase-first or extend workflow).
+  - >-
+    Visit both the original reference's location and the pasted copy's
+    location.
+expected: >-
+  Both the original reference and the pasted copy show the new ink,
+  correctly underlined — neither one silently disappears or is left
+  showing only partial/old ink. (CR-006: previously, redefining while an
+  undetected duplicate existed could silently delete one of the two.)
 last_result:
   status: null
   date: null

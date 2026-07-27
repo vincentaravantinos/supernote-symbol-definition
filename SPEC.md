@@ -44,11 +44,14 @@ defined in the file.
   fixed position on the current page (the user can lasso-drags it to place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the definition's page. References do not carry a ≝ annotation.
-- **REQ-023**: Every reference is created via "Use Defined Symbol";
-  duplicating an already-inserted reference by any other means (e.g.
-  copying and pasting its ink) does not create an independent, separately
-  tracked reference — the plugin treats every such copy as the same
-  single reference (e.g. for orphan detection/counting purposes).
+- **REQ-023**: A reference created any other way than pressing "Use
+  Defined Symbol" — e.g. copying and pasting an already-inserted
+  reference's ink — is recognized as a new, independent reference by the
+  time the user next interacts with the plugin. It is not silently
+  merged with the reference it was copied from.
+- **REQ-024**: Once recognized as independent (REQ-023), a
+  copy-pasted duplicate is included on its own in orphan detection and
+  the orphan report — not merged with the original's count or preview.
 - **REQ-031**: A "Working…" indicator is shown for the duration of any
   plugin operation that may take a noticeable moment before completing
   (e.g. opening this picker, generating an orphan report) — without

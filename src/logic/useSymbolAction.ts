@@ -1,17 +1,13 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES, USE_INSERT_FRAC_X, USE_INSERT_FRAC_Y} from '../constants';
 import {PageSize} from '../model/types';
-import {buildRefTag} from '../utils/tags';
+import {buildRefTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
 import {cacheRefRect, emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
-
-function makeRefId(): string {
-  return 'ref_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-}
 
 export async function useSymbolAction(
   filePath: string,

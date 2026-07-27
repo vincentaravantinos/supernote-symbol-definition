@@ -1,7 +1,7 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
 import {LOG, SCHEMA_V} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
-import {parseTag} from '../utils/tags';
+import {parseTag, buildRefTag, buildRefLinkTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
@@ -112,11 +112,18 @@ interface ScanResult {
   symbolMap: Map<string, SymbolRecord>;
   pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
   reportPage: number | null; // page holding the orphan-report title marker, if any
+  // One entry per "symbolId:refId" found tagged on a reflink (stroke-link)
+  // element anywhere in the note. Normally exactly one per known ref — more
+  // than one means a copy-pasted duplicate sharing that ref's identity
+  // (CR-006): the reflink's own controlTrailNums unambiguously owns its
+  // strokes, so no spatial guessing is needed to tell instances apart.
+  reflinksByTag: Map<string, Array<{page: number; numInPage: number}>>;
 }
 
 export async function scanTags(filePath: string): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
+  const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
   let reportPage: number | null = null;
   const MAX_PAGES = 100;
   const STREAK_LIMIT = 3;
@@ -164,6 +171,12 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
           if (!pending.some(r => r.refId === tag.refId)) pending.push({page, refId: tag.refId});
           pendingRefs.set(tag.id, pending);
         }
+      } else if (tag.kind === 'reflink') {
+        foundTag = true;
+        const key = `${tag.id}:${tag.refId}`;
+        const entries = reflinksByTag.get(key) ?? [];
+        entries.push({page, numInPage: el.numInPage});
+        reflinksByTag.set(key, entries);
       } else if (tag.kind === 'report') {
         foundTag = true;
         reportPage = page;
@@ -175,7 +188,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
     if (emptyStreak >= STREAK_LIMIT) break;
   }
 
-  return {symbolMap, pendingRefs, reportPage};
+  return {symbolMap, pendingRefs, reportPage, reflinksByTag};
 }
 
 async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
@@ -223,6 +236,52 @@ export async function ensureHealthy(filePath: string): Promise<void> {
   await healTable(filePath);
 }
 
+// Mint a fresh identity for one duplicate reflink element found sharing a
+// tag with an already-known reference (CR-006: copy-pasted, not a genuine
+// new insertion) — rewrites its own tag and every stroke its
+// controlTrailNums lists to a new refId. Returns the new location for the
+// caller to add to the symbol table; does not write the table itself, so
+// it can't race with healTable's own single end-of-call write.
+//
+// The stroke-link and the strokes it covers must be modified in two
+// separate modifyElements calls, not one combined batch — a single call
+// mixing a link with the very strokes its own controlTrailNums references
+// fails with error 502 ("Invalid element index for the link"), confirmed
+// on-device; each modified alone succeeds (see SDK_DOC.md).
+async function disambiguateDuplicateRef(
+  filePath: string,
+  symbolId: string,
+  page: number,
+  linkNumInPage: number,
+): Promise<RefLocation | null> {
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return null;
+  const elements: any[] = res.result ?? [];
+  const linkEl = elements.find(el => el.numInPage === linkNumInPage);
+  const controlNums: number[] | undefined = linkEl?.link?.controlTrailNums;
+  if (!linkEl || !controlNums) return null;
+
+  const newRefId = makeRefId();
+  const strokeEls = elements.filter(el => controlNums.includes(el.numInPage));
+
+  for (const el of strokeEls) el.userData = buildRefTag(symbolId, newRefId);
+  const strokeModRes: any = await PluginFileAPI.modifyElements(filePath, page, strokeEls);
+  if (!strokeModRes?.success) {
+    console.error(`${LOG} disambiguateDuplicateRef: stroke modifyElements failed for ${symbolId} on page=${page}`, strokeModRes);
+    return null;
+  }
+
+  linkEl.userData = buildRefLinkTag(symbolId, newRefId);
+  const linkModRes: any = await PluginFileAPI.modifyElements(filePath, page, [linkEl]);
+  if (!linkModRes?.success) {
+    console.error(`${LOG} disambiguateDuplicateRef: link modifyElements failed for ${symbolId} on page=${page}`, linkModRes);
+    return null;
+  }
+
+  console.warn(`${LOG} disambiguateDuplicateRef: split duplicate ref for ${symbolId} on page=${page} → new refId=${newRefId}`);
+  return {page, refId: newRefId};
+}
+
 // Check every symbol in the table against the real file. For each symbol:
 // - if its definition/refs aren't at their stored page, re-find them via a
 //   full tag scan (B-013) before concluding they're deleted — the stored
@@ -232,6 +291,13 @@ export async function ensureHealthy(filePath: string): Promise<void> {
 //   how many symbols/refs turn out to have moved.
 // - only genuinely missing (not found anywhere in the scan either) →
 //   removed silently (checkOrphanedRefs warns on affected pages for refs).
+// - a ref whose reflink tag appears more than once (CR-006: copy-pasted
+//   duplicate) gets the extra copies disambiguated into their own refs.
+//   Same-page duplicates are caught cheaply (reusing the read already done
+//   for the exists-check above); cross-page duplicates are only caught
+//   when the full scan already ran for some other reason in this same
+//   call — not forcing an eager full-note scan just for this, to preserve
+//   the stage-1/stage-2 performance split this function is built around.
 // Rewrites the table only if changes were made. Returns the healed table.
 export async function healTable(filePath: string): Promise<SymbolTable> {
   const table = await getOrCreateTable(filePath);
@@ -269,9 +335,14 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
     }
 
     const validRefs: RefLocation[] = [];
+    const newRefsToAdd: RefLocation[] = [];
     for (const ref of sym.refs) {
       let refPage = ref.page;
-      let refFound = await hasTaggedStroke(filePath, refPage, `SD_REF:${sym.id}:${ref.refId}`);
+      const pageRes: any = await getElements(filePath, refPage);
+      let pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
+      const refPrefix = `SD_REF:${sym.id}:${ref.refId}`;
+      let refFound = pageEls.some(el => typeof el?.userData === 'string' && el.userData.startsWith(refPrefix));
+
       if (!refFound) {
         const symScan = rescanned ?? (await getScan()).symbolMap.get(sym.id);
         const movedRef = symScan?.refs.find(r => r.refId === ref.refId);
@@ -280,12 +351,46 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
           refFound = true;
           changed = true;
           console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} moved ${ref.page} → ${refPage}`);
+          const movedRes: any = await getElements(filePath, refPage);
+          pageEls = movedRes?.success ? (movedRes.result ?? []) : [];
         }
       }
-      if (refFound) validRefs.push({page: refPage, refId: ref.refId});
-      else changed = true;
+
+      if (!refFound) {
+        changed = true;
+        continue;
+      }
+      validRefs.push({page: refPage, refId: ref.refId});
+
+      // Duplicate check: use the full scan's note-wide view if it already
+      // ran this call (covers same- and cross-page duplicates precisely);
+      // otherwise fall back to the cheap same-page-only check reusing the
+      // page read above (no extra I/O, misses a duplicate on another page).
+      const dupKey = `${sym.id}:${ref.refId}`;
+      const dupEntries: Array<{page: number; numInPage: number}> = scan
+        ? (scan.reflinksByTag.get(dupKey) ?? [])
+        : pageEls
+            .filter(el => { const t = parseTag(el?.userData); return t.kind === 'reflink' && t.id === sym.id && t.refId === ref.refId; })
+            .map(el => ({page: refPage, numInPage: el.numInPage}));
+
+      // Keep whichever entry is on refPage (the instance already confirmed
+      // valid and pushed to validRefs above) untouched; disambiguate every
+      // other one. Slicing off just the array's first element isn't safe
+      // here — nothing guarantees that's the refPage entry specifically.
+      let kept = false;
+      const toDisambiguate = dupEntries.filter(e => {
+        if (!kept && e.page === refPage) { kept = true; return false; }
+        return true;
+      });
+      for (const extra of toDisambiguate) {
+        const newRef = await disambiguateDuplicateRef(filePath, sym.id, extra.page, extra.numInPage);
+        if (newRef) {
+          newRefsToAdd.push(newRef);
+          changed = true;
+        }
+      }
     }
-    survivingSymbols.push({...sym, defPage, refs: validRefs});
+    survivingSymbols.push({...sym, defPage, refs: [...validRefs, ...newRefsToAdd]});
   }
 
   if (changed) {

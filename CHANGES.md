@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- Copying/pasting an already-inserted reference is now recognized as its
+  own independent reference (by the next plugin operation), instead of
+  being silently merged with the original it was copied from — affects
+  orphan detection/reporting, and closes a case where redefining the
+  symbol could silently delete one of the two.
 - The "Working…" busy overlay now shows "Symbol Definition" alongside it,
   matching the sibling plugins' convention.
 - "Generate Orphan Report" now removes the previous report page when a

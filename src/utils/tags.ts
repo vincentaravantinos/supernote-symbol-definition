@@ -2,6 +2,12 @@ import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFLINK, TAG_DEFLINE, TAG_T
 import {ParsedTag, SymbolTable} from '../model/types';
 // TAG_TABLE is kept for parseTag backward compatibility (legacy carrier strokes on old notes).
 
+// ---- id generation ------------------------------------------------------------
+
+export function makeRefId(): string {
+  return 'ref_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+}
+
 // ---- builders ---------------------------------------------------------------
 
 export function buildDefTag(id: string): string {
