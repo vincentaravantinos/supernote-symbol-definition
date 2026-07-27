@@ -16,17 +16,6 @@ import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 
-// Wait for a state update (e.g. showBusy()) to actually be
-// committed/painted before revealing the native plugin view —
-// showPluginView() can otherwise capture stale (pre-update) content if
-// called before React's render has flushed. Double rAF is the standard RN
-// "wait for the next frame to have been committed" technique (B-029).
-function waitForPaint(): Promise<void> {
-  return new Promise(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-  });
-}
-
 // ---- selection helpers ------------------------------------------------------
 
 // True if the lasso contains any SD_REF strokes (and no def strokes).
@@ -82,10 +71,7 @@ export async function onMotionDown(): Promise<void> {
 // By action=1 the gesture is complete and the native element list is stable.
 // If the page changed since action=0 it was a navigation gesture — skip entirely.
 export async function onMotionUp(x: number, y: number): Promise<void> {
-  if (_highlightInFlight) {
-    console.log(`${LOG} onMotionUp: [B-019/A] bailed — highlight already in flight`);
-    return;
-  }
+  if (_highlightInFlight) return;
 
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
@@ -95,10 +81,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
 
-  if (page !== _motionPage || filePath !== _motionFile) {
-    console.log(`${LOG} onMotionUp: [B-019/B] bailed — page/file changed since finger-down (page=${page} motionPage=${_motionPage} sameFile=${filePath === _motionFile})`);
-    return;
-  }
+  if (page !== _motionPage || filePath !== _motionFile) return;
 
   await ensurePageLoaded(filePath, page);
   await sweepActiveHL(filePath, page);
@@ -117,8 +100,15 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   (async () => {
     if (!acquireBusy()) return; // another operation in progress — skip this tap
     showBusy();
-    await waitForPaint();
-    try { await PluginManager.showPluginView(); } catch {}
+    // No wait between showBusy() and showPluginView() here (B-019/B-032):
+    // a double-requestAnimationFrame wait was tried and removed — it can
+    // hang indefinitely while the device is idle (rAF callbacks don't fire
+    // until the JS runtime is next pumped by a native event), which let a
+    // stalled highlight resume much later and corrupt whatever operation
+    // ran concurrently in the meantime. Confirmed no regression without it.
+    try {
+      await PluginManager.showPluginView();
+    } catch {}
     try {
       await goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId);
     } catch (e) {
@@ -192,7 +182,6 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           if (proceed) {
             // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
             showBusy();
-            await waitForPaint();
             try { await PluginManager.showPluginView(); viewShown = true; } catch {}
             await ensureHealthy(filePath);
 
@@ -247,7 +236,6 @@ export async function handleSidebarButton(): Promise<void> {
     // ensureHealthy (the old order) meant that entire wait had zero
     // visual feedback (Bug D/B-029).
     showBusy();
-    await waitForPaint();
     await PluginManager.showPluginView();
 
     await ensureHealthy(filePath);
@@ -281,8 +269,11 @@ export async function handleInspectOrphansButton(): Promise<void> {
     }
     const filePath = filePathRes.result as string;
 
+    // No wait between showBusy() and showPluginView() here (B-019) — see
+    // BUGS/B-022.md's 2026-07-27 update if this busy overlay ever stops
+    // appearing immediately again; that file has the full history and the
+    // exact line to restore first.
     showBusy();
-    await waitForPaint();
     await PluginManager.showPluginView();
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
