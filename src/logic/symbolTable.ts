@@ -214,16 +214,21 @@ export async function findOrphanedReferences(
   return {groups, reportPage};
 }
 
-// Call at the start of every user-triggered operation.
+// Call at the start of every user-triggered operation. Returns the
+// resulting table so callers don't have to read it again themselves
+// (CR-007 — re-reading the same just-healed table redundantly cost an
+// extra storage round-trip per caller).
 // • If table is missing → rebuild from tag scan (transparent to user unless symbols found).
 // • If table exists → run standard heal every time. Its stage-1 check
-//   (B-013) costs one getElements call per symbol/ref, not per page — it's
-//   bounded by content volume, not note length, so it's cheap enough to
-//   run on every call rather than gating it to once per session (B-016:
-//   a once-per-session gate let a mid-session deletion go unnoticed for
-//   the rest of the session). Stage 2 (a full-note scan) still only
-//   triggers when something has actually moved.
-export async function ensureHealthy(filePath: string): Promise<void> {
+//   (B-013) costs one getElements call per unique page touched by a
+//   symbol/ref (CR-007 — previously per symbol/ref regardless of page
+//   sharing), not per note page — it's bounded by content volume, not
+//   note length, so it's cheap enough to run on every call rather than
+//   gating it to once per session (B-016: a once-per-session gate let a
+//   mid-session deletion go unnoticed for the rest of the session).
+//   Stage 2 (a full-note scan) still only triggers when something has
+//   actually moved.
+export async function ensureHealthy(filePath: string): Promise<SymbolTable> {
   const existing = await readTable(filePath);
   if (existing === null) {
     const rebuilt = await buildTableFromScan(filePath);
@@ -231,9 +236,9 @@ export async function ensureHealthy(filePath: string): Promise<void> {
       await writeTable(filePath, rebuilt);
       alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
     }
-    return;
+    return rebuilt;
   }
-  await healTable(filePath);
+  return await healTable(filePath, existing);
 }
 
 // Mint a fresh identity for one duplicate reflink element found sharing a
@@ -299,13 +304,31 @@ async function disambiguateDuplicateRef(
 //   call — not forcing an eager full-note scan just for this, to preserve
 //   the stage-1/stage-2 performance split this function is built around.
 // Rewrites the table only if changes were made. Returns the healed table.
-export async function healTable(filePath: string): Promise<SymbolTable> {
-  const table = await getOrCreateTable(filePath);
+// `preloaded`, if given, is used instead of a fresh storage read (CR-007 —
+// callers that already have the table from a prior ensureHealthy/read in
+// the same gesture no longer force a redundant one here).
+export async function healTable(filePath: string, preloaded?: SymbolTable): Promise<SymbolTable> {
+  const table = preloaded ?? await getOrCreateTable(filePath);
   let changed = false;
   const survivingSymbols: SymbolRecord[] = [];
 
   let scan: ScanResult | null = null;
   const getScan = async (): Promise<ScanResult> => scan ?? (scan = await scanTags(filePath));
+
+  // One getElements call per unique page for the whole healTable call
+  // (CR-007) — previously every def-check and every ref-check fetched
+  // its page fresh, even when several symbols/refs shared a page.
+  // Invalidated per-page after a disambiguation mutates that page (see
+  // below) so a later lookup on the same page can't read stale tags.
+  const pageCache = new Map<number, any[]>();
+  const getPageElements = async (page: number): Promise<any[]> => {
+    const cached = pageCache.get(page);
+    if (cached) return cached;
+    const res: any = await getElements(filePath, page);
+    const els: any[] = res?.success ? (res.result ?? []) : [];
+    pageCache.set(page, els);
+    return els;
+  };
 
   for (const sym of table.symbols) {
     let defPage = sym.defPage;
@@ -313,9 +336,12 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
     // is intentionally still there — the erase-first redefine workflow
     // (SPEC.md) leaves only the marker on the page while the old ink is
     // erased and new ink is being written, and that must not read as
-    // "deleted" (B-023).
-    let defFound = (await hasTaggedStroke(filePath, defPage, `SD_DEF:${sym.id}`))
-      || (await hasTaggedStroke(filePath, defPage, `SD_DEFMARK:${sym.id}`));
+    // "deleted" (B-023). Both prefixes are checked against one fetch of
+    // defPage (CR-007 — previously two separate fetches).
+    const defPageEls = await getPageElements(defPage);
+    let defFound = defPageEls.some(el =>
+      typeof el?.userData === 'string' &&
+      (el.userData.startsWith(`SD_DEF:${sym.id}`) || el.userData.startsWith(`SD_DEFMARK:${sym.id}`)));
     let rescanned: SymbolRecord | undefined;
 
     if (!defFound) {
@@ -338,8 +364,7 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
     const newRefsToAdd: RefLocation[] = [];
     for (const ref of sym.refs) {
       let refPage = ref.page;
-      const pageRes: any = await getElements(filePath, refPage);
-      let pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
+      let pageEls: any[] = await getPageElements(refPage);
       const refPrefix = `SD_REF:${sym.id}:${ref.refId}`;
       let refFound = pageEls.some(el => typeof el?.userData === 'string' && el.userData.startsWith(refPrefix));
 
@@ -351,8 +376,7 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
           refFound = true;
           changed = true;
           console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} moved ${ref.page} → ${refPage}`);
-          const movedRes: any = await getElements(filePath, refPage);
-          pageEls = movedRes?.success ? (movedRes.result ?? []) : [];
+          pageEls = await getPageElements(refPage);
         }
       }
 
@@ -387,6 +411,9 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
         if (newRef) {
           newRefsToAdd.push(newRef);
           changed = true;
+          // The page's tags just changed under it — drop the cached read
+          // so anything else touching this page this call re-fetches.
+          pageCache.delete(extra.page);
         }
       }
     }
@@ -399,12 +426,4 @@ export async function healTable(filePath: string): Promise<SymbolTable> {
     return healed;
   }
   return table;
-}
-
-// Returns true if any element on the page has userData starting with prefix.
-async function hasTaggedStroke(filePath: string, page: number, prefix: string): Promise<boolean> {
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) return false;
-  const elements: any[] = res.result ?? [];
-  return elements.some(el => typeof el?.userData === 'string' && el.userData.startsWith(prefix));
 }

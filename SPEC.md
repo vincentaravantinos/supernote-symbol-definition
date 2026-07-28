@@ -52,6 +52,8 @@ defined in the file.
 - **REQ-024**: Once recognized as independent (REQ-023), a
   copy-pasted duplicate is included on its own in orphan detection and
   the orphan report — not merged with the original's count or preview.
+- **REQ-025**: Opening the picker (REQ-020) takes no more than a few
+  seconds for a note with a handful of defined symbols.
 - **REQ-031**: A "Working…" indicator is shown for the duration of any
   plugin operation that may take a noticeable moment before completing
   (e.g. opening this picker, generating an orphan report) — without
@@ -102,6 +104,9 @@ was, then lasso the ≝ marker together with the new ink.
 - **REQ-046**: The links of references
   (REQ-022) are rebuilt in place to match the new ink's size, on every
   page they appear on — not just the page the redefine was performed on.
+- **REQ-047**: Redefining a symbol (REQ-044) with a handful of
+  references completes within roughly ten to fifteen seconds, not
+  minutes.
 
 ### Orphaned references (automatic, on-page)
 **Trigger**: the user's first settled single-finger tap on a page, after

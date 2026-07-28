@@ -1,6 +1,6 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES, USE_INSERT_FRAC_X, USE_INSERT_FRAC_Y} from '../constants';
-import {PageSize} from '../model/types';
+import {PageSize, SymbolTable} from '../model/types';
 import {buildRefTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
@@ -12,9 +12,11 @@ import {buildStrokeLinkEl} from '../utils/strokeLink';
 export async function useSymbolAction(
   filePath: string,
   currentPage: number,
+  preloadedTable?: SymbolTable,
 ): Promise<string | null> {
-  // 1. Load table and offer picker.
-  const table = await getOrCreateTable(filePath);
+  // 1. Load table and offer picker. CR-007: use the caller's already-loaded
+  // table (e.g. from ensureHealthy) instead of re-reading it here.
+  const table = preloadedTable ?? await getOrCreateTable(filePath);
   if (table.symbols.length === 0) return 'No symbols defined yet.';
 
   const selectedId = await openPicker(table.symbols);
