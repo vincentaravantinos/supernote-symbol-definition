@@ -1,4 +1,3 @@
-import {Alert} from 'react-native';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID,
@@ -10,11 +9,28 @@ import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
-import {showBusy, setIdle} from './logic/pickerBridge';
+import {showBusy, setIdle, showMessage} from './logic/pickerBridge';
 import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
+
+// Shows a result/info message in the plugin's own view rather than a native
+// dialog — a pen tap on a native dialog's OK button leaks through as a stray
+// ink stroke on the page underneath (B-026/B-036).
+// State update before showPluginView(), same as showBusy() elsewhere
+// (SDK_DOC.md "showPluginView()'s return value doesn't guarantee a visible
+// refresh") — otherwise the reveal can paint the stale pre-message content
+// and nothing then forces a second paint.
+async function showResultMessage(text: string): Promise<void> {
+  const dismissed = showMessage(text);
+  try { await PluginManager.showPluginView(); } catch {}
+  try {
+    await dismissed;
+  } finally {
+    try { await PluginManager.closePluginView(); } catch {}
+  }
+}
 
 // ---- selection helpers ------------------------------------------------------
 
@@ -183,10 +199,10 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
             showBusy();
             try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-            await ensureHealthy(filePath);
+            const healedTable = await ensureHealthy(filePath);
 
             if (symbolId) {
-              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes);
+              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable);
             } else {
               resultMessage = await defineAction(filePath, page, elements);
             }
@@ -206,14 +222,13 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     if (viewShown) { try { await PluginManager.closePluginView(); } catch {} }
   }
 
-  // Alert after view is closed so it isn't suppressed.
-  if (resultMessage) Alert.alert('Info', resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage);
 }
 
 // ---- sidebar button handler ------------------------------------------------
 
 export async function handleSidebarButton(): Promise<void> {
-  if (!acquireBusy()) { alert('Busy — please wait.'); return; }
+  if (!acquireBusy()) { await showResultMessage('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
   const watchdog = setTimeout(() => releaseBusy(), 300_000);
   let resultMessage: string | null = null;
@@ -238,10 +253,10 @@ export async function handleSidebarButton(): Promise<void> {
     showBusy();
     await PluginManager.showPluginView();
 
-    await ensureHealthy(filePath);
+    const healedTable = await ensureHealthy(filePath);
 
     console.log(`${LOG} sidebar "Use Symbol" fired page=${page} build=${BUILD_TAG}`);
-    resultMessage = await useSymbolAction(filePath, page);
+    resultMessage = await useSymbolAction(filePath, page, healedTable);
   } catch (e) {
     console.error(`${LOG} handleSidebarButton error`, e);
     resultMessage = 'An error occurred.';
@@ -252,13 +267,13 @@ export async function handleSidebarButton(): Promise<void> {
     try { await PluginManager.closePluginView(); } catch {}
   }
 
-  if (resultMessage) alert(resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage);
 }
 
 // ---- inspect-orphans sidebar button handler ---------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
-  if (!acquireBusy()) { alert('Busy — please wait.'); return; }
+  if (!acquireBusy()) { await showResultMessage('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(), 300_000);
   let resultMessage: string | null = null;
 
@@ -288,5 +303,5 @@ export async function handleInspectOrphansButton(): Promise<void> {
     try { await PluginManager.closePluginView(); } catch {}
   }
 
-  if (resultMessage) Alert.alert('Info', resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage);
 }

@@ -424,3 +424,32 @@ last_result:
   date: null
   note: null
 ```
+
+---
+
+### TC-017 — Dismissing a result/busy message with the pen leaves no stray ink (B-036)
+
+```yaml
+id: TC-017
+title: Dismissing a result/busy message with the pen leaves no stray ink (B-036)
+traces_to: "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
+steps:
+  - >-
+    Run "Generate Orphan Report" with at least one orphaned reference
+    present, then pen-tap the resulting message's OK button.
+  - >-
+    Run "Generate Orphan Report" again with zero orphans present
+    (immediately after the previous step, or on a page with none), then
+    pen-tap OK.
+  - >-
+    While one operation is still busy, press a different sidebar button
+    so it hits the "Busy — please wait." guard, then pen-tap OK.
+expected: >-
+  Each message displays correctly in the plugin's own view (not a native
+  dialog). Pen-tapping OK dismisses it and leaves no stray ink stroke on
+  the page underneath, in any of the three cases.
+last_result:
+  status: null
+  date: null
+  note: null
+```

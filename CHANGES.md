@@ -77,6 +77,14 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-036**: A pen tap on a result/info message's OK button no longer
+  leaves a stray ink mark on the page underneath. Root cause: the
+  message was a native dialog, and this hardware lets a pen's contact on
+  a native dialog button leak through as ink independent of the touch
+  layer dismissing the dialog (same mechanism as B-026). Fix: every such
+  message (Define/Rename's result, Use Symbol's and Generate Orphan
+  Report's busy-guard and result messages) now shows in the plugin's own
+  view instead of a native dialog.
 - **B-034**: References to the same symbol on one page now each get
   their own ⚠ orphan-warning marker, positioned next to that specific
   reference's own ink. Root cause: markers were grouped and placed once

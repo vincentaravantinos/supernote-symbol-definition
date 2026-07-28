@@ -2,16 +2,17 @@
 
 ## Open
 
-| ID                      | Type | Status       | Summary                                                                                 |
-|-------------------------|------|--------------|-----------------------------------------------------------------------------------------|
-| [B-015](BUGS/B-015.md)  | Bug  | Pending      | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed) |
-| [B-027](BUGS/B-027.md)  | Bug  | Parked       | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                     |
-| [B-030](BUGS/B-030.md)  | Bug  | Pending      | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)         |
-| [B-031](BUGS/B-031.md)  | Bug  | Pending      | Symbol preview sometimes crops a border stroke                                          |
-| [B-033](BUGS/B-033.md)  | Bug  | Pending      | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
-| [CR-001](CRS/CR-001.md) | CR   | Logged       | In-place orphan navigation menu instead of a generated report page                      |
-| [CR-002](CRS/CR-002.md) | CR   | Logged       | "Generate Usages Report" context menu                                                   |
-| [CR-004](CRS/CR-004.md) | CR   | Logged       | Propose a redefine mechanism directly from orphan detection                             |
+| ID                      | Type | Status  | Summary                                                                                 |
+|-------------------------|------|---------|-----------------------------------------------------------------------------------------|
+| [B-015](BUGS/B-015.md)  | Bug  | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed) |
+| [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                     |
+| [B-030](BUGS/B-030.md)  | Bug  | Pending | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)         |
+| [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                          |
+| [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
+| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
+| [CR-002](CRS/CR-002.md) | CR   | Logged  | "Generate Usages Report" context menu                                                   |
+| [CR-004](CRS/CR-004.md) | CR   | Logged  | Propose a redefine mechanism directly from orphan detection                             |
+| [CR-007](CRS/CR-007.md) | CR   | Logged  | Reduce plugin operation latency (sequential native round-trips)                         |
 
 ---
 
@@ -23,6 +24,8 @@
 | [B-032](BUGS/B-032.md)  | Bug  | Fixed  | A stuck, resumed go-to-definition tap corrupts whatever operation runs concurrently        |
 | [B-034](BUGS/B-034.md)  | Bug  | Fixed  | Orphan warning groups by symbol, not reference instance — misses most refs on a page       |
 | [B-035](BUGS/B-035.md)  | Bug  | Fixed  | Orphan report undercounts a symbol's references; preview looks wrong (working as designed) |
+| [B-036](BUGS/B-036.md)  | Bug  | Fixed  | Pen tap on a native dialog's OK button leaves a stray ink mark                             |
+| [B-037](BUGS/B-037.md)  | Bug  | Fixed  | Define/Rename's result message doesn't appear on success (working as designed, not a bug)  |
 | [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                                 |
 | [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |
 | [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |

@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, dismissMessage} from './src/logic/pickerBridge';
 
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
@@ -15,7 +15,7 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols, cacheBust} = getPickerState();
+  const {mode, symbols, cacheBust, message} = getPickerState();
 
   if (mode === 'idle') return null;
 
@@ -25,6 +25,20 @@ export default function App(): React.JSX.Element | null {
         <View style={styles.busyCard}>
           <Text style={styles.title}>Symbol Definition</Text>
           <Text style={styles.sub}>Working…</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (mode === 'message') {
+    return (
+      <View style={styles.backdrop}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.messageText}>{message}</Text>
+          <TouchableOpacity style={styles.cancelBtn} onPress={() => dismissMessage()}>
+            <Text style={styles.cancelText}>OK</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );
@@ -94,6 +108,7 @@ const styles = StyleSheet.create({
   },
   title: {fontSize: 18, fontWeight: '700', color: '#000000', textAlign: 'center'},
   sub: {marginLeft: 10, fontSize: 15, color: '#000000'},
+  messageText: {fontSize: 15, color: '#000000', textAlign: 'center'},
   list: {maxHeight: 320},
   row: {
     paddingVertical: 12,
