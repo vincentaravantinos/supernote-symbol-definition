@@ -15,16 +15,6 @@ function getElements(filePath: string, page: number) {
   return PluginFileAPI.getElements(page, filePath) as Promise<any>;
 }
 
-// [CR-007-diag] Temporary instrumentation to correlate visible e-ink
-// flicker count against write-triggering native calls during a redefine —
-// logs each candidate call with its target page and whether that page is
-// the one currently on screen. Remove once the flicker source is confirmed.
-let _diagCallCount = 0;
-function diagLogCall(label: string, page: number, currentPage: number): void {
-  _diagCallCount++;
-  console.log(`${LOG} [CR-007-diag] #${_diagCallCount} ${label} page=${page} isCurrentPage=${page === currentPage}`);
-}
-
 // Phase 2 of the two-phase rename flow.
 //   filePath     : current note
 //   currentPage  : the page where the user drew and lassoed the new ink
@@ -42,8 +32,6 @@ export async function renameAction(
   newElements: any[],
   preloadedTable?: SymbolTable,
 ): Promise<string | null> {
-  _diagCallCount = 0; // [CR-007-diag] reset per invocation
-
   // 1. Look up the symbol.
   const table = preloadedTable ?? await getOrCreateTable(filePath);
   const sym = table.symbols.find(s => s.id === symbolId);
@@ -96,13 +84,11 @@ export async function renameAction(
   if (newBboxOnDef) {
     try {
       const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, pageMaxX, pageMaxY, 0);
-      diagLogCall('lassoElements(preview)', currentPage, currentPage);
       const lassoRes: any = await PluginCommAPI.lassoElements(previewRect);
       if (lassoRes?.success) {
         const pluginDir = await PluginManager.getPluginDirPath();
         if (!pluginDir) throw new Error('no plugin dir');
         const previewFile = `${pluginDir}/preview_${symbolId}.png`;
-        diagLogCall('generateLassoPreview', currentPage, currentPage);
         const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
         if (prevRes?.success && prevRes.result?.imagePath) previewPath = prevRes.result.imagePath;
         // CR-007: dismissing here was redundant — step 7 below
@@ -115,11 +101,8 @@ export async function renameAction(
   }
 
   // 7. Sweep stale highlights on def page, dismiss lasso, save.
-  diagLogCall('sweepHLOnPage', defPage, currentPage);
   await sweepHLOnPage(filePath, defPage);
-  diagLogCall('setLassoBoxState(2)', currentPage, currentPage);
   await PluginCommAPI.setLassoBoxState(2);
-  diagLogCall('saveCurrentNote', currentPage, currentPage);
   await PluginNoteAPI.saveCurrentNote();
 
   // 8. Build new tagged def strokes at natural thickness, positioned at the old def location.
@@ -151,7 +134,6 @@ export async function renameAction(
   if (newLineEl) newDefEls.push(newLineEl);
 
   // 9. Insert new def strokes (crash-safe: before delete).
-  diagLogCall('insertElements(newDef)', defPage, currentPage);
   const insRes: any = await PluginFileAPI.insertElements(filePath, defPage, newDefEls);
   if (!insRes?.success) {
     console.error(`${LOG} renameAction: insertElements(def) failed`, insRes);
@@ -164,11 +146,8 @@ export async function renameAction(
   const oldLineNums = oldLineTagged.map(t => t.numInPage);
   const newRawNums  = newElements.map((el: any) => el.numInPage as number);
   if (currentPage === defPage) {
-    diagLogCall('deleteElements(oldDef+newRaw, combined)', defPage, currentPage);
     await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums, ...newRawNums]);
   } else {
-    diagLogCall('deleteElements(oldDef)', defPage, currentPage);
-    diagLogCall('deleteElements(newRaw)', currentPage, currentPage);
     await Promise.all([
       PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums]),
       PluginFileAPI.deleteElements(filePath, currentPage, newRawNums),
@@ -186,16 +165,14 @@ export async function renameAction(
     refsByPage.set(ref.page, list);
   }
   for (const [refPage, refs] of refsByPage) {
-    await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew, diagLogCall);
+    await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew);
   }
 
   // 12. Persist updated symbol record.
   await upsertSymbol(filePath, {...sym, previewPath});
 
   // 13. Final reload.
-  diagLogCall('reloadFile(final)', currentPage, currentPage);
   await PluginCommAPI.reloadFile();
-  console.log(`${LOG} [CR-007-diag] total native write/lasso calls this redefine: ${_diagCallCount}`);
 
   // [B-027] Tagged for correlation with the parked native-crash investigation
   // — if a crash recurs shortly after this line, it narrows the trigger to
@@ -216,7 +193,6 @@ async function updateRefsOnPage(
   symbolId: string,
   refs: RefLocation[],
   newDefStrokes: SerializedStroke[],
-  diagLog: typeof diagLogCall,
 ): Promise<void> {
   // A. Get ref page size (once for every ref on this page).
   const refSizeRes: any = await PluginFileAPI.getPageSize(filePath, refPage);
@@ -279,14 +255,15 @@ async function updateRefsOnPage(
   if (allNewRefEls.length === 0) return;
 
   // F. One batched insert (crash-safe: before delete), one batched delete,
-  // for every ref on this page at once.
-  diagLog('updateRefsOnPage insertElements(newRefs, batched)', refPage, currentPage);
+  // for every ref on this page at once. (replaceElements was tried here
+  // instead — see DECISIONS.md/SDK_DOC.md: it fails with the same error
+  // 502 "Invalid element index for the link" as modifyElements does when
+  // a stroke-link and strokes are batched together, confirmed on-device.)
   const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, allNewRefEls);
   if (!insRes?.success) {
     console.error(`${LOG} updateRefsOnPage: insertElements failed page=${refPage}`, insRes);
     return;
   }
-  diagLog('updateRefsOnPage deleteElements(oldRefs, batched)', refPage, currentPage);
   await PluginFileAPI.deleteElements(filePath, refPage, allOldNums);
 
   // G. Rebuild the stroke link for every reference, regardless of page
@@ -294,7 +271,6 @@ async function updateRefsOnPage(
   // here for the same-page case's immediate visual refresh; reading back
   // the just-inserted strokes' numInPage below doesn't depend on it.
   if (refPage === currentPage) {
-    diagLog('updateRefsOnPage reloadFile(same-page)', refPage, currentPage);
     await PluginCommAPI.reloadFile();
   }
   const postRes: any = await getElements(filePath, refPage);
@@ -314,7 +290,6 @@ async function updateRefsOnPage(
     }
   }
   if (allLinkEls.length > 0) {
-    diagLog('updateRefsOnPage insertElements(links, batched)', refPage, currentPage);
     await PluginFileAPI.insertElements(filePath, refPage, allLinkEls);
   }
 

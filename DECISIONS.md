@@ -411,3 +411,41 @@ alone), not one combined batch.
 any future code that needs to modify a link alongside elements its own
 fields reference should split the calls defensively, not just for this
 one case.
+
+## 2026-07-28 — Redefine batches per-reference writes by page, not across pages (CR-007)
+
+**Decision**: `renameAction`'s reference-update loop groups `sym.refs`
+by page and batches each group's insert/delete/link calls into one
+round trip per group — but different pages' groups still run fully
+sequentially, not in parallel.
+
+**Alternatives rejected**:
+- *Cross-page parallelism (`Promise.all` across page-groups)*: considered
+  first, since references are often spread across several pages and
+  this project has a genuine multi-core device (Supernote A5X, quad-core
+  Cortex-A35). Rejected without implementation — whether the *host's*
+  request handling actually processes concurrent native calls in
+  parallel, or serializes them behind an internal lock, is unknown (the
+  host is closed-source), and this project has repeatedly hit real bugs
+  from touching the same page concurrently from two places (B-007,
+  B-008, B-024, B-027). Redundancy elimination (this decision) was
+  measured first instead of guessing parallelism would help — it alone
+  cut a 6-reference redefine from 141.6s to 23.3s (list below), enough
+  to defer the riskier option indefinitely rather than reach for it
+  speculatively.
+- *`replaceElements` instead of `insertElements`+`deleteElements`*: tried
+  on-device (constructing the full desired page content from the
+  existing `getElements` read, minus removed elements, plus new ones,
+  passed to `replaceElements` in one call instead of two). Fails with
+  the same error 502 as `modifyElements` batching a stroke-link with its
+  covered strokes (see `SDK_DOC.md`) — confirmed the call fails
+  atomically before any mutation, so no data was lost, but it cannot
+  substitute for the insert/delete pair here. Reverted.
+
+**Consequence**: a redefine with references clustered on very few pages
+(the common case) gets most of the available win from batching alone.
+References spread across many distinct pages would benefit further from
+parallelism, but that remains deferred — pick it back up only if a
+future case shows batching-alone isn't enough, and validate the host's
+actual concurrent-request behavior on-device before trusting it, not by
+assumption.

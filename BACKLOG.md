@@ -12,7 +12,6 @@
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-002](CRS/CR-002.md) | CR   | Logged  | "Generate Usages Report" context menu                                                   |
 | [CR-004](CRS/CR-004.md) | CR   | Logged  | Propose a redefine mechanism directly from orphan detection                             |
-| [CR-007](CRS/CR-007.md) | CR   | Logged  | Reduce plugin operation latency (sequential native round-trips)                         |
 
 ---
 
@@ -29,3 +28,4 @@
 | [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                                 |
 | [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |
 | [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |
+| [CR-007](CRS/CR-007.md) | CR   | Done   | Reduce plugin operation latency (redundant reads + per-page batching)                      |

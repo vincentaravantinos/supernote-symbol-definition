@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- Opening "Use Defined Symbol" and redefining a symbol are both
+  noticeably faster now — redefining a symbol with 6 references dropped
+  from about 2 minutes 22 seconds to about 23 seconds in testing, by
+  cutting redundant data reads and batching per-reference writes that
+  share a page into one round trip instead of one per reference.
 - Copying/pasting an already-inserted reference is now recognized as its
   own independent reference (by the next plugin operation), instead of
   being silently merged with the original it was copied from — affects
