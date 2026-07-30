@@ -33,14 +33,12 @@ export function setIdle(): void { setState({mode: 'idle', symbols: []}); }
 // Show the symbol picker and return a Promise that resolves with the chosen
 // symbol id, or null if the user cancels.
 export function openPicker(symbols: SymbolRecord[]): Promise<string | null> {
-  console.log(`[B-038-diag] openPicker called, symbols=${symbols.length}, had prior _resolve=${_resolve !== null}`);
   setState({mode: 'picker', symbols, cacheBust: Date.now()});
   return new Promise(resolve => { _resolve = resolve; });
 }
 
 // Called from App.tsx when the user taps a symbol row or Cancel.
 export function selectSymbol(id: string | null): void {
-  console.log(`[B-038-diag] selectSymbol called id=${id}, _resolve is ${_resolve === null ? 'null' : 'set'}`);
   const resolve = _resolve;
   _resolve = null;
   setIdle();
@@ -62,4 +60,32 @@ export function dismissMessage(): void {
   _resolveMessage = null;
   setIdle();
   resolve?.();
+}
+
+// True while something is genuinely waiting on a tap right now (B-039):
+// the one condition that makes a torn-down view provably unrecoverable
+// (nothing can ever resolve `_resolve`/`_resolveMessage` again once the
+// view is gone) — as opposed to still-running background work, which
+// isn't gated by view visibility and may yet finish on its own.
+export function isAwaitingInput(): boolean {
+  return _resolve !== null || _resolveMessage !== null;
+}
+
+// Called by the toolbar handlers in src/index.ts (B-039) when a new press
+// finds the previous invocation specifically caught awaiting the
+// picker/message — the native host tears down the plugin's view on its
+// own (e.g. on screen sleep) without telling our JS, orphaning that wait
+// forever since nothing can ever tap a row or OK again once the view is
+// gone. Resolve whatever's pending as a cancellation, same as the user
+// tapping Cancel/OK, so the caller's await unblocks and its own cleanup
+// runs instead of hanging indefinitely. Safe to call when nothing is
+// pending.
+export function cancelPending(): void {
+  const resolve = _resolve;
+  _resolve = null;
+  const resolveMessage = _resolveMessage;
+  _resolveMessage = null;
+  setIdle();
+  resolve?.(null);
+  resolveMessage?.();
 }

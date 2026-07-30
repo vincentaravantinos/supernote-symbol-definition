@@ -3,13 +3,13 @@ import {
   BTN_DEFINE_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
 } from './constants';
-import {acquireBusy, releaseBusy} from './logic/busy';
+import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
-import {showBusy, setIdle, showMessage} from './logic/pickerBridge';
+import {showBusy, setIdle, showMessage, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
@@ -29,6 +29,20 @@ async function showResultMessage(text: string): Promise<void> {
     await dismissed;
   } finally {
     try { await PluginManager.closePluginView(); } catch {}
+  }
+}
+
+// B-039: only clean up when the previous invocation is specifically
+// caught waiting on the picker/message — the one case a torn-down view
+// (e.g. screen sleep) makes provably unrecoverable. Anything else may
+// still be genuinely running (native calls aren't gated by view
+// visibility) — leave that to the normal acquireBusy() guard right after
+// this call in each of the three toolbar handlers.
+function cleanupOrphanedPicker(): void {
+  if (isBusy() && isAwaitingInput()) {
+    console.warn(`${LOG} orphaned picker/message detected (view torn down while awaiting input) — cleaning up`);
+    cancelPending();
+    releaseBusy();
   }
 }
 
@@ -114,7 +128,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   _highlightInFlight = true;
   console.log(`${LOG} onMotionUp: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
   (async () => {
-    if (!acquireBusy()) return; // another operation in progress — skip this tap
+    const busyToken = acquireBusy();
+    if (busyToken === false) return; // another operation in progress — skip this tap
     showBusy();
     // No wait between showBusy() and showPluginView() here (B-019/B-032):
     // a double-requestAnimationFrame wait was tried and removed — it can
@@ -130,7 +145,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     } catch (e) {
       console.error(`${LOG} goToDefWithHighlight error`, e);
     } finally {
-      releaseBusy();
+      releaseBusy(busyToken);
       setIdle();
       try { await PluginManager.closePluginView(); } catch {}
     }
@@ -140,8 +155,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 // ---- lasso button handler --------------------------------------------------
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
-  if (!acquireBusy()) return; // already processing — running op's busy view is visible
-  const watchdog = setTimeout(() => releaseBusy(), 60_000);
+  cleanupOrphanedPicker(); // B-039
+  const busyToken = acquireBusy();
+  if (busyToken === false) return; // already processing — running op's busy view is visible
+  const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
   let viewShown = false;
   let resultMessage: string | null = null;
 
@@ -217,9 +234,16 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    releaseBusy();
-    setIdle();
-    if (viewShown) { try { await PluginManager.closePluginView(); } catch {} }
+    // B-039 revision 4: only clean up shared state if a newer invocation
+    // hasn't already taken over (e.g. this one was orphaned by a torn-down
+    // view and only resumed because cancelPending() unblocked it) — an
+    // unconditional cleanup here would clobber whatever that newer
+    // invocation has since set up.
+    if (isCurrent(busyToken)) {
+      releaseBusy(busyToken);
+      setIdle();
+      if (viewShown) { try { await PluginManager.closePluginView(); } catch {} }
+    }
   }
 
   if (resultMessage) await showResultMessage(resultMessage);
@@ -228,9 +252,11 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 // ---- sidebar button handler ------------------------------------------------
 
 export async function handleSidebarButton(): Promise<void> {
-  if (!acquireBusy()) { await showResultMessage('Busy — please wait.'); return; }
+  cleanupOrphanedPicker(); // B-039
+  const busyToken = acquireBusy();
+  if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
-  const watchdog = setTimeout(() => releaseBusy(), 300_000);
+  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
 
   try {
@@ -262,9 +288,13 @@ export async function handleSidebarButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    releaseBusy();
-    setIdle();
-    try { await PluginManager.closePluginView(); } catch {}
+    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // a newer invocation has already taken over.
+    if (isCurrent(busyToken)) {
+      releaseBusy(busyToken);
+      setIdle();
+      try { await PluginManager.closePluginView(); } catch {}
+    }
   }
 
   if (resultMessage) await showResultMessage(resultMessage);
@@ -273,8 +303,10 @@ export async function handleSidebarButton(): Promise<void> {
 // ---- inspect-orphans sidebar button handler ---------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
-  if (!acquireBusy()) { await showResultMessage('Busy — please wait.'); return; }
-  const watchdog = setTimeout(() => releaseBusy(), 300_000);
+  cleanupOrphanedPicker(); // B-039
+  const busyToken = acquireBusy();
+  if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
+  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
 
   try {
@@ -298,9 +330,13 @@ export async function handleInspectOrphansButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    releaseBusy();
-    setIdle();
-    try { await PluginManager.closePluginView(); } catch {}
+    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // a newer invocation has already taken over.
+    if (isCurrent(busyToken)) {
+      releaseBusy(busyToken);
+      setIdle();
+      try { await PluginManager.closePluginView(); } catch {}
+    }
   }
 
   if (resultMessage) await showResultMessage(resultMessage);
