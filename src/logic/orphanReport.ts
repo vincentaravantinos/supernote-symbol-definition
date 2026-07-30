@@ -150,7 +150,15 @@ function groupHeight(group: OrphanGroup): number {
 // text link per reference in the group. Read-only over the note's actual
 // content — only the report page itself is plugin-managed (created/replaced).
 export async function generateOrphanReport(filePath: string): Promise<string> {
-  const {groups: scannedGroups, reportPage: oldReportPage} = await findOrphanedReferences(filePath);
+  const {groups: scannedGroups, reportPage: oldReportPage, inconclusive} = await findOrphanedReferences(filePath);
+  if (inconclusive) {
+    // The scan gave up early after repeated fetch failures (B-038) —
+    // acting on its result (removing the existing report, or generating a
+    // new one) risks doing so from an incomplete picture of the note.
+    // Leave everything untouched and ask the user to retry.
+    console.warn(`${LOG} generateOrphanReport: scan was inconclusive — not touching the report`);
+    return 'Could not scan the note reliably right now — please try again.';
+  }
   if (scannedGroups.length === 0) {
     if (oldReportPage !== null) {
       // [B-030] checkpoint before the call — if this doesn't appear either,

@@ -82,6 +82,18 @@
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
 
 ### Bug fixes
+- **B-038**: A note's symbol definitions/references can no longer be
+  silently wiped from the symbol table by a failed background scan. Root
+  cause: the self-heal scan gave up after 3 pages in a row failed to
+  read, treating that identically to genuinely reaching the end of the
+  note — so a symbol whose page happened to hit a run of failed reads
+  (even its own definition page) was wrongly concluded "deleted." Fix:
+  failed reads are now retried before counting against that limit, and a
+  scan that still gives up early is treated as inconclusive rather than
+  proof of deletion — inconclusive results now leave the existing table
+  entry untouched (and log a warning) instead of deleting it. Also
+  applies to "Generate Orphan Report," which now reports it couldn't scan
+  reliably instead of possibly regenerating from incomplete data.
 - **B-036**: A pen tap on a result/info message's OK button no longer
   leaves a stray ink mark on the page underneath. Root cause: the
   message was a native dialog, and this hardware lets a pen's contact on

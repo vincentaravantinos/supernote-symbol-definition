@@ -108,6 +108,21 @@ function getElementsTimeout(filePath: string, page: number): Promise<any> {
   ]);
 }
 
+// Retry a failed fetch a bounded number of times before treating it as a
+// real failure (B-038): collapsing "page transiently unreadable" into
+// "reached the end of the note" or "content deleted" caused genuine data
+// loss. A real failure/timeout resolves in ~13ms regardless of the 10s
+// ceiling above (B-015), so a couple of retries stays well inside budget.
+const FETCH_RETRIES = 2;
+async function getElementsWithRetry(filePath: string, page: number): Promise<any> {
+  let res: any;
+  for (let attempt = 0; attempt <= FETCH_RETRIES; attempt++) {
+    res = await getElementsTimeout(filePath, page);
+    if (res?.success) return res;
+  }
+  return res;
+}
+
 interface ScanResult {
   symbolMap: Map<string, SymbolRecord>;
   pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
@@ -118,6 +133,14 @@ interface ScanResult {
   // (CR-006): the reflink's own controlTrailNums unambiguously owns its
   // strokes, so no spatial guessing is needed to tell instances apart.
   reflinksByTag: Map<string, Array<{page: number; numInPage: number}>>;
+  // True if the scan gave up early because of unresolved fetch failures
+  // (even after getElementsWithRetry's retries), rather than a genuine
+  // run of successfully-read, tag-less pages or reaching MAX_PAGES
+  // (B-038). Callers must not treat a symbol/ref missing from this
+  // scan's maps as proof of deletion when this is true — the scan simply
+  // never got a conclusive look, and a false "not found" here silently
+  // wipes real content.
+  stoppedDueToFailure: boolean;
 }
 
 export async function scanTags(filePath: string): Promise<ScanResult> {
@@ -128,14 +151,25 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const MAX_PAGES = 100;
   const STREAK_LIMIT = 3;
   let emptyStreak = 0;
+  // Tracks whether the *current* streak contains an unresolved fetch
+  // failure — reset alongside emptyStreak whenever a page is found to
+  // have a tag, so it always reflects only the streak that's live when
+  // the loop actually terminates (B-038).
+  let streakHasFailure = false;
+  let stoppedDueToFailure = false;
 
   for (let page = 0; page < MAX_PAGES; page++) {
-    const res: any = await getElementsTimeout(filePath, page);
+    const res: any = await getElementsWithRetry(filePath, page);
     if (!res?.success) {
-      if (++emptyStreak >= STREAK_LIMIT) break;
+      // [B-038-diag] Temporary: confirm whether a real page's read is
+      // failing (vs. a genuine "past the end of the note" response).
+      console.log(`${LOG} [B-038-diag] scanTags page=${page} fetch failed even after retries, streak=${emptyStreak + 1}`, res);
+      streakHasFailure = true;
+      if (++emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
       continue;
     }
     let foundTag = false;
+    const elCount = (res.result ?? []).length;
     for (const el of (res.result ?? []) as any[]) {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
@@ -184,11 +218,16 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
         foundTag = true;
       }
     }
+    if (foundTag) streakHasFailure = false;
     emptyStreak = foundTag ? 0 : emptyStreak + 1;
-    if (emptyStreak >= STREAK_LIMIT) break;
+    // [B-038-diag] Temporary: one line per visited page, to see exactly
+    // where the scan stops and whether a def-bearing page was skipped.
+    console.log(`${LOG} [B-038-diag] scanTags page=${page} elements=${elCount} foundTag=${foundTag} streak=${emptyStreak}`);
+    if (emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
   }
 
-  return {symbolMap, pendingRefs, reportPage, reflinksByTag};
+  console.log(`${LOG} [B-038-diag] scanTags done: symbols found=[${[...symbolMap.keys()].join(',')}] pendingRefs=[${[...pendingRefs.keys()].join(',')}] stoppedDueToFailure=${stoppedDueToFailure}`);
+  return {symbolMap, pendingRefs, reportPage, reflinksByTag, stoppedDueToFailure};
 }
 
 async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
@@ -205,13 +244,13 @@ async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
 // scan pass, so callers don't need a second full-note scan to locate it.
 export async function findOrphanedReferences(
   filePath: string,
-): Promise<{groups: OrphanGroup[]; reportPage: number | null}> {
-  const {pendingRefs, reportPage} = await scanTags(filePath);
+): Promise<{groups: OrphanGroup[]; reportPage: number | null; inconclusive: boolean}> {
+  const {pendingRefs, reportPage, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => ({symbolId, refs}))
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
-  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}`);
-  return {groups, reportPage};
+  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}, inconclusive=${stoppedDueToFailure}`);
+  return {groups, reportPage, inconclusive: stoppedDueToFailure};
 }
 
 // Call at the start of every user-triggered operation. Returns the
@@ -238,7 +277,22 @@ export async function ensureHealthy(filePath: string): Promise<SymbolTable> {
     }
     return rebuilt;
   }
-  return await healTable(filePath, existing);
+  const healed = await healTable(filePath, existing);
+  if (healed.symbols.length === 0) {
+    // Mitigation for B-038: healTable's stage-1/stage-2 checks can end up
+    // concluding every symbol is gone (root cause not yet confirmed —
+    // possibly scanTags's STREAK_LIMIT terminating early on a large note,
+    // possibly a genuine tag loss). A false "nothing found" here silently
+    // orphans real content, which is far worse than the cost of one extra
+    // defensive full-note scan before trusting an empty result.
+    const rebuilt = await buildTableFromScan(filePath);
+    if (rebuilt.symbols.length > 0) {
+      await writeTable(filePath, rebuilt);
+      console.warn(`${LOG} ensureHealthy: healTable found 0 symbols but a fresh rescan recovered ${rebuilt.symbols.length} — see B-038`);
+      return rebuilt;
+    }
+  }
+  return healed;
 }
 
 // Mint a fresh identity for one duplicate reflink element found sharing a
@@ -321,11 +375,23 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
   // Invalidated per-page after a disambiguation mutates that page (see
   // below) so a later lookup on the same page can't read stale tags.
   const pageCache = new Map<number, any[]>();
+  // Pages whose fetch failed even after getElementsWithRetry's retries
+  // (B-038) — an empty `[]` from getPageElements is otherwise
+  // indistinguishable from a page that's genuinely empty, and callers
+  // below must not treat "not found on a failed page" as proof of
+  // deletion. Not cached across failures — a later call in this same
+  // healTable invocation gets its own fresh retry attempt.
+  const failedPages = new Set<number>();
   const getPageElements = async (page: number): Promise<any[]> => {
     const cached = pageCache.get(page);
     if (cached) return cached;
-    const res: any = await getElements(filePath, page);
-    const els: any[] = res?.success ? (res.result ?? []) : [];
+    const res: any = await getElementsWithRetry(filePath, page);
+    if (!res?.success) {
+      failedPages.add(page);
+      return [];
+    }
+    failedPages.delete(page);
+    const els: any[] = res.result ?? [];
     pageCache.set(page, els);
     return els;
   };
@@ -344,13 +410,30 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
       (el.userData.startsWith(`SD_DEF:${sym.id}`) || el.userData.startsWith(`SD_DEFMARK:${sym.id}`)));
     let rescanned: SymbolRecord | undefined;
 
+    // A failed direct read of the symbol's own, unmoved defPage is
+    // inconclusive, not proof the definition moved or was deleted (B-038)
+    // — keep the record untouched this pass rather than risk a false
+    // "not found" wiping real content.
+    if (!defFound && failedPages.has(defPage)) {
+      console.warn(`${LOG} healTable: symbol ${sym.id} defPage ${defPage} fetch failed — inconclusive, keeping as-is`);
+      survivingSymbols.push(sym);
+      continue;
+    }
+
     if (!defFound) {
-      rescanned = (await getScan()).symbolMap.get(sym.id);
+      const scanResult = await getScan();
+      rescanned = scanResult.symbolMap.get(sym.id);
       if (rescanned) {
         defPage = rescanned.defPage;
         defFound = true;
         changed = true;
         console.warn(`${LOG} healTable: symbol ${sym.id} definition moved ${sym.defPage} → ${defPage}`);
+      } else if (scanResult.stoppedDueToFailure) {
+        // The full-note scan itself gave up early due to fetch failures —
+        // "not found" here is inconclusive, not proof of deletion (B-038).
+        console.warn(`${LOG} healTable: symbol ${sym.id} definition not found but scan was inconclusive — keeping as-is`);
+        survivingSymbols.push(sym);
+        continue;
       }
     }
 
@@ -368,8 +451,19 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
       const refPrefix = `SD_REF:${sym.id}:${ref.refId}`;
       let refFound = pageEls.some(el => typeof el?.userData === 'string' && el.userData.startsWith(refPrefix));
 
+      // Same inconclusive-fetch short-circuit as the def-check above: a
+      // failed direct read of the ref's own, unmoved page is not proof it
+      // moved or was deleted (B-038). Skip the duplicate-check too rather
+      // than act on unread data — it'll be re-checked next heal pass.
+      if (!refFound && failedPages.has(refPage)) {
+        console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} page ${refPage} fetch failed — inconclusive, keeping as-is`);
+        validRefs.push({page: refPage, refId: ref.refId});
+        continue;
+      }
+
       if (!refFound) {
-        const symScan = rescanned ?? (await getScan()).symbolMap.get(sym.id);
+        const scanResult = await getScan();
+        const symScan = rescanned ?? scanResult.symbolMap.get(sym.id);
         const movedRef = symScan?.refs.find(r => r.refId === ref.refId);
         if (movedRef) {
           refPage = movedRef.page;
@@ -377,6 +471,10 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
           changed = true;
           console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} moved ${ref.page} → ${refPage}`);
           pageEls = await getPageElements(refPage);
+        } else if (scanResult.stoppedDueToFailure) {
+          console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} not found but scan was inconclusive — keeping as-is`);
+          validRefs.push({page: refPage, refId: ref.refId});
+          continue;
         }
       }
 

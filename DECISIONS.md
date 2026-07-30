@@ -448,4 +448,36 @@ References spread across many distinct pages would benefit further from
 parallelism, but that remains deferred — pick it back up only if a
 future case shows batching-alone isn't enough, and validate the host's
 actual concurrent-request behavior on-device before trusting it, not by
+
+---
+
+## 2026-07-30 — healTable never deletes on an inconclusive scan (B-038)
+
+**Decision**: `scanTags`/`healTable` now distinguish a *conclusive* "not
+found anywhere" from an *inconclusive* one (scan gave up early because
+`getElements` kept failing, even after bounded retries). A symbol/ref is
+only ever deleted from the table on a conclusive result; an inconclusive
+one keeps the existing record untouched and logs a warning instead.
+
+**Alternatives rejected**:
+- *Just add retries, no inconclusive-tracking*: retries alone fix
+  transient one-off blips but not a durable failure — confirmed on-device
+  that a corrupted note's `getElements` can fail deterministically on the
+  same pages across many separate calls spanning tens of seconds (SDK
+  error 1207, "page does not exist," for pages the user confirmed are
+  real and visible). Retries alone would still eventually delete real
+  content on such a note.
+- *Trust "page doesn't exist" (1207) as always genuine*: previously
+  assumed reliable (B-015: a real "past the end" response resolves in
+  ~13ms). Now disproven — 1207 was returned repeatedly for real, existing
+  pages on a note that had been through many `removeNotePage`/
+  `insertNotePage` cycles, most likely a host-side page-count desync
+  (reported to Ratta, see `FEEDBACK.md`).
+
+**Consequence**: on a note whose page-count bookkeeping is durably wrong,
+genuinely-deleted symbols/refs can no longer be confirmed deleted and
+persist as unusable entries in the table/picker until the underlying
+condition clears — a known, accepted cost, since the alternative (silent
+deletion of real content) is strictly worse. Not treated as fully closed:
+see `BUGS/B-038.md`'s still-open items on the stuck-picker mechanism.
 assumption.
