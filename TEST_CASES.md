@@ -16,13 +16,20 @@ steps:
   - On a blank page, write a short symbol (a few connected strokes).
   - Lasso it and press "Define/Rename Symbol".
   - Open "Use Defined Symbol" from the sidebar.
-expected: The ink now has a ≝ marker at its right edge, vertically centered, and
-  an underline (no navigation on tap). The symbol appears in the "Use Defined
-  Symbol" picker with a preview matching what you wrote.
+expected:
+  - The ink has a ≝ marker at its right edge, vertically centered.
+  - The ink is underlined (no navigation on tap).
+  - The symbol appears in the "Use Defined Symbol" picker with a preview
+    matching what you wrote.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -40,13 +47,17 @@ steps:
   - With at least one symbol already defined, go to a different page.
   - Press "Use Defined Symbol", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
-expected: A copy of the definition's ink appears at a fixed insertion point,
-  underlined (no ≝ marker). After dragging it into place, it stays underlined at
-  its new position.
+expected:
+  - A copy of the definition's ink appears at a fixed insertion point,
+    underlined (no ≝ marker).
+  - After dragging it into place, it stays underlined at its new position.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -64,13 +75,17 @@ steps:
   - From a page with a reference, finger-tap the reference's underlined ink.
   - Observe arrival on the definition's page.
   - Tap elsewhere on that page (a settled tap that misses any reference).
-expected: Arrival on the definition's page is followed by a temporary light-grey
-  outline visible without any further action. After the next tap on that page,
-  the highlight is gone (swept).
+expected:
+  - Arrival on the definition's page is followed by a temporary light-grey
+    outline, visible without any further action.
+  - After the next tap on that page, the highlight is gone (swept).
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -93,14 +108,21 @@ steps:
   - Write new ink in its place.
   - Lasso the new ink together with the ≝ marker, press "Define/Rename Symbol".
   - Visit the reference's page.
-expected: The definition now shows the new ink, with the ≝ marker and underline
-  both repositioned/resized to match it — no leftover old-sized underline. The
-  reference on the other page also now shows the new ink, underlined to match
-  its new size.
+expected:
+  - The definition now shows the new ink.
+  - The ≝ marker and underline are both repositioned/resized to match the new
+    ink — no leftover old-sized underline.
+  - The reference on the other page also now shows the new ink, underlined to
+    match its new size.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -118,14 +140,20 @@ steps:
     page, write additional new ink near (not erasing) the old definition ink.
   - Lasso the old definition ink, the ≝ marker, and the new ink all together,
     press "Define/Rename Symbol".
-expected: The definition now shows both the old ink and the new ink together
-  (nothing deleted) as its updated content, with the marker and underline
-  resized to match the combined ink. The reference on the other page shows the
-  same combined ink.
+expected:
+  - The definition now shows both the old ink and the new ink together (nothing
+    deleted) as its updated content.
+  - The marker and underline are resized to match the combined ink.
+  - The reference on the other page shows the same combined ink.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -145,13 +173,20 @@ steps:
   - Navigate to the reference's page via swipe only — do not tap yet.
   - Settle a single finger tap on the page (missing the reference ink).
   - Re-trigger the same tap again.
-expected: No warning appears after the swipe alone (step 3). After the settled
-  tap (step 4), a ⚠ marker appears next to the orphaned reference. Repeating the
-  tap (step 5) does not add a second ⚠ marker.
+expected:
+  - No warning appears after the swipe alone (step 3).
+  - After the settled tap (step 4), a ⚠ marker appears next to the orphaned
+    reference.
+  - Repeating the tap (step 5) does not add a second ⚠ marker.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -180,18 +215,33 @@ steps:
   - Run "Generate Orphan Report" again.
   - Inspect the report page's left edge against the device's own left-side
     toolbar chrome.
-expected: "\"Working…\" appears immediately on step 2, not partway through or
-  not at all (see BUGS/B-022.md if this ever regresses). A report page appears
-  at the very end of the note, grouped by symbol with an ink preview and a
-  tappable, page-labeled entry per orphan; tapping an entry navigates like a
-  normal reference. Step 3 shows the ⚠ marker already placed (from step 2's
-  scan), without needing to tap. The second run (step 4) replaces the report
-  page rather than adding another. Row content (preview, text, links) is not
-  obscured by or overlapping the device's toolbar."
+expected:
+  - '"Working…" appears immediately on step 2, not partway through or not at all
+    (see BUGS/B-022.md if this ever regresses).'
+  - A report page appears at the very end of the note, grouped by symbol with an
+    ink preview per group.
+  - Each orphan has a tappable, page-labeled entry; tapping an entry navigates
+    like a normal reference.
+  - Step 3 shows the ⚠ marker already placed (from step 2's scan), without
+    needing to tap.
+  - The second run (step 4) replaces the report page rather than adding another.
+  - Row content (preview, text, links) is not obscured by or overlapping the
+    device's toolbar.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -207,12 +257,14 @@ steps:
   - With an existing report page from a prior run, resolve every orphan
     (redefine or otherwise make sure no orphaned references remain).
   - Press "Generate Orphan Report".
-expected: The stale report page is removed entirely (not just cleared to blank)
-  — the note's page count decreases by one, and no report page remains.
+expected:
+  - The stale report page is removed entirely (not just cleared to blank) — the
+    note's page count decreases by one, and no report page remains.
 last_result:
-  status: pass
-  date: 2026-07-27
-  note: null
+  date: 2026-07-30
+  checks:
+    - status: fail
+      note: the report page remains
 ```
 
 ---
@@ -229,14 +281,16 @@ steps:
     fit legibly on one report page.
   - >-
     Run "Generate Orphan Report".
-expected: >-
-  The report shows only whole groups (never cuts a group off mid-list) and
-  ends with a "+N more group(s) — resolve some and re-run" note instead of
-  overflowing onto a second page.
+expected:
+  - >-
+    The report shows only whole groups (never cuts a group off
+    mid-list).
+  - >-
+    The report ends with a "+N more group(s) — resolve some and re-run"
+    note instead of overflowing onto a second page.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -256,13 +310,15 @@ steps:
     Power back on, reopen the note.
   - >-
     Press "Use Defined Symbol" and "Go to definition" on the reference.
-expected: >-
-  The symbol survived — the picker still lists it, and tapping the
-  reference still navigates to the correct definition page.
+expected:
+  - >-
+    The picker still lists the symbol.
+  - >-
+    Tapping the reference still navigates to the correct definition
+    page.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -278,12 +334,12 @@ steps:
     Define a symbol in note A.
   - >-
     Open a different note, B, and press "Use Defined Symbol".
-expected: >-
-  The symbol defined in note A does not appear in note B's picker.
+expected:
+  - >-
+    The symbol defined in note A does not appear in note B's picker.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -301,13 +357,16 @@ steps:
     plain handwriting.
   - >-
     Press "Define/Rename Symbol".
-expected: >-
-  Only the handwritten strokes become the definition; the non-stroke
-  element is ignored, and the user is shown a notice that it was skipped.
+expected:
+  - >-
+    Only the handwritten strokes become the definition.
+  - >-
+    The non-stroke element is ignored.
+  - >-
+    The user is shown a notice that it was skipped.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -328,14 +387,16 @@ steps:
     via the device's own page-management UI, not the plugin).
   - >-
     Press "Use Defined Symbol" and "Go to definition" on the reference.
-expected: >-
-  The symbol is still listed and the reference still navigates to the
-  definition correctly. Known to currently fail (B-013) — record the
-  actual failure mode observed, if any, in the note field.
+expected:
+  - >-
+    The symbol is still listed.
+  - >-
+    The reference still navigates to the definition correctly. Known to
+    currently fail (B-013) — record the actual failure mode observed, if
+    any, in this check's note.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -357,14 +418,15 @@ steps:
     elsewhere) — this is what triggers recognition.
   - >-
     Erase the definition, then generate an orphan report.
-expected: >-
-  The report lists two independent orphaned references, not one — each
-  with its own entry, not merged with the other's count or preview.
-  (CR-006: supersedes the old B-035 behavior, which merged them.)
+expected:
+  - >-
+    The report lists two independent orphaned references, not one —
+    each with its own entry, not merged with the other's count or
+    preview. (CR-006: supersedes the old B-035 behavior, which merged
+    them.)
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -383,15 +445,15 @@ steps:
     Erase the definition by hand.
   - >-
     Settle a single finger tap on the page (missing all references).
-expected: >-
-  Every reference instance gets its own ⚠ marker, positioned next to
-  that specific instance's own ink — not one combined marker for the
-  whole symbol. (B-034: previously all references to the same symbol
-  shared a single marker spanning all of them.)
+expected:
+  - >-
+    Every reference instance gets its own ⚠ marker, positioned next to
+    that specific instance's own ink — not one combined marker for the
+    whole symbol. (B-034: previously all references to the same symbol
+    shared a single marker spanning all of them.)
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -414,15 +476,18 @@ steps:
   - >-
     Visit both the original reference's location and the pasted copy's
     location.
-expected: >-
-  Both the original reference and the pasted copy show the new ink,
-  correctly underlined — neither one silently disappears or is left
-  showing only partial/old ink. (CR-006: previously, redefining while an
-  undetected duplicate existed could silently delete one of the two.)
+expected:
+  - >-
+    The original reference shows the new ink, correctly underlined — it
+    does not disappear or show only partial/old ink.
+  - >-
+    The pasted copy shows the new ink, correctly underlined — it does
+    not disappear or show only partial/old ink. (CR-006: previously,
+    redefining while an undetected duplicate existed could silently
+    delete one of the two.)
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```
 
 ---
@@ -444,12 +509,18 @@ steps:
   - >-
     While one operation is still busy, press a different sidebar button
     so it hits the "Busy — please wait." guard, then pen-tap OK.
-expected: >-
-  Each message displays correctly in the plugin's own view (not a native
-  dialog). Pen-tapping OK dismisses it and leaves no stray ink stroke on
-  the page underneath, in any of the three cases.
+expected:
+  - >-
+    Step 1's message (orphans-present report) displays correctly in the
+    plugin's own view (not a native dialog); pen-tapping OK leaves no
+    stray ink stroke on the page underneath.
+  - >-
+    Step 2's message (no-orphans report) displays correctly in the
+    plugin's own view; pen-tapping OK leaves no stray ink stroke.
+  - >-
+    Step 3's message ("Busy — please wait.") displays correctly in the
+    plugin's own view; pen-tapping OK leaves no stray ink stroke.
 last_result:
-  status: null
   date: null
-  note: null
+  checks: null
 ```

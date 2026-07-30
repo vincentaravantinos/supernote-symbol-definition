@@ -29,3 +29,4 @@
 | [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |
 | [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |
 | [CR-007](CRS/CR-007.md) | CR   | Done   | Reduce plugin operation latency (redundant reads + per-page batching)                      |
+| [CR-008](CRS/CR-008.md) | CR   | Done   | Split compound TEST_CASES.md expected conditions into per-check pass/fail                  |
