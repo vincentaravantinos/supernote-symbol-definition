@@ -18,6 +18,9 @@
 - "Generate Orphan Report" now removes the previous report page when a
   re-run finds no orphans left, instead of leaving it behind still
   listing already-resolved problems.
+- Reconciling several copy-pasted duplicates of the same reference that
+  share a page is faster — each page is now read once for the whole
+  batch instead of once per duplicate.
 - A symbol's definition ink is now underlined too, not just its
   references — the ≝ marker is now the sole way to tell a definition
   apart from a reference. The definition's underline is purely visual (no
@@ -94,6 +97,16 @@
   entry untouched (and log a warning) instead of deleting it. Also
   applies to "Generate Orphan Report," which now reports it couldn't scan
   reliably instead of possibly regenerating from incomplete data.
+- **B-038 (continued) / B-039**: "Use Symbol," "Generate Orphan Report,"
+  and "Define/Rename Symbol" no longer get stuck indefinitely (frozen
+  pen strokes, a picker whose tap silently does nothing) if the screen
+  sleeps while one is showing. Root cause: the host tears down the
+  plugin's view on screen sleep without telling the plugin, orphaning
+  whatever was waiting on your input — nothing could ever resolve it, so
+  the busy state and disabled-strokes lock never cleared. Fix: the next
+  press now recognizes that specific case and cleans it up immediately,
+  instead of waiting on a generic timeout (or, previously, hanging
+  forever).
 - **B-036**: A pen tap on a result/info message's OK button no longer
   leaves a stray ink mark on the page underneath. Root cause: the
   message was a native dialog, and this hardware lets a pen's contact on

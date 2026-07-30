@@ -448,6 +448,7 @@ References spread across many distinct pages would benefit further from
 parallelism, but that remains deferred — pick it back up only if a
 future case shows batching-alone isn't enough, and validate the host's
 actual concurrent-request behavior on-device before trusting it, not by
+assumption.
 
 ---
 
@@ -478,6 +479,42 @@ one keeps the existing record untouched and logs a warning instead.
 genuinely-deleted symbols/refs can no longer be confirmed deleted and
 persist as unusable entries in the table/picker until the underlying
 condition clears — a known, accepted cost, since the alternative (silent
-deletion of real content) is strictly worse. Not treated as fully closed:
-see `BUGS/B-038.md`'s still-open items on the stuck-picker mechanism.
-assumption.
+deletion of real content) is strictly worse.
+
+---
+
+## 2026-07-30 — Generation token, not unconditional reclaim, for the busy guard (B-039)
+
+**Decision**: `busy.ts`'s `acquireBusy()` returns a generation token;
+`releaseBusy(token)` only clears the guard if the token still matches the
+current generation; each toolbar handler gates its entire `finally`-block
+cleanup (busy release, `setIdle`, `closePluginView`) behind
+`isCurrent(token)`. A superseded invocation's own cleanup becomes a safe
+no-op instead of clobbering whatever a newer invocation has since set up.
+
+**Alternatives rejected** (in the order tried, all confirmed wrong
+on-device, not just in reasoning):
+- *`PluginManager.addPluginLifeListener({onStop})`*: assumed the SDK
+  would notify the plugin when the host tears down its view. Confirmed
+  via a clean, unconfounded repro that this event never fires for a
+  screen-sleep-triggered teardown.
+- *Unconditional reclaim on any second toolbar press*: assumed a second
+  press could only reach JS after the previous invocation's view was
+  already torn down (the toolbar doesn't respond while genuinely busy).
+  Wrong — teardown can happen mid-heal-pass too, and background native
+  calls aren't gated by view visibility; this let a second invocation run
+  concurrently with a still-genuinely-running one, recreating the
+  B-007/B-008/B-024/B-027 concurrent-native-call race class.
+- *Conditional reclaim only, no generation token*: only reclaim when the
+  previous invocation is specifically caught awaiting the picker/message
+  (provably unrecoverable). Correct in principle, but resolving that
+  Promise lets the old invocation's own code keep running, and its
+  `finally` block clobbered the new invocation's state (the new
+  "Working…" overlay never appeared because the superseded invocation's
+  `setIdle()` ran right after).
+
+**Consequence**: every toolbar handler now threads a token from
+`acquireBusy()` through its watchdog and `finally` block, slightly more
+verbose than a plain boolean guard, but the four-revision failure history
+above shows the simpler variants each had a real, confirmed-on-device
+failure mode.

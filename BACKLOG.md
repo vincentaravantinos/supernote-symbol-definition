@@ -2,19 +2,20 @@
 
 ## Open
 
-| ID                      | Type | Status  | Summary                                                                                  |
-|-------------------------|------|---------|------------------------------------------------------------------------------------------|
-| [B-015](BUGS/B-015.md)  | Bug  | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed)  |
-| [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                      |
-| [B-030](BUGS/B-030.md)  | Bug  | Pending | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)          |
-| [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                           |
-| [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                           |
-| [B-038](BUGS/B-038.md)  | Bug  | Pending | Definitions incorrectly marked "missing" and wiped from the table; Use Symbol then hangs |
-| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                       |
-| [CR-002](CRS/CR-002.md) | CR   | Logged  | "Generate Usages Report" context menu                                                    |
-| [CR-004](CRS/CR-004.md) | CR   | Logged  | Propose a redefine mechanism directly from orphan detection                              |
+| ID                      | Type | Status  | Summary                                                                                 |
+|-------------------------|------|---------|-----------------------------------------------------------------------------------------|
+| [B-015](BUGS/B-015.md)  | Bug  | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed) |
+| [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                     |
+| [B-030](BUGS/B-030.md)  | Bug  | Pending | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)         |
+| [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                          |
+| [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
+| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
+| [CR-002](CRS/CR-002.md) | CR   | Logged  | "Generate Usages Report" context menu                                                   |
+| [CR-004](CRS/CR-004.md) | CR   | Logged  | Propose a redefine mechanism directly from orphan detection                             |
 
 Any operation that shows 'working...' for more than 20s should propose an option to cancel, something along the lines of 'this takes longer than usual, that'S expected but if that's too long for you please cancel'. and then display a cancel button. The plugin collapse_expand has a similar feature feel free to take inspiration.
+
+The "Busy — please wait" message (shown when a toolbar button is pressed while another operation is still genuinely running) requires an OK tap to dismiss — it shouldn't. It's purely informational; the user should just be able to keep waiting without an extra tap.
 ---
 
 ## Closed
@@ -32,3 +33,6 @@ Any operation that shows 'working...' for more than 20s should propose an option
 | [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |
 | [CR-007](CRS/CR-007.md) | CR   | Done   | Reduce plugin operation latency (redundant reads + per-page batching)                      |
 | [CR-008](CRS/CR-008.md) | CR   | Done   | Split compound TEST_CASES.md expected conditions into per-check pass/fail                  |
+| [B-038](BUGS/B-038.md)  | Bug  | Fixed  | Definitions incorrectly marked "missing" and wiped from the table; Use Symbol then hangs   |
+| [B-039](BUGS/B-039.md)  | Bug  | Fixed  | Busy-guard self-heal (90s) can let a second long operation run concurrently with the first |
+| [CR-009](CRS/CR-009.md) | CR   | Done   | Avoid redundant work disambiguating multiple copy-pasted duplicates of the same reference  |
