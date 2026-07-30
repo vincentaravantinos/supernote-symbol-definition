@@ -54,7 +54,10 @@ export default function App(): React.JSX.Element | null {
             <TouchableOpacity
               key={sym.id}
               style={styles.row}
-              onPress={() => selectSymbol(sym.id)}>
+              onPress={() => {
+                console.log(`[B-038-diag] row onPress fired for symbolId=${sym.id}`);
+                selectSymbol(sym.id);
+              }}>
               {sym.previewPath ? (
                 <Image
                   source={{uri: 'file://' + sym.previewPath + '?t=' + cacheBust}}

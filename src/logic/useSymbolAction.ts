@@ -20,6 +20,7 @@ export async function useSymbolAction(
   if (table.symbols.length === 0) return 'No symbols defined yet.';
 
   const selectedId = await openPicker(table.symbols);
+  console.log(`[B-038-diag] useSymbolAction: openPicker resolved with selectedId=${selectedId}`);
   if (!selectedId) return null; // cancelled
 
   // Switch UI back to busy while we do the insertion.
