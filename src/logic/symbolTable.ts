@@ -161,15 +161,11 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   for (let page = 0; page < MAX_PAGES; page++) {
     const res: any = await getElementsWithRetry(filePath, page);
     if (!res?.success) {
-      // [B-038-diag] Temporary: confirm whether a real page's read is
-      // failing (vs. a genuine "past the end of the note" response).
-      console.log(`${LOG} [B-038-diag] scanTags page=${page} fetch failed even after retries, streak=${emptyStreak + 1}`, res);
       streakHasFailure = true;
       if (++emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
       continue;
     }
     let foundTag = false;
-    const elCount = (res.result ?? []).length;
     for (const el of (res.result ?? []) as any[]) {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
@@ -220,13 +216,9 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
     }
     if (foundTag) streakHasFailure = false;
     emptyStreak = foundTag ? 0 : emptyStreak + 1;
-    // [B-038-diag] Temporary: one line per visited page, to see exactly
-    // where the scan stops and whether a def-bearing page was skipped.
-    console.log(`${LOG} [B-038-diag] scanTags page=${page} elements=${elCount} foundTag=${foundTag} streak=${emptyStreak}`);
     if (emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
   }
 
-  console.log(`${LOG} [B-038-diag] scanTags done: symbols found=[${[...symbolMap.keys()].join(',')}] pendingRefs=[${[...pendingRefs.keys()].join(',')}] stoppedDueToFailure=${stoppedDueToFailure}`);
   return {symbolMap, pendingRefs, reportPage, reflinksByTag, stoppedDueToFailure};
 }
 
@@ -307,15 +299,22 @@ export async function ensureHealthy(filePath: string): Promise<SymbolTable> {
 // mixing a link with the very strokes its own controlTrailNums references
 // fails with error 502 ("Invalid element index for the link"), confirmed
 // on-device; each modified alone succeeds (see SDK_DOC.md).
+//
+// Takes the page's already-fetched elements rather than reading them
+// itself (CR-009) — `modifyElements` only rewrites `userData` on existing
+// elements, never inserting/deleting, so `numInPage` stays valid across
+// several duplicates on the same page: a caller disambiguating N
+// duplicates that share a page only needs to fetch it once, not N times.
+// Each duplicate's `controlTrailNums` targets a disjoint set of strokes,
+// so mutations from one call are safely visible to the next without a
+// re-fetch.
 async function disambiguateDuplicateRef(
   filePath: string,
   symbolId: string,
   page: number,
   linkNumInPage: number,
+  elements: any[],
 ): Promise<RefLocation | null> {
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) return null;
-  const elements: any[] = res.result ?? [];
   const linkEl = elements.find(el => el.numInPage === linkNumInPage);
   const controlNums: number[] | undefined = linkEl?.link?.controlTrailNums;
   if (!linkEl || !controlNums) return null;
@@ -504,16 +503,26 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
         if (!kept && e.page === refPage) { kept = true; return false; }
         return true;
       });
+      // CR-009: fetch each distinct page at most once here, even when
+      // several duplicates share it (the common case: copy-pasting the
+      // same reference many times onto one page) — getPageElements
+      // returns the same cached array on repeat calls to the same page,
+      // and disambiguateDuplicateRef mutates it in place, so later
+      // duplicates on that page see earlier ones' rewrites for free.
+      const touchedPages = new Set<number>();
       for (const extra of toDisambiguate) {
-        const newRef = await disambiguateDuplicateRef(filePath, sym.id, extra.page, extra.numInPage);
+        const dupPageEls = await getPageElements(extra.page);
+        touchedPages.add(extra.page);
+        const newRef = await disambiguateDuplicateRef(filePath, sym.id, extra.page, extra.numInPage, dupPageEls);
         if (newRef) {
           newRefsToAdd.push(newRef);
           changed = true;
-          // The page's tags just changed under it — drop the cached read
-          // so anything else touching this page this call re-fetches.
-          pageCache.delete(extra.page);
         }
       }
+      // Every touched page's tags may have changed (or a partial mutation
+      // may have been attempted and failed) — drop the cached read for
+      // each so anything else touching it this call re-fetches fresh.
+      for (const p of touchedPages) pageCache.delete(p);
     }
     survivingSymbols.push({...sym, defPage, refs: [...validRefs, ...newRefsToAdd]});
   }
