@@ -14,6 +14,7 @@
 | [CR-002](CRS/CR-002.md) | CR   | Logged  | "Generate Usages Report" context menu                                                    |
 | [CR-004](CRS/CR-004.md) | CR   | Logged  | Propose a redefine mechanism directly from orphan detection                              |
 
+Any operation that shows 'working...' for more than 20s should propose an option to cancel, something along the lines of 'this takes longer than usual, that'S expected but if that's too long for you please cancel'. and then display a cancel button. The plugin collapse_expand has a similar feature feel free to take inspiration.
 ---
 
 ## Closed
