@@ -101,6 +101,30 @@ export async function resolveRefLinkOnPage(
   return out;
 }
 
+// Return just the stroke elements covered by one specific reflink
+// instance's own controlTrailNums (B-042) — used where several
+// copy-pasted, not-yet-disambiguated duplicates share one refId and
+// `resolveRefInstanceOnPage` would otherwise return every copy's
+// strokes at once instead of a single representative instance's.
+export async function resolveReflinkInstanceStrokes(
+  filePath: string,
+  page: number,
+  reflinkNumInPage: number,
+): Promise<TaggedElement[]> {
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return [];
+  const elements: any[] = res.result ?? [];
+  const linkEl = elements.find(el => el.numInPage === reflinkNumInPage);
+  const controlNums: number[] | undefined = linkEl?.link?.controlTrailNums;
+  if (!controlNums) return [];
+  const out: TaggedElement[] = [];
+  for (const el of elements) {
+    if (!controlNums.includes(el.numInPage)) continue;
+    out.push({el, numInPage: el.numInPage as number, tag: parseTag(el?.userData)});
+  }
+  return out;
+}
+
 // Delete any SD_HL elements on the given page. Called before every operation
 // that touches a definition page to sweep transient highlights.
 export async function sweepHLOnPage(filePath: string, page: number): Promise<void> {
