@@ -36,3 +36,6 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [B-038](BUGS/B-038.md)  | Bug  | Fixed  | Definitions incorrectly marked "missing" and wiped from the table; Use Symbol then hangs   |
 | [B-039](BUGS/B-039.md)  | Bug  | Fixed  | Busy-guard self-heal (90s) can let a second long operation run concurrently with the first |
 | [CR-009](CRS/CR-009.md) | CR   | Done   | Avoid redundant work disambiguating multiple copy-pasted duplicates of the same reference  |
+| [B-040](BUGS/B-040.md)  | Bug  | Fixed  | Orphan report shows nothing when even one group is too tall to fit                         |
+| [B-041](BUGS/B-041.md)  | Bug  | Fixed  | scanTags treats genuine end-of-note as inconclusive on almost every normal note            |
+| [B-042](BUGS/B-042.md)  | Bug  | Fixed  | Orphan report/warnings collapse un-disambiguated copy-pasted duplicates into one entry     |

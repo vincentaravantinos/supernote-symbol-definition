@@ -518,3 +518,38 @@ on-device, not just in reasoning):
 verbose than a plain boolean guard, but the four-revision failure history
 above shows the simpler variants each had a real, confirmed-on-device
 failure mode.
+
+---
+
+## 2026-07-30 — pickerBridge syncs a newly-registered listener immediately (B-022)
+
+**Decision**: `pickerBridge.ts`'s `setPickerListener(fn)` calls `fn()`
+once immediately upon registration, not just stores it for the next
+`setState` call. This guarantees `App.tsx` renders whatever state
+already exists the moment it finishes mounting, regardless of how long
+that took or how many state changes happened before it was ready to
+listen.
+
+**Alternatives rejected** (both confirmed wrong on-device before this):
+- *Bounded double-`requestAnimationFrame` wait before `showPluginView()`*
+  (B-022's original 2026-07-27 fix, re-tried first here): only helps an
+  *already-mounted* component's render-commit timing. Confirmed on-device
+  this recurrence wasn't that — the component wasn't mounted at all yet
+  — so this had no effect.
+- *Poll `hasListener()` with a fixed timeout, re-`showBusy()` once true*:
+  the right idea, wrong shape — required guessing a timeout, and the
+  actual mount time (confirmed up to tens of seconds on a cold plugin
+  process) exceeded every timeout tried. Also would have needed
+  duplicating the same wait at every call site.
+- Root cause, confirmed by directly comparing two button presses in the
+  same session: **not** specific to any one call site. Whichever
+  operation happens to be the *first* plugin interaction after a fresh
+  process start hits the unmounted-listener gap; every later press in
+  the same process sees the listener already registered. Explains why
+  this symptom's whole history (dating to 2026-07-27) read as
+  non-deterministic — it depends on which operation a user happens to
+  try first, not on the operation itself.
+
+**Consequence**: fixes the mechanism once, for every current and future
+call site, instead of per-call-site timing workarounds. No polling, no
+timeout to tune.

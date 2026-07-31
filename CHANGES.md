@@ -107,6 +107,33 @@
   press now recognizes that specific case and cleans it up immediately,
   instead of waiting on a generic timeout (or, previously, hanging
   forever).
+- **B-041**: "Generate Orphan Report" no longer fails with "Could not
+  scan the note reliably" on essentially every normal note. Root cause:
+  the self-heal scan (B-038's own fix) had no way to tell "genuinely
+  reached the end of the note" apart from "a page that should exist
+  failed to read" — reaching the true end of any note always looks like
+  3 failed reads in a row, so nearly every note tripped the same
+  "inconclusive" guard meant for a rare edge case. Fix: the scan now asks
+  for the note's real page count up front and scans exactly that range,
+  so a failure is only ever flagged as inconclusive when it happens on a
+  page confirmed to actually exist.
+- **B-042**: A reference copy-pasted directly on the page (not via "Use
+  Symbol") and then orphaned now gets its own ⚠ marker and its own row
+  in "Generate Orphan Report" per physical copy, instead of every copy
+  collapsing into a single entry. Root cause: copy-pasting duplicates a
+  reference's identity tag onto every copy, and disambiguating that only
+  ever happened via "Use Symbol"/"Define/Rename Symbol" — orphan
+  detection and warnings never triggered it, so they saw N copies as one.
+- **B-040**: "Generate Orphan Report" no longer shows a blank page when a
+  single symbol has more orphaned references than fit on one page by
+  itself. It now shows that symbol's preview and as many references as
+  fit, with its own "+N more" note, instead of nothing at all.
+- **B-022**: "Generate Orphan Report" now reliably shows "Working…" even
+  when it's the very first thing pressed after installing/restarting the
+  plugin. Root cause: the plugin's own view can still be initializing at
+  that point, so the busy indicator's state update had nowhere to render
+  — not specific to this button, just more likely to be hit by whichever
+  operation happens to run first.
 - **B-036**: A pen tap on a result/info message's OK button no longer
   leaves a stray ink mark on the page underneath. Root cause: the
   message was a native dialog, and this hardware lets a pen's contact on
