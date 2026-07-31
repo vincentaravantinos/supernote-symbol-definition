@@ -316,10 +316,6 @@ export async function handleInspectOrphansButton(): Promise<void> {
     }
     const filePath = filePathRes.result as string;
 
-    // No wait between showBusy() and showPluginView() here (B-019) — see
-    // BUGS/B-022.md's 2026-07-27 update if this busy overlay ever stops
-    // appearing immediately again; that file has the full history and the
-    // exact line to restore first.
     showBusy();
     await PluginManager.showPluginView();
 

@@ -24,7 +24,21 @@ function setState(next: Partial<PickerState>) {
 
 export function getPickerState(): PickerState { return state; }
 
-export function setPickerListener(fn: (() => void) | null): void { _listener = fn; }
+// B-022 recurrence, 2026-07-30: confirmed on-device that showBusy() (and
+// any other setState call) can happen before App.tsx's component has
+// finished mounting and registered its listener here — on a cold
+// plugin-process start, mounting can take upward of 20s, and every
+// state change before that point was previously just lost (nothing was
+// listening, so nothing re-rendered). Sync immediately on registration —
+// the component's own first render already reads getPickerState() fresh,
+// but the *native* reveal needs the render commit to actually happen,
+// which needs this callback to fire at least once. Confirmed this is not
+// specific to any one call site — it's whichever operation happens to be
+// the first one in a fresh process, regardless of which button it is.
+export function setPickerListener(fn: (() => void) | null): void {
+  _listener = fn;
+  fn?.();
+}
 
 export function showBusy(): void { setState({mode: 'busy', symbols: []}); }
 
