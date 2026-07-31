@@ -148,25 +148,13 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
   const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
   let reportPage: number | null = null;
-  const MAX_PAGES = 100;
-  const STREAK_LIMIT = 3;
-  let emptyStreak = 0;
-  // Tracks whether the *current* streak contains an unresolved fetch
-  // failure — reset alongside emptyStreak whenever a page is found to
-  // have a tag, so it always reflects only the streak that's live when
-  // the loop actually terminates (B-038).
-  let streakHasFailure = false;
-  let stoppedDueToFailure = false;
 
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const res: any = await getElementsWithRetry(filePath, page);
-    if (!res?.success) {
-      streakHasFailure = true;
-      if (++emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
-      continue;
-    }
+  // Parses one page's elements for SD_* tags, mutating the maps above.
+  // Shared by both scan strategies below (B-041) so the tag-parsing logic
+  // isn't duplicated.
+  function processPage(page: number, elements: any[]): boolean {
     let foundTag = false;
-    for (const el of (res.result ?? []) as any[]) {
+    for (const el of elements) {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
         foundTag = true;
@@ -214,9 +202,51 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
         foundTag = true;
       }
     }
-    if (foundTag) streakHasFailure = false;
-    emptyStreak = foundTag ? 0 : emptyStreak + 1;
-    if (emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
+    return foundTag;
+  }
+
+  // B-041: getNoteTotalPageNum gives the note's real page count directly
+  // — no need to guess "did I reach the end?" from a failure streak.
+  // Reaching this exact bound is always conclusive; any getElements
+  // failure *within* it is unambiguously real (that page is supposed to
+  // exist), never a legitimate end-of-note signal. This is what
+  // `generateOrphanReport`'s page-placement logic already relies on
+  // (`orphanReport.ts`), so it's assumed reliable here too.
+  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  const knownTotal: number | null = typeof totalRes?.result === 'number' ? totalRes.result : null;
+
+  let stoppedDueToFailure = false;
+
+  if (knownTotal !== null) {
+    for (let page = 0; page < knownTotal; page++) {
+      const res: any = await getElementsWithRetry(filePath, page);
+      if (!res?.success) {
+        stoppedDueToFailure = true;
+        continue;
+      }
+      processPage(page, res.result ?? []);
+    }
+  } else {
+    // Fallback (getNoteTotalPageNum itself failed — rare): degrade to the
+    // previous streak-based heuristic, which can still mistake a
+    // transient failure run for genuine end-of-note.
+    const MAX_PAGES = 100;
+    const STREAK_LIMIT = 3;
+    let emptyStreak = 0;
+    let streakHasFailure = false;
+
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const res: any = await getElementsWithRetry(filePath, page);
+      if (!res?.success) {
+        streakHasFailure = true;
+        if (++emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
+        continue;
+      }
+      const foundTag = processPage(page, res.result ?? []);
+      if (foundTag) streakHasFailure = false;
+      emptyStreak = foundTag ? 0 : emptyStreak + 1;
+      if (emptyStreak >= STREAK_LIMIT) { stoppedDueToFailure = streakHasFailure; break; }
+    }
   }
 
   return {symbolMap, pendingRefs, reportPage, reflinksByTag, stoppedDueToFailure};
@@ -237,9 +267,24 @@ async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
 export async function findOrphanedReferences(
   filePath: string,
 ): Promise<{groups: OrphanGroup[]; reportPage: number | null; inconclusive: boolean}> {
-  const {pendingRefs, reportPage, stoppedDueToFailure} = await scanTags(filePath);
+  const {pendingRefs, reflinksByTag, reportPage, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
-    .map(([symbolId, refs]) => ({symbolId, refs}))
+    .map(([symbolId, refs]) => {
+      // B-042: pendingRefs dedupes by refId (one SD_REF stroke sighting
+      // per id), but a copy-pasted, not-yet-disambiguated duplicate
+      // carries the identical refId on every copy — collapsing N
+      // physical copies into one entry. reflinksByTag has one entry per
+      // actual reflink (stroke-link) instance regardless of shared
+      // identity (the same data healTable uses to detect duplicates) —
+      // expand using it so each copy gets its own row in the report.
+      const expandedRefs = refs.flatMap(ref => {
+        const instances = reflinksByTag.get(`${symbolId}:${ref.refId}`);
+        return instances && instances.length > 0
+          ? instances.map(inst => ({page: inst.page, refId: ref.refId}))
+          : [ref];
+      });
+      return {symbolId, refs: expandedRefs};
+    })
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
   console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}, inconclusive=${stoppedDueToFailure}`);
   return {groups, reportPage, inconclusive: stoppedDueToFailure};
