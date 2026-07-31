@@ -726,3 +726,105 @@ last_result:
   date: null
   checks: null
 ```
+
+---
+
+### TC-026 — Recover an orphaned symbol from one of its own references (CR-004)
+
+```yaml
+id: TC-026
+title: Recover an orphaned symbol from one of its own references (CR-004)
+traces_to:
+  - REQ-096
+  - REQ-097
+  - REQ-098
+  - REQ-099
+steps:
+  - Define a symbol and insert at least two references to it on
+    different pages.
+  - Erase the definition by hand so the references become orphaned
+    (⚠ appears on each, e.g. after a settled tap on each page).
+  - Lasso one of the orphaned references and press "Define/Rename
+    Symbol".
+  - Tap "Create definition" on the confirmation prompt.
+expected:
+  - The prompt shown before anything is created reads "This action
+    will create a new definition of that symbol next to this
+    reference."
+  - A new definition (ink copy of the lassoed reference + ≝ marker +
+    underline) appears at a fixed default position on the page.
+  - Every reference to that symbol, including the one used as the
+    source, no longer shows a ⚠ marker.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-027 — Cancelling orphan recovery leaves everything unchanged (CR-004)
+
+```yaml
+id: TC-027
+title: Cancelling orphan recovery leaves everything unchanged (CR-004)
+traces_to:
+  - REQ-096
+steps:
+  - Same setup as TC-026 (an orphaned reference with its ⚠ marker
+    showing).
+  - Lasso the orphaned reference and press "Define/Rename Symbol".
+  - Tap "Cancel" on the confirmation prompt instead of "Create
+    definition".
+expected:
+  - No new definition is created; the reference still shows its ⚠
+    marker, unchanged.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-028 — Define/Rename Symbol on a live (non-orphaned) reference (CR-004)
+
+```yaml
+id: TC-028
+title: Define/Rename Symbol on a live (non-orphaned) reference (CR-004)
+traces_to:
+  - REQ-095
+steps:
+  - Define a symbol and insert a reference to it (definition intact,
+    not orphaned).
+  - Lasso that reference (not the definition) and press "Define/Rename
+    Symbol".
+expected:
+  - The message reads "This is a reference, not a definition — tap it
+    with your finger to jump to its definition instead." — nothing is
+    created or changed.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-029 — Define/Rename Symbol on orphaned references to two different symbols (CR-004)
+
+```yaml
+id: TC-029
+title: Define/Rename Symbol on orphaned references to two different symbols (CR-004)
+traces_to:
+  - REQ-094
+steps:
+  - Create two separate orphaned symbols (each with at least one
+    orphaned reference).
+  - Lasso one orphaned reference from each of the two symbols together
+    in a single selection, then press "Define/Rename Symbol".
+expected:
+  - The operation is refused with a message asking the user to select
+    references to only one symbol at a time — nothing is created or
+    changed.
+last_result:
+  date: null
+  checks: null
+```

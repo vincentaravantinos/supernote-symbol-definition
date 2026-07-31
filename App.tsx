@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, dismissMessage} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm} from './src/logic/pickerBridge';
 
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
@@ -38,6 +38,23 @@ export default function App(): React.JSX.Element | null {
           <Text style={styles.messageText}>{message}</Text>
           <TouchableOpacity style={styles.cancelBtn} onPress={() => dismissMessage()}>
             <Text style={styles.cancelText}>OK</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  if (mode === 'confirm') {
+    return (
+      <View style={styles.backdrop}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.messageText}>{message}</Text>
+          <TouchableOpacity style={styles.confirmBtn} onPress={() => resolveConfirm(true)}>
+            <Text style={styles.confirmText}>Create definition</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.cancelBtn} onPress={() => resolveConfirm(false)}>
+            <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -126,4 +143,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelText: {fontSize: 15, color: '#000000'},
+  confirmBtn: {
+    borderWidth: 1,
+    borderColor: '#000000',
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: 'center',
+    backgroundColor: '#000000',
+  },
+  confirmText: {fontSize: 15, color: '#ffffff', fontWeight: '700'},
 });

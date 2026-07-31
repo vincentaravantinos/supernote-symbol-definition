@@ -681,3 +681,50 @@ check on data already gathered. A duplicated symbol can still be
 inserted as a reference via "Use Defined Symbol" without warning; the
 user only finds out when they try to redefine it or run "Find Usages"
 — an accepted gap given the alternative's cost.
+
+---
+
+## 2026-07-31 — "Recover an orphaned symbol" triggered by lassoing the reference itself (CR-004)
+
+**Decision**: the trigger is lassoing one of an orphaned symbol's own
+references (no new ink) and pressing "Define/Rename Symbol" — the
+plugin recognizes the orphan because its symbol id simply isn't in the
+table (already pruned by `healTable`), and recreates the definition
+from a *copy* of the lassoed reference's own ink.
+
+**Alternatives rejected** (in order explored):
+- *Draw new ink anywhere, offer to redefine an orphan if one exists*:
+  detecting "does an orphan exist" for every single Define/Rename press
+  would require a full-note scan on every press, including totally
+  unrelated fresh definitions — a real, ongoing cost to the plugin's
+  fastest write path, for a check usually irrelevant.
+- *Maintain a session-scoped "known orphans" list, updated only as a
+  side effect of the automatic ⚠ check and orphan report generation*:
+  avoids the per-press scan cost, but reintroduces the exact class of
+  staleness/exhaustiveness tradeoff CR-004's design discussion worked
+  through at length, plus a genuinely hard sub-problem: previewing a
+  *known* orphan in a picker needs its ink rendered, but
+  `generateLassoPreview` only captures the currently *displayed* page,
+  and an orphan discovered via a note-wide report scan is usually on a
+  different page than wherever the report was generated from.
+- *Render a lightweight vector preview from raw stroke point data
+  instead of a PNG screenshot*: would work uniformly regardless of
+  which page the orphan is on, but requires a new native dependency
+  (no SVG/canvas library exists in this project today), working
+  against this plugin's deliberate minimal-native-footprint build
+  (unused `.so` files are stripped from every package to keep it
+  small).
+- Switching the trigger to "lasso the reference itself" made all three
+  problems disappear at once: no scan needed to detect eligibility
+  (a plain table lookup, already available), no "which orphan"
+  ambiguity to resolve via a list (the user's own selection *is* the
+  answer), and no preview problem (nothing needs previewing — the
+  user is already looking at the ink in question).
+
+**Consequence**: `recoverOrphanAction.ts` is a fairly small, self-
+contained action reusing `findOrphanedReferences` (once, only when
+this specific recovery is invoked) and `buildStrokeLinkEl` — no new
+scanning/caching infrastructure, no new native dependency. A new
+confirm/cancel UI mode was added to `pickerBridge.ts`/`App.tsx` (the
+existing "message" mode only had a single OK button) so the user is
+told what's about to happen before anything is created.

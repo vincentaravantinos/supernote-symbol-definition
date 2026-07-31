@@ -9,12 +9,13 @@ import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
-import {showBusy, setIdle, showMessage, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {showBusy, setIdle, showMessage, showConfirm, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 import {generateUsagesReport} from './logic/usagesReport';
+import {recoverOrphanAction} from './logic/recoverOrphanAction';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -72,6 +73,19 @@ function findDefSymbolId(elements: any[]): string | null {
     if (el?.type === ELEMENT_TYPES.TEXT && tag.kind === 'defmark') return tag.id;
   }
   return null;
+}
+
+// CR-004: distinct symbol ids referenced by the lasso's own ref-tagged
+// stroke elements (a selection isGoToSelection already confirmed is
+// reference-only, no def content).
+function findRefSymbolIds(elements: any[]): string[] {
+  const ids = new Set<string>();
+  for (const el of elements) {
+    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
+    const tag = parseTag(el?.userData);
+    if (tag.kind === 'ref') ids.add(tag.id);
+  }
+  return Array.from(ids);
 }
 
 // ---- motion listener --------------------------------------------------------
@@ -205,7 +219,34 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     try {
       if (buttonId === BTN_DEFINE_ID) {
         if (isGoToSelection(elements)) {
-          resultMessage = 'These are reference strokes — tap them with your finger to jump to the definition.';
+          const refSymbolIds = findRefSymbolIds(elements);
+          if (refSymbolIds.length > 1) {
+            // REQ-094
+            resultMessage = 'Lasso references to only one symbol at a time to recover an orphaned definition.';
+          } else {
+            const [refSymbolId] = refSymbolIds;
+            const {table: refTable} = await ensureHealthy(filePath);
+            if (refTable.symbols.find(s => s.id === refSymbolId)) {
+              // REQ-095: still a live symbol — nothing to recover here.
+              resultMessage = 'This is a reference, not a definition — tap it with your finger to jump to its definition instead.';
+            } else {
+              // REQ-096: orphaned — confirm before creating anything. Show
+              // the view now so the confirm dialog is actually visible (it
+              // stays open for the busy overlay below too if confirmed —
+              // no close/reopen needed in between).
+              try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+              const confirmed = await showConfirm('This action will create a new definition of that symbol next to this reference.');
+              if (confirmed) {
+                showBusy();
+                const sourceStrokes = elements.filter(el => {
+                  if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+                  const tag = parseTag(el?.userData);
+                  return tag.kind === 'ref' && tag.id === refSymbolId;
+                });
+                resultMessage = await recoverOrphanAction(filePath, page, refSymbolId, sourceStrokes);
+              }
+            }
+          }
         } else {
           const symbolId = findDefSymbolId(elements);
           let proceed = true;

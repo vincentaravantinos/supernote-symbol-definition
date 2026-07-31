@@ -12,7 +12,6 @@
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                      |
 | [B-045](BUGS/B-045.md)  | Bug  | Pending | "No orphaned references found." result message doesn't appear                           |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
-| [CR-004](CRS/CR-004.md) | CR   | Escalated | Propose a redefine mechanism directly from orphan detection                           |
 | [CR-010](CRS/CR-010.md) | CR   | Logged  | Drive go-to-definition navigation ourselves instead of relying on the native Link       |
 
 Any operation that shows 'working...' for more than 20s should propose an option to cancel, something along the lines of 'this takes longer than usual, that'S expected but if that's too long for you please cancel'. and then display a cancel button. The plugin collapse_expand has a similar feature feel free to take inspiration.
@@ -46,3 +45,4 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [B-046](BUGS/B-046.md)  | Bug  | Fixed  | Redefine can skip a cross-page copy-pasted duplicate not yet disambiguated                 |
 | [B-047](BUGS/B-047.md)  | Bug  | Fixed  | "Find Usages" can undercount a cross-page copy-pasted duplicate not yet disambiguated       |
 | [B-048](BUGS/B-048.md)  | Bug  | Fixed  | Duplicating a definition (copy-paste) leaves two copies sharing one identity, silently      |
+| [CR-004](CRS/CR-004.md) | CR   | Done   | Recover an orphaned symbol by lassoing one of its own references                            |

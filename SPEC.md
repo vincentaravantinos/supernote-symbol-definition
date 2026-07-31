@@ -112,6 +112,33 @@ was, then lasso the ≝ marker together with the new ink.
   is refused with a message telling the user to delete all but one
   copy first, instead of guessing which copy is authoritative.
 
+### Recover an orphaned symbol
+**Trigger**: user lassoes a single orphaned reference — a reference whose
+symbol currently has no definition — and presses **Define/Rename Symbol**.
+No new ink is needed.
+
+**Outcome**:
+- **REQ-094**: If the lasso contains references to more than one
+  distinct symbol, the operation is refused with a message asking the
+  user to select references to only one symbol at a time.
+- **REQ-095**: If the single referenced symbol still has a live
+  definition (i.e. it isn't actually orphaned), nothing is created or
+  changed — the user is told this is a reference, not something
+  Define/Rename Symbol can act on directly, and pointed at tapping it
+  to jump to its definition instead.
+- **REQ-096**: Otherwise, before creating anything the user is shown an
+  explanation of what is about to happen and must confirm — declining
+  leaves everything unchanged.
+- **REQ-097**: Confirming creates the symbol's new definition from a
+  copy of the lassoed reference's own ink, instead of requiring the
+  user to draw anything new.
+- **REQ-098**: The new definition is placed at a fixed default position
+  on the page (the same placement a freshly inserted reference gets —
+  REQ-021), for the user to drag into place afterward.
+- **REQ-099**: Every reference to that symbol — including the one used
+  as the source — stops being orphaned: its ⚠ marker is removed, since
+  it now points to a real definition again.
+
 ### Orphaned references (automatic, on-page)
 **Trigger**: the user's first settled single-finger tap on a page, after
 arriving on it, when that page holds a reference whose definition has been

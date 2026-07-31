@@ -1,6 +1,6 @@
 import {SymbolRecord} from '../model/types';
 
-type Mode = 'idle' | 'busy' | 'picker' | 'message';
+type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm';
 
 interface PickerState {
   mode: Mode;
@@ -16,6 +16,7 @@ let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: ''};
 let _listener: (() => void) | null = null;
 let _resolve: ((id: string | null) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
+let _resolveConfirm: ((result: boolean) => void) | null = null;
 
 function setState(next: Partial<PickerState>) {
   state = {...state, ...next};
@@ -76,13 +77,28 @@ export function dismissMessage(): void {
   resolve?.();
 }
 
+// Show a yes/no confirmation in the plugin's own view (CR-004) and return a
+// Promise that resolves true (confirmed) or false (cancelled).
+export function showConfirm(text: string): Promise<boolean> {
+  setState({mode: 'confirm', message: text});
+  return new Promise(resolve => { _resolveConfirm = resolve; });
+}
+
+// Called from App.tsx when the user taps "Create definition" or "Cancel".
+export function resolveConfirm(result: boolean): void {
+  const resolve = _resolveConfirm;
+  _resolveConfirm = null;
+  setIdle();
+  resolve?.(result);
+}
+
 // True while something is genuinely waiting on a tap right now (B-039):
 // the one condition that makes a torn-down view provably unrecoverable
-// (nothing can ever resolve `_resolve`/`_resolveMessage` again once the
-// view is gone) — as opposed to still-running background work, which
-// isn't gated by view visibility and may yet finish on its own.
+// (nothing can ever resolve `_resolve`/`_resolveMessage`/`_resolveConfirm`
+// again once the view is gone) — as opposed to still-running background
+// work, which isn't gated by view visibility and may yet finish on its own.
 export function isAwaitingInput(): boolean {
-  return _resolve !== null || _resolveMessage !== null;
+  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null;
 }
 
 // Called by the toolbar handlers in src/index.ts (B-039) when a new press
@@ -99,7 +115,10 @@ export function cancelPending(): void {
   _resolve = null;
   const resolveMessage = _resolveMessage;
   _resolveMessage = null;
+  const resolveConfirm = _resolveConfirm;
+  _resolveConfirm = null;
   setIdle();
   resolve?.(null);
   resolveMessage?.();
+  resolveConfirm?.(false);
 }

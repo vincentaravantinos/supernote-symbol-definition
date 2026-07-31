@@ -3,6 +3,19 @@
 ## Unreleased
 
 ### Improvements
+- Lassoing one of an orphaned symbol's own references and pressing
+  "Define/Rename Symbol" now offers to recover that symbol directly —
+  a copy of the reference's own ink becomes the new definition, so no
+  new ink needs to be drawn. A confirmation ("This action will create
+  a new definition of that symbol next to this reference.") appears
+  before anything is created; declining leaves everything unchanged.
+  Every reference to that symbol, including the one used as the
+  source, stops being orphaned. Lassoing a still-live reference this
+  way now shows a clearer message ("This is a reference, not a
+  definition — tap it with your finger to jump to its definition
+  instead.") instead of only the old redirect hint; lassoing
+  references to more than one symbol at once is refused with a
+  message asking for one at a time.
 - Opening "Use Defined Symbol" and redefining a symbol are both
   noticeably faster now — redefining a symbol with 6 references dropped
   from about 2 minutes 22 seconds to about 23 seconds in testing, by
