@@ -280,7 +280,10 @@ export async function findOrphanedReferences(
       const expandedRefs = refs.flatMap(ref => {
         const instances = reflinksByTag.get(`${symbolId}:${ref.refId}`);
         return instances && instances.length > 0
-          ? instances.map(inst => ({page: inst.page, refId: ref.refId}))
+          // reflinkNumInPage carried through so callers (the orphan
+          // report's preview) can resolve just this one physical
+          // instance's strokes, not every copy sharing this refId.
+          ? instances.map(inst => ({page: inst.page, refId: ref.refId, reflinkNumInPage: inst.numInPage}))
           : [ref];
       });
       return {symbolId, refs: expandedRefs};
@@ -288,6 +291,30 @@ export async function findOrphanedReferences(
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
   console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}, inconclusive=${stoppedDueToFailure}`);
   return {groups, reportPage, inconclusive: stoppedDueToFailure};
+}
+
+// Locate a generated report page by its title tag, without the rest of
+// scanTags's symbol/ref/orphan bookkeeping (CR-002's usages report already
+// has its data from the symbol table — sym.refs — it only needs to find its
+// own previous report page to replace). Deliberately separate from
+// scanTags/findOrphanedReferences: 'report' and 'usagesReport' pages must
+// never be mistaken for each other (each report type only ever replaces its
+// own prior page), so this takes the tag kind to look for explicitly.
+export async function findReportPage(
+  filePath: string,
+  kind: 'report' | 'usagesReport',
+): Promise<number | null> {
+  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  const total: number | null = typeof totalRes?.result === 'number' ? totalRes.result : null;
+  if (total === null) return null;
+
+  for (let page = 0; page < total; page++) {
+    const res: any = await getElementsWithRetry(filePath, page);
+    if (!res?.success) continue;
+    const elements: any[] = res.result ?? [];
+    if (elements.some(el => parseTag(el?.userData).kind === kind)) return page;
+  }
+  return null;
 }
 
 // Call at the start of every user-triggered operation. Returns the

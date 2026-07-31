@@ -172,6 +172,48 @@ Symbol**).
   left margin must be wide enough on its own, independent of whatever the
   right margin needs.
 
+### Find usages
+**Trigger**: user lassoes a symbol's definition — the selection must include
+the ≝ marker, the same recognition **Redefine** uses to identify which
+symbol is meant — and presses **Find Usages**, a button distinct
+from **Define/Rename Symbol**.
+
+**Outcome**:
+- **REQ-070**: The plugin scans the whole note (every page) for every
+  reference to that specific symbol — not just orphaned ones, and not
+  limited to the current page.
+- REQ-031 (see "Use a defined symbol" above) also applies here: the scan
+  can take a noticeable moment on a large note, so a "Working…" indicator
+  is shown for its duration.
+- **REQ-071**: The report is written to a single page, appended at the
+  very end of the note (same placement rule and rationale as the orphan
+  report — REQ-062).
+- **REQ-072**: The report starts with a small ink preview of the
+  symbol's own definition, so the user can confirm which symbol the
+  report is about.
+- **REQ-073**: Each usage is listed as one tappable entry, labeled with
+  its page number.
+- **REQ-074**: Tapping an entry navigates to that reference's page, the
+  same way tapping a normal reference does (REQ-030).
+- **REQ-075**: Repeat use replaces the previous usages-report page
+  rather than appending another one — the report is a snapshot at
+  generation time, same model as the orphan report (REQ-066). This
+  holds even across different symbols: generating a usages report for
+  one symbol replaces whatever usages-report page existed before, even
+  if it was for a different symbol — there is at most one usages-report
+  page at a time.
+- **REQ-076**: If the symbol has no usages at all, the report says so
+  ("No usages found for this symbol.") instead of showing an empty
+  page. If a previous usages-report page still exists, it is removed
+  (same rationale as REQ-067).
+- **REQ-077**: If there are more usages than fit legibly on one page,
+  the report is capped and says so ("+N more usage(s) — not shown")
+  rather than growing unbounded or spilling onto additional pages (same
+  page-cap mechanism as the orphan report — REQ-068 — without the
+  "resolve some" framing, since usages aren't a problem to fix).
+- REQ-069 (see "Inspect orphaned references" above) also applies here:
+  row content keeps clear of the device's own on-screen chrome.
+
 ## Persistence requirements
 
 - **REQ-080** (**Hard requirement**, as for every Supernote plugin): state

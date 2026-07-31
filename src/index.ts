@@ -1,6 +1,6 @@
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {
-  BTN_DEFINE_ID,
+  BTN_DEFINE_ID, BTN_USAGES_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
 } from './constants';
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
@@ -14,6 +14,7 @@ import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
+import {generateUsagesReport} from './logic/usagesReport';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -23,8 +24,10 @@ import {generateOrphanReport} from './logic/orphanReport';
 // refresh") — otherwise the reveal can paint the stale pre-message content
 // and nothing then forces a second paint.
 async function showResultMessage(text: string): Promise<void> {
+  console.log(`${LOG} [B-045] showResultMessage: setting message state t=${Date.now()}`);
   const dismissed = showMessage(text);
   try { await PluginManager.showPluginView(); } catch {}
+  console.log(`${LOG} [B-045] showResultMessage: showPluginView resolved t=${Date.now()}`);
   try {
     await dismissed;
   } finally {
@@ -111,7 +114,24 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
 
-  if (page !== _motionPage || filePath !== _motionFile) return;
+  if (page !== _motionPage || filePath !== _motionFile) {
+    console.log(`${LOG} [B-044] onMotionUp: page/file guard bailed page=${page} _motionPage=${_motionPage} fileMatch=${filePath === _motionFile}`);
+    return;
+  }
+
+  // B-027: a plain tap (not a swipe) on a page-turn-sensitive native UI
+  // zone can still trigger a native page transition (onTurnPageClick ->
+  // turnPage -> saveNoteData) — the guard above only catches a page
+  // change that had already happened by its own read, not one that starts
+  // moments later. Re-checking immediately before the getElements-
+  // triggering call below narrows (does not eliminate) that race: calling
+  // getElements while native is mid-transition crashes it (B-007/B-008's
+  // mechanism, confirmed recurring via this tap-triggered path too).
+  const recheckRes: any = await PluginCommAPI.getCurrentPageNum();
+  if (!recheckRes?.success || recheckRes.result !== page) {
+    console.log(`${LOG} [B-027] onMotionUp: page changed between checks (was ${page}, now ${recheckRes?.result}) — bailing before ensurePageLoaded`);
+    return;
+  }
 
   await ensurePageLoaded(filePath, page);
   await sweepActiveHL(filePath, page);
@@ -225,6 +245,15 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             }
           }
         }
+      } else if (buttonId === BTN_USAGES_ID) {
+        const symbolId = findDefSymbolId(elements);
+        if (!symbolId) {
+          resultMessage = 'Lasso a symbol\'s definition (including its ≝ marker) and try again.';
+        } else {
+          showBusy();
+          try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+          resultMessage = await generateUsagesReport(filePath, symbolId);
+        }
       }
     } finally {
       for (const el of elements) { try { el.recycle?.(); } catch {} }
@@ -331,9 +360,12 @@ export async function handleInspectOrphansButton(): Promise<void> {
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
+      console.log(`${LOG} [B-045] handleInspectOrphansButton: before closePluginView t=${Date.now()}`);
       try { await PluginManager.closePluginView(); } catch {}
+      console.log(`${LOG} [B-045] handleInspectOrphansButton: after closePluginView t=${Date.now()}`);
     }
   }
 
+  console.log(`${LOG} [B-045] handleInspectOrphansButton: resultMessage=${JSON.stringify(resultMessage)} t=${Date.now()}`);
   if (resultMessage) await showResultMessage(resultMessage);
 }

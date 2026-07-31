@@ -18,6 +18,11 @@ export const BTN_USE_NAME = 'Use Symbol';
 export const BTN_INSPECT_ID   = 205;
 export const BTN_INSPECT_NAME = 'Generate Orphan Report';
 
+// Lasso-toolbar button (type 2), like BTN_DEFINE_ID — selection must include
+// a symbol's ≝ marker (CR-002).
+export const BTN_USAGES_ID   = 202;
+export const BTN_USAGES_NAME = 'Find Usages';
+
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
   STROKE:             0,
@@ -48,6 +53,7 @@ export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';
 export const TAG_REPORT   = 'SD_REPORT:'; // marks the orphan-report page's title element
+export const TAG_USAGES_REPORT = 'SD_UREPORT:'; // marks the usages-report page's title element (CR-002) — distinct from TAG_REPORT so the two report pages can't be mistaken for each other
 
 export const SCHEMA_V = 1;
 
@@ -85,6 +91,7 @@ export const WARN_SIZE      = 55;
 // per orphaned reference per group, plus a page title. Groups are capped by
 // vertical space (height budget), not a flat row count.
 export const REPORT_TITLE_TEXT       = 'Orphaned References Report';
+export const USAGES_REPORT_TITLE_TEXT = 'Symbol Usages Report';
 export const REPORT_TITLE_FONT_SIZE  = 36;
 export const REPORT_ROW_FONT_SIZE    = 28;
 export const REPORT_MARGIN_LEFT      = 160; // px — clears the device's left-side toolbar

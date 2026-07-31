@@ -9,17 +9,17 @@ import {
 import {OrphanGroup, PageSize} from '../model/types';
 import {buildReportTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
-import {resolveRefInstanceOnPage} from './resolve';
+import {resolveRefInstanceOnPage, resolveReflinkInstanceStrokes} from './resolve';
 import {findOrphanedReferences} from './symbolTable';
 import {checkOrphanedRefs} from './orphanWarning';
 
-async function buildTitleEl(page: number, pageSize: PageSize): Promise<any | null> {
+export async function buildTitleEl(page: number, pageSize: PageSize, titleText: string, tag: string): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
   if (!res?.success || !res.result) return null;
   const el: any = res.result;
   el.textBox = {
     fontSize:           REPORT_TITLE_FONT_SIZE,
-    textContentFull:    REPORT_TITLE_TEXT,
+    textContentFull:    titleText,
     textRect:           {left: REPORT_MARGIN_LEFT, top: 20, right: pageSize.width - REPORT_MARGIN_RIGHT, bottom: REPORT_TITLE_HEIGHT},
     textAlign:          0,
     textBold:           1,
@@ -28,22 +28,31 @@ async function buildTitleEl(page: number, pageSize: PageSize): Promise<any | nul
     textFrameStyle:     0,
     textEditable:       0,
   };
-  el.userData = buildReportTag();
+  el.userData = tag;
   el.pageNum  = page;
   return el;
 }
 
 // Copies one representative reference's own strokes (shrunk to fit) as a
 // visual preview of the group's now-undefined symbol, positioned at `top`.
-async function buildGroupPreviewEls(
+export async function buildGroupPreviewEls(
   filePath: string,
   group: OrphanGroup,
   reportPage: number,
   reportPageSize: PageSize,
   top: number,
+  tag: string,
 ): Promise<any[]> {
   const ref = group.refs[0];
-  const tagged = await resolveRefInstanceOnPage(filePath, ref.page, group.symbolId, ref.refId);
+  // B-042: several copy-pasted, not-yet-disambiguated duplicates can
+  // share one refId — resolving by refId alone would return every
+  // copy's strokes combined into one oversized preview. Resolve just
+  // this one instance's own strokes via its reflink's controlTrailNums
+  // when available; fall back to the old by-tag lookup otherwise (e.g.
+  // a genuinely orphaned single reference with no duplicates).
+  const tagged = ref.reflinkNumInPage !== undefined
+    ? await resolveReflinkInstanceStrokes(filePath, ref.page, ref.reflinkNumInPage)
+    : await resolveRefInstanceOnPage(filePath, ref.page, group.symbolId, ref.refId);
   if (tagged.length === 0) return [];
 
   const serialized = (
@@ -85,12 +94,12 @@ async function buildGroupPreviewEls(
   };
 
   const els = await Promise.all(
-    serialized.map(s => buildStroke(s, reportPage, buildReportTag(), emrDelta, reportPageSize, undefined, scale)),
+    serialized.map(s => buildStroke(s, reportPage, tag, emrDelta, reportPageSize, undefined, scale)),
   );
   return els.filter((e): e is NonNullable<typeof e> => e !== null);
 }
 
-async function buildRowLinkEl(
+export async function buildRowLinkEl(
   filePath: string,
   page: number,
   pageSize: PageSize,
@@ -121,17 +130,10 @@ async function buildRowLinkEl(
   return el;
 }
 
-// B-040: `withinGroup` distinguishes "this symbol has more references
-// than fit" (rendered inside a truncated group) from the original
-// "there are more orphaned groups entirely" note — both can appear
-// together on the same report.
-async function buildTruncationEl(page: number, pageSize: PageSize, extraCount: number, top: number, withinGroup: boolean): Promise<any | null> {
+export async function buildTruncationEl(page: number, pageSize: PageSize, text: string, top: number): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
   if (!res?.success || !res.result) return null;
   const el: any = res.result;
-  const text = withinGroup
-    ? `+${extraCount} more reference(s) for this symbol — resolve some and re-run`
-    : `+${extraCount} more group(s) — resolve some and re-run`;
   el.textBox = {
     fontSize:           REPORT_ROW_FONT_SIZE,
     textContentFull:    text,
@@ -147,7 +149,7 @@ async function buildTruncationEl(page: number, pageSize: PageSize, extraCount: n
   return el;
 }
 
-function groupHeight(group: OrphanGroup): number {
+export function groupHeight(group: OrphanGroup): number {
   return REPORT_PREVIEW_HEIGHT + group.refs.length * REPORT_ROW_HEIGHT + REPORT_GROUP_GAP;
 }
 
@@ -254,12 +256,12 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   }
   let truncatedGroupCount = groups.length - includedGroups.length;
 
-  const titleEl = await buildTitleEl(reportPage, pageSize);
+  const titleEl = await buildTitleEl(reportPage, pageSize, REPORT_TITLE_TEXT, buildReportTag());
   const elements: any[] = titleEl ? [titleEl] : [];
 
   let y = REPORT_TITLE_HEIGHT;
   for (const group of includedGroups) {
-    const previewEls = await buildGroupPreviewEls(filePath, group, reportPage, pageSize, y);
+    const previewEls = await buildGroupPreviewEls(filePath, group, reportPage, pageSize, y, buildReportTag());
     elements.push(...previewEls);
     y += REPORT_PREVIEW_HEIGHT;
 
@@ -286,7 +288,7 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     const needsOwnNote = fittableRows < group.refs.length;
     if (needsOwnNote) fittableRows = Math.max(0, fittableRows - 1);
 
-    const previewEls = await buildGroupPreviewEls(filePath, group, reportPage, pageSize, y);
+    const previewEls = await buildGroupPreviewEls(filePath, group, reportPage, pageSize, y, buildReportTag());
     elements.push(...previewEls);
     y += REPORT_PREVIEW_HEIGHT;
 
@@ -299,7 +301,8 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     }
 
     if (needsOwnNote) {
-      const ownNoteEl = await buildTruncationEl(reportPage, pageSize, group.refs.length - fittableRows, y, true);
+      const text = `+${group.refs.length - fittableRows} more reference(s) for this symbol — resolve some and re-run`;
+      const ownNoteEl = await buildTruncationEl(reportPage, pageSize, text, y);
       if (ownNoteEl) elements.push(ownNoteEl);
       y += REPORT_ROW_HEIGHT;
     }
@@ -307,7 +310,8 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   }
 
   if (truncatedGroupCount > 0) {
-    const truncationEl = await buildTruncationEl(reportPage, pageSize, truncatedGroupCount, y, false);
+    const text = `+${truncatedGroupCount} more group(s) — resolve some and re-run`;
+    const truncationEl = await buildTruncationEl(reportPage, pageSize, text, y);
     if (truncationEl) elements.push(truncationEl);
   }
 

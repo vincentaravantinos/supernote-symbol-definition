@@ -22,7 +22,7 @@ expected:
   - The symbol appears in the "Use Defined Symbol" picker with a preview
     matching what you wrote.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -52,7 +52,7 @@ expected:
     underlined (no ≝ marker).
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -80,12 +80,11 @@ expected:
     outline, visible without any further action.
   - After the next tap on that page, the highlight is gone (swept).
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+    - status: fail
+      note: it navigated but the frame didn't show. Then I swiped page and tried again
+        and it worked. See B-044.
 ```
 
 ---
@@ -277,20 +276,19 @@ title: Orphan report page-cap with many groups
 traces_to:
   - REQ-068
 steps:
-  - Create enough distinct orphaned symbols/groups (each with a modest,
-    similar reference count) that they cannot all fit legibly on one
-    report page.
+  - Create enough distinct orphaned symbols/groups that they cannot all fit
+    legibly on one report page.
   - Run "Generate Orphan Report".
 expected:
-  - The report shows at least one whole group's content (never appears
-    empty).
-  - Groups that are shown are shown whole (never cuts a group's own
-    reference list mid-way).
+  - The report shows only whole groups (never cuts a group off mid-list).
   - The report ends with a "+N more group(s) — resolve some and re-run" note
     instead of overflowing onto a second page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-07-31
+  checks:
+    - status: fail
+      note: it shows only '+3 more group(s)', would be ok if we were at the end of the
+        page but we don't even reach that.
 ```
 
 ---
@@ -527,28 +525,95 @@ last_result:
 
 ---
 
-### TC-018 — Orphan report with a single group too large to ever fit whole
+### TC-018 — Find Usages: basic report
 
 ```yaml
 id: TC-018
-title: Orphan report with a single group too large to ever fit whole
+title: Find Usages generates a report of all of a symbol's usages
 traces_to:
-  - REQ-068
+  - REQ-070
+  - REQ-072
+  - REQ-073
+  - REQ-074
 steps:
-  - Create one symbol with enough copy-pasted orphaned references that its
-    own group (preview plus all its reference rows) alone exceeds one
-    report page's available height.
-  - Run "Generate Orphan Report".
-  - Repeat with at least one additional, separate orphaned symbol also
-    present (so a group is truncated beyond the oversized one too).
+  - Pick a symbol with a handful of references on other pages.
+  - Lasso its definition, including the ≝ marker.
+  - Press "Find Usages".
 expected:
-  - The report is not empty — it shows the oversized group's preview and
-    as many of its own reference rows as fit.
-  - The oversized group ends with its own "+M more reference(s) for this
-    symbol — resolve some and re-run" note.
-  - When another orphaned symbol also exists beyond the oversized one,
-    the report additionally ends with the usual "+N more group(s) —
-    resolve some and re-run" note.
+  - A report page is appended at the end of the note, starting with a
+    small ink preview of the symbol's own definition.
+  - Each usage is listed as one tappable entry labeled with its page
+    number.
+  - Tapping an entry navigates to that reference's page.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-019 — Find Usages: symbol with no usages
+
+```yaml
+id: TC-019
+title: Find Usages on a symbol with zero references
+traces_to:
+  - REQ-076
+steps:
+  - Define a symbol and do not insert any references to it.
+  - Lasso its definition, including the ≝ marker.
+  - Press "Find Usages".
+expected:
+  - The result message says "No usages found for this symbol." instead
+    of showing an empty report page.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-020 — Find Usages: repeat use replaces the previous usages report only
+
+```yaml
+id: TC-020
+title: Repeat "Find Usages" replaces its own report page, independent of the orphan report
+traces_to:
+  - REQ-075
+steps:
+  - Run "Find Usages" on one symbol with at least one usage.
+  - Run "Find Usages" again on a different symbol with at least one
+    usage.
+  - If the note has any orphaned references, also run "Generate Orphan
+    Report" before and after the two steps above.
+expected:
+  - Only one usages-report page exists at a time — the second run
+    replaces the first symbol's report rather than leaving both.
+  - The orphan report's own page (if any) is unaffected by either
+    "Find Usages" run.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-021 — Find Usages: page-cap when too many usages
+
+```yaml
+id: TC-021
+title: Find Usages caps its report when usages don't fit on one page
+traces_to:
+  - REQ-077
+steps:
+  - Create enough references to one symbol that they cannot all fit
+    legibly on one report page.
+  - Lasso its definition, including the ≝ marker.
+  - Press "Find Usages".
+expected:
+  - The report shows as many usages as fit, then ends with a "+N more
+    usage(s) — not shown" note instead of overflowing onto a second
+    page.
 last_result:
   date: null
   checks: null

@@ -553,3 +553,55 @@ listen.
 **Consequence**: fixes the mechanism once, for every current and future
 call site, instead of per-call-site timing workarounds. No polling, no
 timeout to tune.
+
+---
+
+## 2026-07-31 — "Find Usages" trigger: lasso + button, not a picker (CR-002)
+
+**Decision**: "Find Usages" is triggered by lassoing a symbol's
+definition (selection must include its ≝ marker, same recognition
+Redefine uses) plus a new lasso-toolbar button — not a sidebar button
+that opens a symbol picker.
+
+**Alternatives rejected**:
+- *Sidebar button + picker* (like "Use Defined Symbol"): would need a
+  new picker UI flow for a case that already has a simpler answer —
+  the user is typically looking at the specific symbol's definition
+  already when they want to know where it's used, so lassoing it
+  directly needs no separate selection step.
+- *Native context menu*: the original request said "context menu," but
+  no such mechanism is documented for this SDK (no mention in
+  SDK_DOC.md) — only lasso+button and sidebar buttons exist as trigger
+  surfaces today.
+
+**Consequence**: reuses `findDefSymbolId` (already used by Redefine) to
+identify the symbol from the lasso selection — no new selection UI code
+at all.
+
+## 2026-07-31 — "Find Usages" report always uses single-group row truncation (CR-002)
+
+**Decision**: `usagesReport.ts` renders its one symbol's usages using
+the same row-truncation arithmetic `orphanReport.ts`'s B-040 branch
+uses, but takes that path unconditionally — there's no "cap by whole
+groups" step, since a usages report only ever has exactly one group
+(the symbol itself).
+
+**Alternatives rejected**:
+- *Reuse `generateOrphanReport`'s whole-groups-cap loop generalized to
+  a list of one*: unnecessary — a list-of-one whole-groups cap either
+  always fits (making the loop redundant) or never fits (immediately
+  falling through to the exact same single-group path anyway).
+
+**Consequence**: found one bug from this reuse that the original B-040
+code never hit — the row-truncation arithmetic assumed it was only ever
+reached once a group was *already known* not to fit whole (guaranteeing
+`fittableRows < refs.length`), which doesn't hold when this path is
+taken unconditionally. Fixed by capping the loop bound to
+`refs.length` explicitly rather than relying on that inherited
+precondition.
+
+**Deferred**: extracting a shared helper for this duplicated
+orchestration (and for the old-report-page removal/shift logic both
+report types need) was deliberately postponed until this feature was
+confirmed working on-device — see `PLAN.md`'s step 9 at the time (now
+removed after CR-002 closed); revisit if picked up later.
