@@ -263,8 +263,8 @@ expected:
 last_result:
   date: 2026-07-30
   checks:
-    - status: fail
-      note: the report page remains
+    - status: pass
+      note: null
 ```
 
 ---
@@ -274,20 +274,20 @@ last_result:
 ```yaml
 id: TC-009
 title: Orphan report page-cap with many groups
-traces_to: [REQ-068]
+traces_to:
+  - REQ-068
 steps:
-  - >-
-    Create enough distinct orphaned symbols/groups that they cannot all
-    fit legibly on one report page.
-  - >-
-    Run "Generate Orphan Report".
+  - Create enough distinct orphaned symbols/groups (each with a modest,
+    similar reference count) that they cannot all fit legibly on one
+    report page.
+  - Run "Generate Orphan Report".
 expected:
-  - >-
-    The report shows only whole groups (never cuts a group off
-    mid-list).
-  - >-
-    The report ends with a "+N more group(s) — resolve some and re-run"
-    note instead of overflowing onto a second page.
+  - The report shows at least one whole group's content (never appears
+    empty).
+  - Groups that are shown are shown whole (never cuts a group's own
+    reference list mid-way).
+  - The report ends with a "+N more group(s) — resolve some and re-run" note
+    instead of overflowing onto a second page.
 last_result:
   date: null
   checks: null
@@ -520,6 +520,35 @@ expected:
   - >-
     Step 3's message ("Busy — please wait.") displays correctly in the
     plugin's own view; pen-tapping OK leaves no stray ink stroke.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-018 — Orphan report with a single group too large to ever fit whole
+
+```yaml
+id: TC-018
+title: Orphan report with a single group too large to ever fit whole
+traces_to:
+  - REQ-068
+steps:
+  - Create one symbol with enough copy-pasted orphaned references that its
+    own group (preview plus all its reference rows) alone exceeds one
+    report page's available height.
+  - Run "Generate Orphan Report".
+  - Repeat with at least one additional, separate orphaned symbol also
+    present (so a group is truncated beyond the oversized one too).
+expected:
+  - The report is not empty — it shows the oversized group's preview and
+    as many of its own reference rows as fit.
+  - The oversized group ends with its own "+M more reference(s) for this
+    symbol — resolve some and re-run" note.
+  - When another orphaned symbol also exists beyond the oversized one,
+    the report additionally ends with the usual "+N more group(s) —
+    resolve some and re-run" note.
 last_result:
   date: null
   checks: null

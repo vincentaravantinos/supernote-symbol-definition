@@ -161,7 +161,12 @@ Symbol**).
   list did), the report is capped by whole groups — never cutting a group
   off mid-list — and says so ("+N more group(s) — resolve some and
   re-run") rather than growing unbounded or spilling onto additional
-  pages.
+  pages. Exception: if a single group's own reference count alone
+  exceeds one page's available height (so no group would ever fit
+  whole), that group's own row list is truncated too, with its own
+  "+M more reference(s) for this symbol — resolve some and re-run" note
+  — so the report always shows at least one group's real content instead
+  of appearing empty.
 - **REQ-069**: Row content keeps clear of the device's own on-screen
   chrome (the left-side toolbar), which a uniform margin does not — the
   left margin must be wide enough on its own, independent of whatever the

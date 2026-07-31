@@ -121,13 +121,20 @@ async function buildRowLinkEl(
   return el;
 }
 
-async function buildTruncationEl(page: number, pageSize: PageSize, extraGroupCount: number, top: number): Promise<any | null> {
+// B-040: `withinGroup` distinguishes "this symbol has more references
+// than fit" (rendered inside a truncated group) from the original
+// "there are more orphaned groups entirely" note — both can appear
+// together on the same report.
+async function buildTruncationEl(page: number, pageSize: PageSize, extraCount: number, top: number, withinGroup: boolean): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
   if (!res?.success || !res.result) return null;
   const el: any = res.result;
+  const text = withinGroup
+    ? `+${extraCount} more reference(s) for this symbol — resolve some and re-run`
+    : `+${extraCount} more group(s) — resolve some and re-run`;
   el.textBox = {
     fontSize:           REPORT_ROW_FONT_SIZE,
-    textContentFull:    `+${extraGroupCount} more group(s) — resolve some and re-run`,
+    textContentFull:    text,
     textRect:           {left: REPORT_MARGIN_LEFT, top, right: pageSize.width - REPORT_MARGIN_RIGHT, bottom: top + REPORT_ROW_HEIGHT - 10},
     textAlign:          0,
     textBold:           0,
@@ -245,7 +252,7 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     usedHeight += h;
     includedGroups.push(group);
   }
-  const truncatedGroupCount = groups.length - includedGroups.length;
+  let truncatedGroupCount = groups.length - includedGroups.length;
 
   const titleEl = await buildTitleEl(reportPage, pageSize);
   const elements: any[] = titleEl ? [titleEl] : [];
@@ -266,8 +273,41 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     y += REPORT_GROUP_GAP;
   }
 
+  // B-040: a single group whose own reference count alone exceeds one
+  // page's available height would otherwise leave includedGroups empty
+  // and the report showing nothing at all. Fall back to truncating that
+  // group's own rows instead, so at least some real content shows.
+  if (includedGroups.length === 0 && groups.length > 0) {
+    const group = groups[0];
+    truncatedGroupCount = groups.length - 1;
+    const reserveOuterNote = truncatedGroupCount > 0 ? REPORT_ROW_HEIGHT : 0;
+    const rowSpace = availableHeight - REPORT_PREVIEW_HEIGHT - REPORT_GROUP_GAP - reserveOuterNote;
+    let fittableRows = Math.max(0, Math.floor(rowSpace / REPORT_ROW_HEIGHT));
+    const needsOwnNote = fittableRows < group.refs.length;
+    if (needsOwnNote) fittableRows = Math.max(0, fittableRows - 1);
+
+    const previewEls = await buildGroupPreviewEls(filePath, group, reportPage, pageSize, y);
+    elements.push(...previewEls);
+    y += REPORT_PREVIEW_HEIGHT;
+
+    for (let i = 0; i < fittableRows; i++) {
+      const ref = group.refs[i];
+      const label = `Ref ${i + 1}/${group.refs.length} · page ${ref.page + 1}`;
+      const rowEl = await buildRowLinkEl(filePath, reportPage, pageSize, label, ref.page, y);
+      if (rowEl) elements.push(rowEl);
+      y += REPORT_ROW_HEIGHT;
+    }
+
+    if (needsOwnNote) {
+      const ownNoteEl = await buildTruncationEl(reportPage, pageSize, group.refs.length - fittableRows, y, true);
+      if (ownNoteEl) elements.push(ownNoteEl);
+      y += REPORT_ROW_HEIGHT;
+    }
+    y += REPORT_GROUP_GAP;
+  }
+
   if (truncatedGroupCount > 0) {
-    const truncationEl = await buildTruncationEl(reportPage, pageSize, truncatedGroupCount, y);
+    const truncationEl = await buildTruncationEl(reportPage, pageSize, truncatedGroupCount, y, false);
     if (truncationEl) elements.push(truncationEl);
   }
 
