@@ -83,6 +83,14 @@
   needed).
 - Plugin now cleans up leftover install artifacts from previous versions on
   startup, reclaiming the space that PluginHost accumulates across reinstalls.
+- New lasso-toolbar button, "Find Usages": lasso a symbol's definition
+  (including its ≝ marker) to generate a report of every usage of that
+  symbol across the note, in the same format as the orphan report — an
+  ink preview of the definition, one tappable entry per usage, and a
+  "+N more usage(s)" note if there are too many to list on one page.
+  Repeat use replaces the previous usages report rather than piling up
+  new ones; independent of the orphan report (generating one never
+  removes the other).
 
 ### Bug fixes
 - **B-038**: A note's symbol definitions/references can no longer be
@@ -124,6 +132,13 @@
   reference's identity tag onto every copy, and disambiguating that only
   ever happened via "Use Symbol"/"Define/Rename Symbol" — orphan
   detection and warnings never triggered it, so they saw N copies as one.
+- **B-043**: "Generate Orphan Report" now shows a single representative
+  copy's ink in a group's preview, even when that symbol has several
+  copy-pasted, not-yet-disambiguated duplicates. Root cause: B-042 made
+  the report's row list and warning markers per-instance, but the
+  preview still resolved every stroke sharing that reference's tag —
+  since duplicates share one tag until disambiguated, this pulled in
+  every copy's ink overlaid into one image.
 - **B-040**: "Generate Orphan Report" no longer shows a blank page when a
   single symbol has more orphaned references than fit on one page by
   itself. It now shows that symbol's preview and as many references as
