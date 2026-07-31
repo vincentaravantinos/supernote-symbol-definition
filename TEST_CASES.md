@@ -373,9 +373,8 @@ last_result:
 
 ```yaml
 id: TC-013
-title: Survives a page insert/delete elsewhere in the note
-traces_to: [REQ-092]
-known_limitation: Currently unmet — known v1 limitation, BUGS/B-013.md
+title: Survives its definition relocating to a different page, by any means
+traces_to: [REQ-092, REQ-093]
 steps:
   - >-
     Define a symbol on some page, and use it as a reference on a later
@@ -385,13 +384,21 @@ steps:
     via the device's own page-management UI, not the plugin).
   - >-
     Press "Use Defined Symbol" and "Go to definition" on the reference.
+  - >-
+    Separately (fresh setup, or continuing on the same note): cut the
+    definition's ink (device cut, not the plugin) and paste it onto a
+    different page than it was on. Repeat the "Use Defined Symbol" /
+    "Go to definition" check from the previous step.
 expected:
   - >-
-    The symbol is still listed.
+    After the page insert/delete: the symbol is still listed, and the
+    reference still navigates to the definition correctly.
   - >-
-    The reference still navigates to the definition correctly. Known to
-    currently fail (B-013) — record the actual failure mode observed, if
-    any, in this check's note.
+    After the cut-and-paste: the symbol is still listed, and the
+    reference still navigates to the definition's new page correctly —
+    a page-count-based check alone would miss this case (page count is
+    unchanged), so this specifically verifies the fix isn't keyed only
+    to page insert/delete (BUGS/B-013.md).
 last_result:
   date: null
   checks: null
@@ -614,6 +621,107 @@ expected:
   - The report shows as many usages as fit, then ends with a "+N more
     usage(s) — not shown" note instead of overflowing onto a second
     page.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-022 — Redefine updates a cross-page copy-pasted duplicate reference (B-046)
+
+```yaml
+id: TC-022
+title: Redefine updates a cross-page copy-pasted duplicate reference (B-046)
+traces_to:
+  - REQ-044
+steps:
+  - Define a symbol and insert one reference to it via "Use Defined
+    Symbol".
+  - Copy that reference's ink (device copy/paste, not the plugin) and
+    paste it onto a different page than the original.
+  - Immediately redefine the symbol (before performing any other
+    plugin operation).
+expected:
+  - Both the original reference and the cross-page pasted duplicate
+    show the new definition's ink — neither is left showing the old
+    shape.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-023 — Find Usages counts a cross-page copy-pasted duplicate reference (B-047)
+
+```yaml
+id: TC-023
+title: Find Usages counts a cross-page copy-pasted duplicate reference (B-047)
+traces_to:
+  - REQ-070
+steps:
+  - Define a symbol and insert one reference to it via "Use Defined
+    Symbol".
+  - Copy that reference's ink (device copy/paste, not the plugin) and
+    paste it onto a different page than the original.
+  - Immediately press "Find Usages" on that symbol (before performing
+    any other plugin operation).
+expected:
+  - The report lists both the original reference and the cross-page
+    pasted duplicate — not just the original.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-024 — Redefine refuses a duplicated definition instead of corrupting it (B-048)
+
+```yaml
+id: TC-024
+title: Redefine refuses a duplicated definition instead of corrupting it (B-048)
+traces_to:
+  - REQ-048
+steps:
+  - Define a symbol.
+  - Copy its ink (strokes + ≝ marker) and paste a duplicate — try
+    both a same-page paste and a different-page paste as separate
+    cases.
+  - Lasso one of the two copies (either one) together with new ink and
+    press "Define/Rename Symbol".
+expected:
+  - The operation is refused with a message naming more than one
+    definition was found, listing the pages — neither copy's ink is
+    touched.
+  - After deleting one of the two copies by hand, redefining again
+    (same steps) succeeds normally against the one remaining copy.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-025 — Find Usages refuses a duplicated definition (B-048)
+
+```yaml
+id: TC-025
+title: Find Usages refuses a duplicated definition (B-048)
+traces_to:
+  - REQ-078
+steps:
+  - Define a symbol.
+  - Copy its ink (strokes + ≝ marker) and paste a duplicate — try
+    both a same-page paste and a different-page paste as separate
+    cases.
+  - Lasso either copy's marker and press "Find Usages".
+expected:
+  - The operation is refused with a message naming more than one
+    definition was found, listing the pages — no report is generated.
+  - After deleting one of the two copies by hand, "Find Usages" (same
+    steps) succeeds normally against the one remaining copy.
 last_result:
   date: null
   checks: null

@@ -107,6 +107,10 @@ was, then lasso the ≝ marker together with the new ink.
 - **REQ-047**: Redefining a symbol (REQ-044) with a handful of
   references completes within roughly ten to fifteen seconds, not
   minutes.
+- **REQ-048**: If more than one physical definition exists for the same
+  symbol (e.g. from copy-pasting a definition), redefining that symbol
+  is refused with a message telling the user to delete all but one
+  copy first, instead of guessing which copy is authoritative.
 
 ### Orphaned references (automatic, on-page)
 **Trigger**: the user's first settled single-finger tap on a page, after
@@ -117,8 +121,7 @@ deleted by hand.
 - **REQ-050**: A ⚠ marker is inserted next to the orphaned reference.
 - **REQ-051**: Detection is per-page and touch-driven when tap-triggered
   — it does not fire on page-turn arrival by itself (swipe) or on
-  pen/stylus input; only a settled finger tap triggers it that way. See
-  `BUGS/B-012.md` for why.
+  pen/stylus input; only a settled finger tap triggers it that way.
 - **REQ-052**: A new tap does not insert
   duplicate markers on a page already warned (tap-triggered).
 
@@ -213,6 +216,10 @@ from **Define/Rename Symbol**.
   "resolve some" framing, since usages aren't a problem to fix).
 - REQ-069 (see "Inspect orphaned references" above) also applies here:
   row content keeps clear of the device's own on-screen chrome.
+- **REQ-078**: If more than one physical definition exists for the same
+  symbol, generating its usages report is refused with the same message
+  as redefining (REQ-048), instead of guessing which copy is
+  authoritative.
 
 ## Persistence requirements
 
@@ -235,11 +242,11 @@ from **Define/Rename Symbol**.
   deleted this way, its remaining references become orphaned (see
   "Orphaned references" above). If a reference is deleted this way, it
   simply disappears like any other ink.
-- **REQ-092** (currently unmet — known v1 limitation, tracked as
-  `BUGS/B-013.md`): Inserting or deleting a page anywhere in the note
-  shall not cause an existing definition or reference to be mistaken for
-  deleted. Today it can be: ink that only moved to a different page may
-  be wrongly treated as gone. The orphan-report feature works around
-  part of the exposure by always appending its own page at the very end
-  of the note rather than next to the user's current page (see REQ-062,
-  DECISIONS.md).
+- **REQ-092**: Inserting or deleting a page elsewhere in the note does
+  not cause an existing definition or reference to be mistaken for
+  deleted — the symbol is still listed and its references still navigate
+  to the definition correctly.
+- **REQ-093**: Cutting and pasting a definition's or reference's ink onto
+  a different page does not cause it to be mistaken for deleted either —
+  same guarantee as REQ-092, for this other way content can end up on a
+  different page.

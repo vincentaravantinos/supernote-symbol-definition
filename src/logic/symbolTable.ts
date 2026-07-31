@@ -133,6 +133,11 @@ interface ScanResult {
   // (CR-006): the reflink's own controlTrailNums unambiguously owns its
   // strokes, so no spatial guessing is needed to tell instances apart.
   reflinksByTag: Map<string, Array<{page: number; numInPage: number}>>;
+  // Every page where a 'def'-kind (not 'defm'/'defmark') anchor stroke was
+  // seen for a given symbol id (B-048) — exactly one such stroke exists per
+  // physical definition instance, so more than one page here means the
+  // definition was duplicated (copy-paste), not just multi-stroke.
+  defTagPagesById: Map<string, number[]>;
   // True if the scan gave up early because of unresolved fetch failures
   // (even after getElementsWithRetry's retries), rather than a genuine
   // run of successfully-read, tag-less pages or reaching MAX_PAGES
@@ -147,6 +152,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
   const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
+  const defTagPagesById = new Map<string, number[]>();
   let reportPage: number | null = null;
 
   // Parses one page's elements for SD_* tags, mutating the maps above.
@@ -158,6 +164,12 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
         foundTag = true;
+        // B-048: every def-kind stroke anchors one physical definition
+        // instance — record every page one is seen on, regardless of
+        // whether it's a new or already-known symbol id.
+        const pages = defTagPagesById.get(tag.id) ?? [];
+        pages.push(page);
+        defTagPagesById.set(tag.id, pages);
         // A prior 'defmark' sighting on this same page may have already
         // created the entry (see below) — reaffirm defPage without
         // dropping refs it already buffered.
@@ -249,14 +261,26 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
     }
   }
 
-  return {symbolMap, pendingRefs, reportPage, reflinksByTag, stoppedDueToFailure};
+  return {symbolMap, pendingRefs, reportPage, reflinksByTag, defTagPagesById, stoppedDueToFailure};
 }
 
-async function buildTableFromScan(filePath: string): Promise<SymbolTable> {
-  const {symbolMap} = await scanTags(filePath);
-  const symbols = Array.from(symbolMap.values());
+// B-048: reduce a scan's per-page def-tag sightings to just the symbol ids
+// with more than one physical definition instance (duplicated via
+// copy-paste) — the pages list doubles as evidence for the user-facing
+// refusal message.
+function computeDuplicateDefs(scan: ScanResult): Map<string, number[]> {
+  const result = new Map<string, number[]>();
+  for (const [id, pages] of scan.defTagPagesById) {
+    if (pages.length > 1) result.set(id, pages);
+  }
+  return result;
+}
+
+async function buildTableFromScan(filePath: string): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>}> {
+  const scan = await scanTags(filePath);
+  const symbols = Array.from(scan.symbolMap.values());
   console.log(`${LOG} buildTableFromScan: found ${symbols.length} symbol(s)`);
-  return {v: SCHEMA_V, symbols};
+  return {table: {v: SCHEMA_V, symbols}, duplicateDefs: computeDuplicateDefs(scan)};
 }
 
 // Full-note scan for references whose symbol id has no matching definition
@@ -331,17 +355,20 @@ export async function findReportPage(
 //   mid-session deletion go unnoticed for the rest of the session).
 //   Stage 2 (a full-note scan) still only triggers when something has
 //   actually moved.
-export async function ensureHealthy(filePath: string): Promise<SymbolTable> {
+export async function ensureHealthy(
+  filePath: string,
+  opts?: {forceFullScan?: boolean},
+): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>}> {
   const existing = await readTable(filePath);
   if (existing === null) {
-    const rebuilt = await buildTableFromScan(filePath);
+    const {table: rebuilt, duplicateDefs} = await buildTableFromScan(filePath); // already a full scan; opts moot here
     if (rebuilt.symbols.length > 0) {
       await writeTable(filePath, rebuilt);
       alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
     }
-    return rebuilt;
+    return {table: rebuilt, duplicateDefs};
   }
-  const healed = await healTable(filePath, existing);
+  const {table: healed, duplicateDefs} = await healTable(filePath, existing, opts);
   if (healed.symbols.length === 0) {
     // Mitigation for B-038: healTable's stage-1/stage-2 checks can end up
     // concluding every symbol is gone (root cause not yet confirmed —
@@ -349,14 +376,14 @@ export async function ensureHealthy(filePath: string): Promise<SymbolTable> {
     // possibly a genuine tag loss). A false "nothing found" here silently
     // orphans real content, which is far worse than the cost of one extra
     // defensive full-note scan before trusting an empty result.
-    const rebuilt = await buildTableFromScan(filePath);
+    const {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs} = await buildTableFromScan(filePath);
     if (rebuilt.symbols.length > 0) {
       await writeTable(filePath, rebuilt);
       console.warn(`${LOG} ensureHealthy: healTable found 0 symbols but a fresh rescan recovered ${rebuilt.symbols.length} — see B-038`);
-      return rebuilt;
+      return {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs};
     }
   }
-  return healed;
+  return {table: healed, duplicateDefs};
 }
 
 // Mint a fresh identity for one duplicate reflink element found sharing a
@@ -432,13 +459,25 @@ async function disambiguateDuplicateRef(
 // `preloaded`, if given, is used instead of a fresh storage read (CR-007 —
 // callers that already have the table from a prior ensureHealthy/read in
 // the same gesture no longer force a redundant one here).
-export async function healTable(filePath: string, preloaded?: SymbolTable): Promise<SymbolTable> {
+export async function healTable(
+  filePath: string,
+  preloaded?: SymbolTable,
+  opts?: {forceFullScan?: boolean},
+): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>}> {
   const table = preloaded ?? await getOrCreateTable(filePath);
   let changed = false;
   const survivingSymbols: SymbolRecord[] = [];
 
   let scan: ScanResult | null = null;
   const getScan = async (): Promise<ScanResult> => scan ?? (scan = await scanTags(filePath));
+  // B-046/B-047: a reference copy-pasted onto a different page keeps its
+  // original's refId until the full-note scan below runs — normally only
+  // opportunistic (see DECISIONS.md), which is fine for most callers but
+  // leaves redefine (renameAction.ts) and "Find Usages" (usagesReport.ts)
+  // exposed, since both read sym.refs directly and need it exhaustive.
+  // Forcing the scan here (rather than changing the default) keeps every
+  // other caller on the cheap stage-1-only path.
+  if (opts?.forceFullScan) await getScan();
 
   // One getElements call per unique page for the whole healTable call
   // (CR-007) — previously every def-check and every ref-check fetched
@@ -599,10 +638,15 @@ export async function healTable(filePath: string, preloaded?: SymbolTable): Prom
     survivingSymbols.push({...sym, defPage, refs: [...validRefs, ...newRefsToAdd]});
   }
 
+  // B-048: only meaningful when the full scan actually ran this call (forced
+  // or opportunistic) — otherwise there's nothing to report either way,
+  // same as not checking.
+  const duplicateDefs = scan ? computeDuplicateDefs(scan) : new Map<string, number[]>();
+
   if (changed) {
     const healed: SymbolTable = {v: SCHEMA_V, symbols: survivingSymbols};
     await writeTable(filePath, healed);
-    return healed;
+    return {table: healed, duplicateDefs};
   }
-  return table;
+  return {table, duplicateDefs};
 }

@@ -605,3 +605,79 @@ orchestration (and for the old-report-page removal/shift logic both
 report types need) was deliberately postponed until this feature was
 confirmed working on-device — see `PLAN.md`'s step 9 at the time (now
 removed after CR-002 closed); revisit if picked up later.
+
+---
+
+## 2026-07-31 — Force healTable's full scan on redefine and "Find Usages" only (B-046, B-047)
+
+**Decision**: `healTable`/`ensureHealthy` gained an explicit
+`{forceFullScan?: boolean}` option, defaulting to off. Redefine
+(`src/index.ts`, only when it's actually a redefine — `symbolId`
+truthy — not a fresh Define) and `usagesReport.ts`'s "Find Usages"
+(always) pass `true`; every other caller keeps the default.
+
+**Alternatives rejected**:
+- *Change `healTable`'s default to always run the full scan*: this is
+  exactly what the 2026-07-27 decision above (CR-006) rejected — it
+  would tax every operation on a long note (e.g. "Use Defined Symbol")
+  with full-note-scan cost to guard against a class of bug that only
+  two specific operations are actually exposed to. Rejected again for
+  the same reason.
+- *A cheaper heuristic that predicts when a cross-page duplicate might
+  exist, to avoid scanning unless needed*: no such signal exists — a
+  copy-paste happens entirely outside the plugin's view (no clipboard
+  hook), so the only way to know a duplicate might exist elsewhere is
+  to actually look. Detection *is* the scan; there's no cheaper proxy
+  for it.
+
+**Consequence**: redefine now costs one additional full-note scan
+(roughly `pages × 10-50ms` based on this session's observed
+`getElements` latency) on top of its existing work — accepted, since
+redefine already tolerates 10-15 seconds for a handful of references
+(REQ-047) and is a deliberate, infrequent action, not a fast/frequent
+one. No cost added to any other operation. Implementation was already
+close to free: `healTable`'s duplicate-check logic already consulted
+`scan.reflinksByTag` whenever `scan` happened to be populated (falling
+back to a same-page-only check otherwise) — forcing `getScan()` once,
+eagerly, was enough to make every downstream check use the full,
+cross-page-aware view; no change needed to that logic itself.
+
+---
+
+## 2026-07-31 — Refuse redefine/Find Usages on a duplicated definition; don't disambiguate it (B-048)
+
+**Decision**: a definition duplicated via copy-paste (more than one
+physical `def`-tagged instance for one symbol id) is treated as a
+conflict to refuse, not something to silently disambiguate or guess
+at. `scanTags` now records every page a `def`-kind anchor stroke is
+seen on per id (`defTagPagesById`); `healTable`/`ensureHealthy` surface
+symbol ids with more than one such page as `duplicateDefs`. Redefine
+and "Find Usages" both already force the full scan (B-046/B-047) and
+check it — refusing with an error naming the pages found, before
+touching any content, if the target symbol is duplicated. "Use Defined
+Symbol" deliberately left unchecked: it doesn't force a full scan
+today (kept fast — REQ-025), and inserting a reference doesn't corrupt
+anything by itself; the actual risk is redefine, which is already
+caught.
+
+**Alternatives rejected**:
+- *Disambiguate definitions the way CR-006 does for references*: wrong
+  model — duplicate references are independent, valid instances (each
+  really does refer to the symbol); two definitions for one id are
+  not both "real" in the same sense. There's no principled way to pick
+  which one is authoritative without the user's input, so the plugin
+  shouldn't guess (confirmed on-device: `renameAction` guessing wrong
+  corrupted both copies — see `BUGS/B-048.md`).
+- *Check for duplication in "Use Defined Symbol" too*: would require
+  forcing a full scan on a fast, frequently-used operation that
+  currently doesn't need one (REQ-025). Rejected since inserting a
+  reference doesn't itself corrupt anything — the danger is
+  specifically redefine acting on an ambiguous definition, which stays
+  caught regardless.
+
+**Consequence**: detection cost is close to zero — it reuses the exact
+scans B-046/B-047 already force, just adding one more cheap in-memory
+check on data already gathered. A duplicated symbol can still be
+inserted as a reference via "Use Defined Symbol" without warning; the
+user only finds out when they try to redefine it or run "Find Usages"
+— an accepted gap given the alternative's cost.

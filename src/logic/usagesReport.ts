@@ -18,7 +18,17 @@ import {buildTitleEl, buildGroupPreviewEls, buildRowLinkEl, buildTruncationEl} f
 // truncation approach (see BUGS/B-040.md), never the whole-groups cap, since
 // there's only ever one group to render.
 export async function generateUsagesReport(filePath: string, symbolId: string): Promise<string> {
-  const table = await ensureHealthy(filePath);
+  // B-047: force the full disambiguating scan — this report reads sym.refs
+  // directly, so a cross-page copy-pasted duplicate not yet disambiguated
+  // would otherwise be silently undercounted (same root cause as B-046).
+  const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
+  // B-048/REQ-078: more than one physical definition for this symbol is a
+  // genuine conflict (unlike duplicate references) — refuse rather than
+  // guess which copy is authoritative.
+  const dupPages = duplicateDefs.get(symbolId);
+  if (dupPages) {
+    return `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before generating a usages report.`;
+  }
   const sym = table.symbols.find(s => s.id === symbolId);
   if (!sym) return 'Symbol not found — it may have been deleted.';
 

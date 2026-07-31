@@ -93,6 +93,22 @@
   removes the other).
 
 ### Bug fixes
+- **B-046**: Redefining a symbol no longer leaves a copy-pasted
+  duplicate reference on a different page showing stale ink. Root
+  cause: the duplicate keeps its original's identity until a
+  disambiguating scan catches up, which previously only ran
+  opportunistically — redefine could run first and never see the
+  duplicate. Fix: redefine now forces that scan first.
+- **B-047**: "Find Usages" no longer undercounts a copy-pasted
+  duplicate reference on a different page — same root cause and fix
+  as B-046.
+- **B-048**: Redefining a definition that was copy-pasted into two
+  physical copies no longer corrupts both of them into a new, wrongly
+  placed definition. Root cause: nothing detected the duplication, so
+  the operation guessed which copy was authoritative and got it wrong.
+  Fix: redefine and "Find Usages" now detect more than one physical
+  definition for a symbol and refuse with an error asking the user to
+  delete all but one, instead of guessing.
 - **B-038**: A note's symbol definitions/references can no longer be
   silently wiped from the symbol table by a failed background scan. Root
   cause: the self-heal scan gave up after 3 pages in a row failed to

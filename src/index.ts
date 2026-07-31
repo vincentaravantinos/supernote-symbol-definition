@@ -236,10 +236,24 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
             showBusy();
             try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-            const healedTable = await ensureHealthy(filePath);
+            // B-046: force the full disambiguating scan on redefine specifically
+            // (symbolId truthy) — a cross-page copy-pasted duplicate must be
+            // caught before collecting refs to rewrite, not left to opportunistic
+            // timing. Fresh Define (no symbolId) has nothing to redefine, so it
+            // keeps the cheap default.
+            const {table: healedTable, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: !!symbolId});
 
             if (symbolId) {
-              resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable);
+              // B-048/REQ-048: more than one physical definition for this
+              // symbol is a genuine conflict — refuse rather than guess
+              // which copy is authoritative (confirmed on-device: guessing
+              // wrong corrupts both copies).
+              const dupPages = duplicateDefs.get(symbolId);
+              if (dupPages) {
+                resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before redefining.`;
+              } else {
+                resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable);
+              }
             } else {
               resultMessage = await defineAction(filePath, page, elements);
             }
@@ -308,7 +322,11 @@ export async function handleSidebarButton(): Promise<void> {
     showBusy();
     await PluginManager.showPluginView();
 
-    const healedTable = await ensureHealthy(filePath);
+    // B-048: duplicate-definition detection is deliberately not checked here
+    // — this doesn't force a full scan (kept fast per REQ-025), and inserting
+    // a reference doesn't corrupt anything by itself; the actual risk
+    // (redefine) is already caught where it matters.
+    const {table: healedTable} = await ensureHealthy(filePath);
 
     console.log(`${LOG} sidebar "Use Symbol" fired page=${page} build=${BUILD_TAG}`);
     resultMessage = await useSymbolAction(filePath, page, healedTable);
