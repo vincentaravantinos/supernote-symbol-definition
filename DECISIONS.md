@@ -728,3 +728,33 @@ scanning/caching infrastructure, no new native dependency. A new
 confirm/cancel UI mode was added to `pickerBridge.ts`/`App.tsx` (the
 existing "message" mode only had a single OK button) so the user is
 told what's about to happen before anything is created.
+
+---
+
+## 2026-08-01 — Repair a stale reference link by delete+recreate, not in-place rewrite (CR-015)
+
+**Decision**: when `healTable`'s re-anchor scan (B-013) finds a
+definition has moved to a different page, the affected references'
+stroke-links are repaired by deleting the stale link element and
+inserting a freshly built replacement (`buildStrokeLinkEl`) — not by
+rewriting the existing link's `destPage` field in place via
+`modifyElements`.
+
+**Alternative considered**: `modifyElements` on the existing link
+element, changing only `link.destPage`. Rejected per explicit user
+direction: rewriting an existing element in place has "consistently
+failed in the past" in this codebase's experience (`modifyElements` is
+only proven here for `userData` edits — `disambiguateDuplicateRef` —
+never for link geometry/target fields), so it wasn't to be trusted
+without cause. Delete+recreate instead reuses an already-proven
+pattern: `renameAction.ts` already deletes and rebuilds every
+reference's link on every redefine (backing REQ-046), so the CR-015
+repair path introduces no new SDK capability, only a new trigger for
+an existing, exercised operation.
+
+**Consequence**: `repairMovedDefinitionLink` (`symbolTable.ts`) mirrors
+`disambiguateDuplicateRef`'s structure — takes the ref's already-
+fetched page elements, finds the stale link by tag, and does
+delete-then-insert. Scoped to only run for a symbol whose `defPage` was
+just found to have moved in that same `healTable` call, so the common
+case (nothing moved) costs nothing extra.

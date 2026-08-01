@@ -11,10 +11,15 @@
 | [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                      |
 | [B-045](BUGS/B-045.md)  | Bug  | Pending | "No orphaned references found." result message doesn't appear                           |
+| [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
+| [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-010](CRS/CR-010.md) | CR   | Logged  | Drive go-to-definition navigation ourselves instead of relying on the native Link       |
 
-Any operation that shows 'working...' for more than 20s should propose an option to cancel, something along the lines of 'this takes longer than usual, that'S expected but if that's too long for you please cancel'. and then display a cancel button. The plugin collapse_expand has a similar feature feel free to take inspiration.
+Add formally to the CRs when you read this:
+- Any operation that shows 'working...' for more than 20s should propose an option to cancel, something along the lines of 'this takes longer than usual, that'S expected but if that's too long for you please cancel'. and then display a cancel button. The plugin collapse_expand has a similar feature feel free to take inspiration.
+- Actually any such operation should also display some info about the progress, ex. 'looking for orphans on page 1', then page 2, then etc. so that the user sees something's happeningd
+- considering whether the highlight when we click to a reference would be better done via a REact UI rather than adding a geometry to the note itself, since it's just transient anyway
 
 The "Busy — please wait" message (shown when a toolbar button is pressed while another operation is still genuinely running) requires an OK tap to dismiss — it shouldn't. It's purely informational; the user should just be able to keep waiting without an extra tap.
 ---
@@ -50,3 +55,4 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [CR-012](CRS/CR-012.md) | CR   | Not pursued | Place newly inserted symbols/definitions below existing content instead of a fixed spot |
 | [CR-013](CRS/CR-013.md) | CR   | Done   | Center newly inserted symbols/definitions on the page instead of near the top-right         |
 | [CR-014](CRS/CR-014.md) | CR   | Done   | Formalize the missing-table recovery behavior (requirement, test case, manual note)         |
+| [CR-015](CRS/CR-015.md) | CR   | Done   | Repair a reference's stale navigation target after its definition moves pages               |

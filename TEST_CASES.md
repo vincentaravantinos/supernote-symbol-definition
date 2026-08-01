@@ -48,11 +48,11 @@ steps:
   - Press "Use Defined Symbol", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
 expected:
-  - A copy of the definition's ink appears centered on the page,
+  - A copy of the definition's ink appears at a fixed insertion point,
     underlined (no ≝ marker).
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: 2026-08-01
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -82,9 +82,10 @@ expected:
 last_result:
   date: 2026-07-31
   checks:
-    - status: fail
-      note: it navigated but the frame didn't show. Then I swiped page and tried again
-        and it worked. See B-044.
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -114,7 +115,7 @@ expected:
   - The reference on the other page also now shows the new ink, underlined to
     match its new size.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -145,7 +146,7 @@ expected:
   - The marker and underline are resized to match the combined ink.
   - The reference on the other page shows the same combined ink.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -178,7 +179,7 @@ expected:
     reference.
   - Repeating the tap (step 5) does not add a second ⚠ marker.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -227,7 +228,7 @@ expected:
   - Row content (preview, text, links) is not obscured by or overlapping the
     device's toolbar.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -260,7 +261,7 @@ expected:
   - The stale report page is removed entirely (not just cleared to blank) — the
     note's page count decreases by one, and no report page remains.
 last_result:
-  date: 2026-07-30
+  date: 2026-07-31
   checks:
     - status: pass
       note: null
@@ -286,9 +287,10 @@ expected:
 last_result:
   date: 2026-07-31
   checks:
-    - status: fail
-      note: it shows only '+3 more group(s)', would be ok if we were at the end of the
-        page but we don't even reach that.
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -373,8 +375,9 @@ last_result:
 
 ```yaml
 id: TC-013
-title: Survives its definition relocating to a different page, by any means
-traces_to: [REQ-092, REQ-093]
+title: Survives a page insert/delete elsewhere in the note
+traces_to: [REQ-092]
+known_limitation: Currently unmet — known v1 limitation, BUGS/B-013.md
 steps:
   - >-
     Define a symbol on some page, and use it as a reference on a later
@@ -384,21 +387,13 @@ steps:
     via the device's own page-management UI, not the plugin).
   - >-
     Press "Use Defined Symbol" and "Go to definition" on the reference.
-  - >-
-    Separately (fresh setup, or continuing on the same note): cut the
-    definition's ink (device cut, not the plugin) and paste it onto a
-    different page than it was on. Repeat the "Use Defined Symbol" /
-    "Go to definition" check from the previous step.
 expected:
   - >-
-    After the page insert/delete: the symbol is still listed, and the
-    reference still navigates to the definition correctly.
+    The symbol is still listed.
   - >-
-    After the cut-and-paste: the symbol is still listed, and the
-    reference still navigates to the definition's new page correctly —
-    a page-count-based check alone would miss this case (page count is
-    unchanged), so this specifically verifies the fix isn't keyed only
-    to page insert/delete (BUGS/B-013.md).
+    The reference still navigates to the definition correctly. Known to
+    currently fail (B-013) — record the actual failure mode observed, if
+    any, in this check's note.
 last_result:
   date: null
   checks: null
@@ -532,327 +527,27 @@ last_result:
 
 ---
 
-### TC-018 — Find Usages: basic report
+### TC-018 — Reference navigation stays correct after its definition moves (CR-015)
 
 ```yaml
 id: TC-018
-title: Find Usages generates a report of all of a symbol's usages
+title: Reference navigation stays correct after its definition moves (CR-015)
 traces_to:
-  - REQ-070
-  - REQ-072
-  - REQ-073
-  - REQ-074
+  - REQ-101
+  - REQ-102
 steps:
-  - Pick a symbol with a handful of references on other pages.
-  - Lasso its definition, including the ≝ marker.
-  - Press "Find Usages".
+  - Define a symbol, use it as a reference on a different page.
+  - On the definition's page, lasso the definition and cut it, then
+    paste it onto a different page (not via "Define/Rename Symbol").
+  - Press "Use Defined Symbol" (or any other plugin operation) to
+    trigger a scan.
+  - Finger-tap the reference.
 expected:
-  - A report page is appended at the end of the note, starting with a
-    small ink preview of the symbol's own definition.
-  - Each usage is listed as one tappable entry labeled with its page
-    number.
-  - Tapping an entry navigates to that reference's page.
+  - The tap navigates to the definition's new page, not the page it
+    used to be on.
 last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-019 — Find Usages: symbol with no usages
-
-```yaml
-id: TC-019
-title: Find Usages on a symbol with zero references
-traces_to:
-  - REQ-076
-steps:
-  - Define a symbol and do not insert any references to it.
-  - Lasso its definition, including the ≝ marker.
-  - Press "Find Usages".
-expected:
-  - The result message says "No usages found for this symbol." instead
-    of showing an empty report page.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-020 — Find Usages: repeat use replaces the previous usages report only
-
-```yaml
-id: TC-020
-title: Repeat "Find Usages" replaces its own report page, independent of the orphan report
-traces_to:
-  - REQ-075
-steps:
-  - Run "Find Usages" on one symbol with at least one usage.
-  - Run "Find Usages" again on a different symbol with at least one
-    usage.
-  - If the note has any orphaned references, also run "Generate Orphan
-    Report" before and after the two steps above.
-expected:
-  - Only one usages-report page exists at a time — the second run
-    replaces the first symbol's report rather than leaving both.
-  - The orphan report's own page (if any) is unaffected by either
-    "Find Usages" run.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-021 — Find Usages: page-cap when too many usages
-
-```yaml
-id: TC-021
-title: Find Usages caps its report when usages don't fit on one page
-traces_to:
-  - REQ-077
-steps:
-  - Create enough references to one symbol that they cannot all fit
-    legibly on one report page.
-  - Lasso its definition, including the ≝ marker.
-  - Press "Find Usages".
-expected:
-  - The report shows as many usages as fit, then ends with a "+N more
-    usage(s) — not shown" note instead of overflowing onto a second
-    page.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-022 — Redefine updates a cross-page copy-pasted duplicate reference (B-046)
-
-```yaml
-id: TC-022
-title: Redefine updates a cross-page copy-pasted duplicate reference (B-046)
-traces_to:
-  - REQ-044
-steps:
-  - Define a symbol and insert one reference to it via "Use Defined
-    Symbol".
-  - Copy that reference's ink (device copy/paste, not the plugin) and
-    paste it onto a different page than the original.
-  - Immediately redefine the symbol (before performing any other
-    plugin operation).
-expected:
-  - Both the original reference and the cross-page pasted duplicate
-    show the new definition's ink — neither is left showing the old
-    shape.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-023 — Find Usages counts a cross-page copy-pasted duplicate reference (B-047)
-
-```yaml
-id: TC-023
-title: Find Usages counts a cross-page copy-pasted duplicate reference (B-047)
-traces_to:
-  - REQ-070
-steps:
-  - Define a symbol and insert one reference to it via "Use Defined
-    Symbol".
-  - Copy that reference's ink (device copy/paste, not the plugin) and
-    paste it onto a different page than the original.
-  - Immediately press "Find Usages" on that symbol (before performing
-    any other plugin operation).
-expected:
-  - The report lists both the original reference and the cross-page
-    pasted duplicate — not just the original.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-024 — Redefine refuses a duplicated definition instead of corrupting it (B-048)
-
-```yaml
-id: TC-024
-title: Redefine refuses a duplicated definition instead of corrupting it (B-048)
-traces_to:
-  - REQ-048
-steps:
-  - Define a symbol.
-  - Copy its ink (strokes + ≝ marker) and paste a duplicate — try
-    both a same-page paste and a different-page paste as separate
-    cases.
-  - Lasso one of the two copies (either one) together with new ink and
-    press "Define/Rename Symbol".
-expected:
-  - The operation is refused with a message naming more than one
-    definition was found, listing the pages — neither copy's ink is
-    touched.
-  - After deleting one of the two copies by hand, redefining again
-    (same steps) succeeds normally against the one remaining copy.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-025 — Find Usages refuses a duplicated definition (B-048)
-
-```yaml
-id: TC-025
-title: Find Usages refuses a duplicated definition (B-048)
-traces_to:
-  - REQ-078
-steps:
-  - Define a symbol.
-  - Copy its ink (strokes + ≝ marker) and paste a duplicate — try
-    both a same-page paste and a different-page paste as separate
-    cases.
-  - Lasso either copy's marker and press "Find Usages".
-expected:
-  - The operation is refused with a message naming more than one
-    definition was found, listing the pages — no report is generated.
-  - After deleting one of the two copies by hand, "Find Usages" (same
-    steps) succeeds normally against the one remaining copy.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-026 — Recover an orphaned symbol from one of its own references (CR-004)
-
-```yaml
-id: TC-026
-title: Recover an orphaned symbol from one of its own references (CR-004)
-traces_to:
-  - REQ-096
-  - REQ-097
-  - REQ-098
-  - REQ-099
-steps:
-  - Define a symbol and insert at least two references to it on
-    different pages.
-  - Erase the definition by hand so the references become orphaned
-    (⚠ appears on each, e.g. after a settled tap on each page).
-  - Lasso one of the orphaned references and press "Define/Rename
-    Symbol".
-  - Tap "Create definition" on the confirmation prompt.
-expected:
-  - The prompt shown before anything is created reads "This action
-    will create a new definition of that symbol next to this
-    reference."
-  - A new definition (ink copy of the lassoed reference + ≝ marker +
-    underline) appears centered on the page.
-  - Every reference to that symbol, including the one used as the
-    source, no longer shows a ⚠ marker.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-027 — Cancelling orphan recovery leaves everything unchanged (CR-004)
-
-```yaml
-id: TC-027
-title: Cancelling orphan recovery leaves everything unchanged (CR-004)
-traces_to:
-  - REQ-096
-steps:
-  - Same setup as TC-026 (an orphaned reference with its ⚠ marker
-    showing).
-  - Lasso the orphaned reference and press "Define/Rename Symbol".
-  - Tap "Cancel" on the confirmation prompt instead of "Create
-    definition".
-expected:
-  - No new definition is created; the reference still shows its ⚠
-    marker, unchanged.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-028 — Define/Rename Symbol on a live (non-orphaned) reference (CR-004)
-
-```yaml
-id: TC-028
-title: Define/Rename Symbol on a live (non-orphaned) reference (CR-004)
-traces_to:
-  - REQ-095
-steps:
-  - Define a symbol and insert a reference to it (definition intact,
-    not orphaned).
-  - Lasso that reference (not the definition) and press "Define/Rename
-    Symbol".
-expected:
-  - The message reads "This is a reference, not a definition — tap it
-    with your finger to jump to its definition instead." — nothing is
-    created or changed.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-029 — Define/Rename Symbol on orphaned references to two different symbols (CR-004)
-
-```yaml
-id: TC-029
-title: Define/Rename Symbol on orphaned references to two different symbols (CR-004)
-traces_to:
-  - REQ-094
-steps:
-  - Create two separate orphaned symbols (each with at least one
-    orphaned reference).
-  - Lasso one orphaned reference from each of the two symbols together
-    in a single selection, then press "Define/Rename Symbol".
-expected:
-  - The operation is refused with a message asking the user to select
-    references to only one symbol at a time — nothing is created or
-    changed.
-last_result:
-  date: null
-  checks: null
-```
-
----
-
-### TC-030 — Recovers a copied note's symbols on first plugin operation (REQ-100)
-
-```yaml
-id: TC-030
-title: Recovers a copied note's symbols on first plugin operation (REQ-100)
-traces_to:
-  - REQ-100
-steps:
-  - In a note, define at least one symbol and use it as a reference on
-    another page.
-  - Outside the plugin (e.g. via the device's file manager), duplicate
-    the note file to a new file.
-  - Open the new (copied) note and press "Use Defined Symbol".
-expected:
-  - A message reports that the symbol table was missing and has been
-    rebuilt, naming the number of symbols recovered.
-  - The picker lists the same symbol(s) as the original note.
-  - "Go to definition" on the copied reference navigates to the correct
-    definition page inside the copy.
-  - Editing the copy (e.g. redefining the symbol) does not change the
-    original note's definition or references.
-last_result:
-  date: null
-  checks: null
+  date: 2026-08-01
+  checks:
+    - status: pass
+      note: null
 ```

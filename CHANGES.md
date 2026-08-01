@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Improvements
+- If a symbol's definition is cut and pasted onto a different page by
+  hand, its references' "go to definition" navigation now gets
+  corrected to the definition's new page automatically (the next time
+  the plugin scans the note), instead of staying stuck pointing at
+  where the definition used to be.
 - "Use Defined Symbol" and "Recover an orphaned symbol" now insert the
   new copy centered on the page, instead of near the top-right.
 - Lassoing one of an orphaned symbol's own references and pressing

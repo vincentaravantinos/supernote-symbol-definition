@@ -3,6 +3,7 @@ import {LOG, SCHEMA_V} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
 import {parseTag, buildRefTag, buildRefLinkTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
+import {buildStrokeLinkEl} from '../utils/strokeLink';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
 // file APIs: getElements(page, notePath) — see SDK_DOC.
@@ -439,6 +440,52 @@ async function disambiguateDuplicateRef(
   return {page, refId: newRefId};
 }
 
+// Rebuild one reference's stroke-link so it navigates to its symbol's
+// current definition page (CR-015) — used when healTable's re-anchor scan
+// (B-013) finds a definition has moved to a different page since the
+// reference's link was created, leaving the link's own target stale.
+// Deletes the stale link and inserts a freshly built one rather than
+// rewriting its destination page in place: modifyElements is only proven
+// here for userData edits (disambiguateDuplicateRef above), not link
+// geometry, and per direction that class of in-place rewrite isn't to be
+// trusted without cause.
+// Takes the ref's own page elements (already fetched by the caller) to
+// find the stale link without an extra read. Returns false — not a fatal
+// error — if the link can't be located or rebuilt, so the caller can just
+// leave it for a later heal pass to retry rather than treat it as fatal.
+async function repairMovedDefinitionLink(
+  filePath: string,
+  symbolId: string,
+  refId: string,
+  refPage: number,
+  newDefPage: number,
+  pageEls: any[],
+): Promise<boolean> {
+  const reflinkEl = pageEls.find(el => {
+    const t = parseTag(el?.userData);
+    return t.kind === 'reflink' && t.id === symbolId && t.refId === refId;
+  });
+  const controlNums: number[] | undefined = reflinkEl?.link?.controlTrailNums;
+  if (!reflinkEl || !controlNums) return false;
+
+  const delRes: any = await PluginFileAPI.deleteElements(filePath, refPage, [reflinkEl.numInPage]);
+  if (!delRes?.success) {
+    console.error(`${LOG} repairMovedDefinitionLink: delete failed for ${symbolId}:${refId} on page=${refPage}`, delRes);
+    return false;
+  }
+
+  const newLinkEl = await buildStrokeLinkEl(filePath, refPage, newDefPage, controlNums, symbolId, refId);
+  if (!newLinkEl) return false;
+  const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, [newLinkEl]);
+  if (!insRes?.success) {
+    console.error(`${LOG} repairMovedDefinitionLink: insert failed for ${symbolId}:${refId} on page=${refPage}`, insRes);
+    return false;
+  }
+
+  console.warn(`${LOG} repairMovedDefinitionLink: repaired ${symbolId}:${refId} on page=${refPage} → defPage=${newDefPage}`);
+  return true;
+}
+
 // Check every symbol in the table against the real file. For each symbol:
 // - if its definition/refs aren't at their stored page, re-find them via a
 //   full tag scan (B-013) before concluding they're deleted — the stored
@@ -553,6 +600,12 @@ export async function healTable(
       continue;
     }
 
+    // CR-015: this symbol's definition was just found on a different page
+    // than the table had recorded — every reference's own navigation link
+    // still points at the old page and needs rebuilding, once this loop
+    // has settled the symbol's final ref list below.
+    const defMoved = defPage !== sym.defPage;
+
     const validRefs: RefLocation[] = [];
     const newRefsToAdd: RefLocation[] = [];
     for (const ref of sym.refs) {
@@ -635,6 +688,23 @@ export async function healTable(
       // each so anything else touching it this call re-fetches fresh.
       for (const p of touchedPages) pageCache.delete(p);
     }
+
+    // CR-015: repair every surviving ref's navigation link now that this
+    // symbol's final ref list (including any just-disambiguated
+    // duplicates, which still carry their original's stale link) is
+    // settled. Only runs for a symbol whose definition actually moved
+    // this call — the common case (nothing moved) pays nothing extra.
+    if (defMoved) {
+      const finalRefs = [...validRefs, ...newRefsToAdd];
+      const repairedPages = new Set<number>();
+      for (const ref of finalRefs) {
+        const refPageEls = await getPageElements(ref.page);
+        const repaired = await repairMovedDefinitionLink(filePath, sym.id, ref.refId, ref.page, defPage, refPageEls);
+        if (repaired) repairedPages.add(ref.page);
+      }
+      for (const p of repairedPages) pageCache.delete(p);
+    }
+
     survivingSymbols.push({...sym, defPage, refs: [...validRefs, ...newRefsToAdd]});
   }
 

@@ -73,6 +73,21 @@ defined in the file.
 - **REQ-033**: The highlight is swept before the next plugin operation on
   that page.
 
+### Reference navigation stays correct after a definition moves (automatic)
+**Trigger**: any plugin operation that scans the note's content for
+symbols and references, for whatever reason.
+
+**Outcome**:
+- **REQ-101**: If a symbol's definition has moved to a different page
+  since a reference to it was created (e.g. the user cut the definition
+  and pasted it elsewhere by hand), a reference whose navigation target
+  is found to be stale during such a scan is corrected so that tapping
+  it navigates to the definition's current page, not the page it used
+  to be on.
+- **REQ-102**: This correction is not guaranteed to happen the instant
+  the definition moves — it takes effect the next time a scan covering
+  that reference runs, for any reason.
+
 ### Redefine symbol
 **Trigger**: there is no separate button — redefinition shares the
 **Define/Rename Symbol** button with fresh definitions. The user lassoes
