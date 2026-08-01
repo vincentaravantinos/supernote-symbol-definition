@@ -828,3 +828,31 @@ last_result:
   date: null
   checks: null
 ```
+
+---
+
+### TC-030 — Recovers a copied note's symbols on first plugin operation (REQ-100)
+
+```yaml
+id: TC-030
+title: Recovers a copied note's symbols on first plugin operation (REQ-100)
+traces_to:
+  - REQ-100
+steps:
+  - In a note, define at least one symbol and use it as a reference on
+    another page.
+  - Outside the plugin (e.g. via the device's file manager), duplicate
+    the note file to a new file.
+  - Open the new (copied) note and press "Use Defined Symbol".
+expected:
+  - A message reports that the symbol table was missing and has been
+    rebuilt, naming the number of symbols recovered.
+  - The picker lists the same symbol(s) as the original note.
+  - "Go to definition" on the copied reference navigates to the correct
+    definition page inside the copy.
+  - Editing the copy (e.g. redefining the symbol) does not change the
+    original note's definition or references.
+last_result:
+  date: null
+  checks: null
+```

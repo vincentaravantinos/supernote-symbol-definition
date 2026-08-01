@@ -256,6 +256,15 @@ from **Define/Rename Symbol**.
   be able to define, use, go to, or rename a symbol without the plugin
   losing track of which on-page elements are definitions vs. references,
   and which symbol they belong to.
+- **REQ-100**: When the plugin performs an operation on a note it has no
+  prior record for — including a note that is itself a copy of a note
+  that already had defined symbols and references — it must not assume
+  the note has no symbols. It must first check the note's own content
+  for existing definitions and references and, if any are found,
+  restore them and inform the user how many symbols were recovered
+  before proceeding. This check runs once per note; after that, its
+  record for the note is up to date and no further check is needed
+  unless the plugin loses track of the note again.
 
 ## Scope decisions (confirmed 2026-06-12)
 

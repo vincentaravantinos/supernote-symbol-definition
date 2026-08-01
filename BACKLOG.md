@@ -49,3 +49,4 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [CR-011](CRS/CR-011.md) | CR   | Not pursued | Let the user tap where a newly inserted symbol/definition should go                    |
 | [CR-012](CRS/CR-012.md) | CR   | Not pursued | Place newly inserted symbols/definitions below existing content instead of a fixed spot |
 | [CR-013](CRS/CR-013.md) | CR   | Done   | Center newly inserted symbols/definitions on the page instead of near the top-right         |
+| [CR-014](CRS/CR-014.md) | CR   | Done   | Formalize the missing-table recovery behavior (requirement, test case, manual note)         |

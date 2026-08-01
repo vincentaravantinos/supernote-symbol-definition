@@ -107,6 +107,13 @@
   new ones; independent of the orphan report (generating one never
   removes the other).
 
+### Documentation
+- README now explains that the symbol table lives outside the note file,
+  and that duplicating a note file directly (instead of through
+  Supernote's own note-duplication feature) triggers a one-time, possibly
+  slow rebuild the next time the plugin touches the copy — behavior that
+  already existed, now called out for users.
+
 ### Bug fixes
 - **B-046**: Redefining a symbol no longer leaves a copy-pasted
   duplicate reference on a different page showing stale ink. Root
