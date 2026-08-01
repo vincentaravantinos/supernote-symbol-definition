@@ -48,11 +48,11 @@ steps:
   - Press "Use Defined Symbol", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
 expected:
-  - A copy of the definition's ink appears at a fixed insertion point,
+  - A copy of the definition's ink appears centered on the page,
     underlined (no ≝ marker).
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-01
   checks:
     - status: pass
       note: null
@@ -752,7 +752,7 @@ expected:
     will create a new definition of that symbol next to this
     reference."
   - A new definition (ink copy of the lassoed reference + ≝ marker +
-    underline) appears at a fixed default position on the page.
+    underline) appears centered on the page.
   - Every reference to that symbol, including the one used as the
     source, no longer shows a ⚠ marker.
 last_result:

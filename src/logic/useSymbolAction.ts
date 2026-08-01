@@ -1,5 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, USE_INSERT_FRAC_X, USE_INSERT_FRAC_Y} from '../constants';
+import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SymbolTable} from '../model/types';
 import {buildRefTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
@@ -51,12 +51,15 @@ export async function useSymbolAction(
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
-  // 5. Compute EMR delta to place strokes at the fixed insert position.
+  // 5. Compute EMR delta to center the strokes' own bbox on the page
+  // (CR-013/REQ-021) — shifts the bbox's own center, not its corner, to
+  // (pageMaxX/2, pageMaxY/2). Purely in EMR terms, no screen-px conversion
+  // involved, so this isn't exposed to the emrPoint2Android scaling pitfall.
   const bbox = strokesBoundingBoxEMR(defStrokes, pageSize);
   const emrDelta = bbox
     ? {
-        x: Math.round(USE_INSERT_FRAC_X * pageMaxX - bbox.minX),
-        y: Math.round(USE_INSERT_FRAC_Y * pageMaxY - bbox.minY),
+        x: Math.round(pageMaxX / 2 - (bbox.minX + bbox.maxX) / 2),
+        y: Math.round(pageMaxY / 2 - (bbox.minY + bbox.maxY) / 2),
       }
     : {x: 0, y: 0};
 

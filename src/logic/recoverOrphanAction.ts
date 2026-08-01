@@ -1,5 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
-import {LOG, USE_INSERT_FRAC_X, USE_INSERT_FRAC_Y} from '../constants';
+import {LOG} from '../constants';
 import {OrphanRefLocation, PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
@@ -41,8 +41,8 @@ export async function recoverOrphanAction(
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read reference stroke data.';
 
-  // 3. Fixed placement, same math as useSymbolAction's fresh-reference
-  // placement (REQ-098) — draggable into place afterward.
+  // 3. Center placement, same math as useSymbolAction's fresh-reference
+  // placement (REQ-098/CR-013).
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
   const pageSize: PageSize =
     sizeRes?.success && sizeRes.result
@@ -54,8 +54,8 @@ export async function recoverOrphanAction(
   const bbox = strokesBoundingBoxEMR(validStrokes, pageSize);
   const emrDelta = bbox
     ? {
-        x: Math.round(USE_INSERT_FRAC_X * pageMaxX - bbox.minX),
-        y: Math.round(USE_INSERT_FRAC_Y * pageMaxY - bbox.minY),
+        x: Math.round(pageMaxX / 2 - (bbox.minX + bbox.maxX) / 2),
+        y: Math.round(pageMaxY / 2 - (bbox.minY + bbox.maxY) / 2),
       }
     : {x: 0, y: 0};
 

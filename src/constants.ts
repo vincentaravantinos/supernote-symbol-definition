@@ -72,10 +72,6 @@ export const DEFLINE_PEN_TYPE  = 10;   // fineliner (solid)
 export const DEFLINE_PEN_WIDTH = 100; // SDK minimum for a GEO_polygon's penWidth
 export const DEFLINE_PAD       = 30;   // px — vertical gap below the definition's strokes
 
-// Initial placement of a "Use Symbol" reference, as a fraction of the page's
-// EMR dimensions. The user lasso-drags it into its final position.
-export const USE_INSERT_FRAC_X = 0.05;
-export const USE_INSERT_FRAC_Y = 0.15;
 
 // Transient highlight GEO styling (SD_HL outline on definition page).
 export const HL_PEN_COLOR = 0xC9; // light grey

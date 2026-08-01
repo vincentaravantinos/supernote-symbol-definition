@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Improvements
+- "Use Defined Symbol" and "Recover an orphaned symbol" now insert the
+  new copy centered on the page, instead of near the top-right.
 - Lassoing one of an orphaned symbol's own references and pressing
   "Define/Rename Symbol" now offers to recover that symbol directly —
   a copy of the reference's own ink becomes the new definition, so no

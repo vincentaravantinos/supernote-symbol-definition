@@ -40,8 +40,9 @@ defined in the file.
 **Outcome**:
 - **REQ-020**: The picker shows a visual preview of each defined symbol's
   ink. The user taps one to insert it.
-- **REQ-021**: A copy of the symbol's definition strokes is inserted at a
-  fixed position on the current page (the user can lasso-drags it to place it as desired).
+- **REQ-021**: A copy of the symbol's definition strokes is inserted
+  centered on the current page (the user can still lasso-drag it to
+  place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the definition's page. References do not carry a ≝ annotation.
 - **REQ-023**: A reference created any other way than pressing "Use
@@ -132,9 +133,8 @@ No new ink is needed.
 - **REQ-097**: Confirming creates the symbol's new definition from a
   copy of the lassoed reference's own ink, instead of requiring the
   user to draw anything new.
-- **REQ-098**: The new definition is placed at a fixed default position
-  on the page (the same placement a freshly inserted reference gets —
-  REQ-021), for the user to drag into place afterward.
+- **REQ-098**: The new definition is placed centered on the page, the
+  same placement rule a freshly inserted reference uses (REQ-021).
 - **REQ-099**: Every reference to that symbol — including the one used
   as the source — stops being orphaned: its ⚠ marker is removed, since
   it now points to a real definition again.
