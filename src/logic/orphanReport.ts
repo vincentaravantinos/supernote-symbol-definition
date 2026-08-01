@@ -315,11 +315,15 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     if (truncationEl) elements.push(truncationEl);
   }
 
-  if (elements.length === 0) return 'Failed to build the report page content.';
+  if (elements.length === 0) {
+    console.error(`${LOG} [B-049] generateOrphanReport: elements empty — titleEl=${!!titleEl} groups=${groups.length} includedGroups=${includedGroups.length} truncatedGroupCount=${truncatedGroupCount}`);
+    return 'Failed to build the report page content.';
+  }
 
+  console.log(`${LOG} [B-049] generateOrphanReport: about to insertElements — count=${elements.length}`);
   const insRes: any = await PluginFileAPI.insertElements(filePath, reportPage, elements);
   if (!insRes?.success) {
-    console.error(`${LOG} generateOrphanReport: insertElements failed`, insRes);
+    console.error(`${LOG} [B-049] generateOrphanReport: insertElements failed — count=${elements.length}`, insRes);
     return 'Failed to write the report page content.';
   }
 
