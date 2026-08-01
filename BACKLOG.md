@@ -46,3 +46,5 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [B-047](BUGS/B-047.md)  | Bug  | Fixed  | "Find Usages" can undercount a cross-page copy-pasted duplicate not yet disambiguated       |
 | [B-048](BUGS/B-048.md)  | Bug  | Fixed  | Duplicating a definition (copy-paste) leaves two copies sharing one identity, silently      |
 | [CR-004](CRS/CR-004.md) | CR   | Done   | Recover an orphaned symbol by lassoing one of its own references                            |
+| [CR-011](CRS/CR-011.md) | CR   | Not pursued | Let the user tap where a newly inserted symbol/definition should go                    |
+| [CR-012](CRS/CR-012.md) | CR   | Not pursued | Place newly inserted symbols/definitions below existing content instead of a fixed spot |
