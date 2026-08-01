@@ -4,7 +4,6 @@ import {PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
-import {sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
 
 function makeSymbolId(): string {
@@ -52,9 +51,6 @@ export async function defineAction(
   } catch (e) {
     console.warn(`${LOG} defineAction: generateLassoPreview threw`, e);
   }
-
-  // 4. Sweep any stale highlight on this page before mutating.
-  await sweepHLOnPage(filePath, page);
 
   // 5. Dismiss lasso and save before file-level mutations.
   await PluginCommAPI.setLassoBoxState(2);

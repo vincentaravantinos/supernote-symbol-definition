@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm, dismissHighlight} from './src/logic/pickerBridge';
 
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
@@ -15,9 +15,32 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols, cacheBust, message} = getPickerState();
+  const {mode, symbols, cacheBust, message, highlightRect} = getPickerState();
 
   if (mode === 'idle') return null;
+
+  if (mode === 'highlight') {
+    return (
+      <TouchableOpacity
+        style={styles.highlightBackdrop}
+        activeOpacity={1}
+        onPress={() => dismissHighlight()}>
+        {highlightRect && (
+          <View
+            style={[
+              styles.highlightFrame,
+              {
+                left: highlightRect.left,
+                top: highlightRect.top,
+                width: highlightRect.width,
+                height: highlightRect.height,
+              },
+            ]}
+          />
+        )}
+      </TouchableOpacity>
+    );
+  }
 
   if (mode === 'busy') {
     return (
@@ -95,6 +118,16 @@ export default function App(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
+  highlightBackdrop: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  highlightFrame: {
+    position: 'absolute',
+    borderWidth: 3,
+    borderColor: '#C9C9C9',
+    backgroundColor: 'transparent',
+  },
   backdrop: {
     flex: 1,
     alignItems: 'center',

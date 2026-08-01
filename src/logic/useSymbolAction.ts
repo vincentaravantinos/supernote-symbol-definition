@@ -4,7 +4,7 @@ import {PageSize, SymbolTable} from '../model/types';
 import {buildRefTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
-import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage, sweepHLOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
 import {cacheRefRect, emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
@@ -63,8 +63,7 @@ export async function useSymbolAction(
       }
     : {x: 0, y: 0};
 
-  // 6. Sweep stale highlights and save before mutating.
-  await sweepHLOnPage(filePath, currentPage);
+  // 6. Save before mutating.
   await PluginNoteAPI.saveCurrentNote();
 
   // 7. Build reference stroke elements tagged SD_REF:<id>:<refId>.

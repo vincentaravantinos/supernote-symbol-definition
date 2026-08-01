@@ -10,7 +10,7 @@ import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
 import {showBusy, setIdle, showMessage, showConfirm, cancelPending, isAwaitingInput} from './logic/pickerBridge';
-import {goToDefWithHighlight, sweepActiveHL} from './logic/highlightManager';
+import {navigateToDefinition, showHighlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
 import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {checkOrphanedRefs} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
@@ -148,7 +148,6 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   }
 
   await ensurePageLoaded(filePath, page);
-  await sweepActiveHL(filePath, page);
 
   const hit = hitTest(page, x, y);
   if (!hit) {
@@ -174,15 +173,28 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     try {
       await PluginManager.showPluginView();
     } catch {}
+    let navOk = false;
     try {
-      await goToDefWithHighlight(hit.filePath, hit.defPage, hit.symbolId);
+      await navigateToDefinition(hit.filePath, hit.defPage);
+      navOk = true;
     } catch (e) {
-      console.error(`${LOG} goToDefWithHighlight error`, e);
+      console.error(`${LOG} navigateToDefinition error`, e);
     } finally {
+      // Release now, before the highlight-wait below (CR-018) — REQ-034
+      // requires other operations to proceed normally, without a "Busy"
+      // message, while the highlight is still showing.
       releaseBusy(busyToken);
-      setIdle();
-      try { await PluginManager.closePluginView(); } catch {}
     }
+    if (navOk) {
+      try {
+        await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId);
+        return; // it owns its own setIdle()/closePluginView() via the generation guard
+      } catch (e) {
+        console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
+      }
+    }
+    setIdle();
+    try { await PluginManager.closePluginView(); } catch {}
   })().finally(() => { _highlightInFlight = false; });
 }
 
@@ -190,6 +202,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
   cleanupOrphanedPicker(); // B-039
+  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
@@ -337,6 +350,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
 export async function handleSidebarButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
+  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
@@ -392,6 +406,7 @@ export async function handleSidebarButton(): Promise<void> {
 
 export async function handleInspectOrphansButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
+  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);

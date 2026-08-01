@@ -758,3 +758,62 @@ fetched page elements, finds the stale link by tag, and does
 delete-then-insert. Scoped to only run for a symbol whose `defPage` was
 just found to have moved in that same `healTable` call, so the common
 case (nothing moved) costs nothing extra.
+
+---
+
+## 2026-08-01 — Highlight is a plugin-view overlay, not note geometry (CR-018)
+
+**Decision**: the temporary go-to-definition highlight is now a React
+Native overlay shown via the plugin's own view (`PluginManager.
+showPluginView()`), not a GEO element inserted into and later deleted
+from the note. Per explicit user direction: the underlying motivation
+is that a purely transient visual indicator shouldn't be persisted as
+real content in the note file at all, even though the GEO-element
+approach worked correctly — not a performance or crash-risk argument
+(an earlier framing of mine that overstated the user's actual reason
+and was corrected).
+
+**Consequence — accepted a real behavior change**: since the only
+non-blocking UI surface (`showPluginView()`) captures all touches
+across the whole screen (confirmed via `SDK_DOC.md` and this plugin's
+own existing dialogs), the highlight is now modal — any tap dismisses
+it, same as the existing message/confirm dialogs, and the note isn't
+interactable until then. This replaces the old behavior where the note
+stayed fully usable and only a *settled tap* (detected by the on-page
+motion listener) swept the highlight. REQ-033 was amended and REQ-034
+added to reflect this.
+
+**Race avoided — generation counter**: since another operation can
+start while a highlight is still showing (REQ-034), and REQ-034
+requires that operation to proceed without a "Busy" message, the busy
+token is released right after navigation, before the highlight-wait
+begins. That opens a window where a stale, resumed
+`showHighlightAndAwaitDismiss` call could close the *new* operation's
+plugin view out from under it once its own await resolves — the same
+race class already established by B-032/B-039. Guarded the same way
+`busy.ts`'s `isCurrent(token)` already does: a module-level
+`_hlGeneration` counter, bumped synchronously by
+`dismissHighlightIfShowing()` before its resolve's continuation can
+possibly run, so a preempted `showHighlightAndAwaitDismiss` call can
+tell it's no longer current and skips its own cleanup.
+
+**Consequence — units pitfall found and fixed**: first on-device
+attempt positioned the highlight visibly wrong (shifted down-right,
+oversized) — traced to `getPageSize()`/`emrBboxToScreenRect` producing
+physical pixels while React Native `View` styles are density-
+independent pixels (~1.4125 ratio on the test device, matching
+`PixelRatio.get()`). Documented in `SDK_DOC.md` since every other
+on-screen element in this plugin either renders natively (already
+correct units) or centers itself (sidesteps the issue) — this is the
+first place a React element needed to align with a specific
+note-content location.
+
+**Also removed**: `_activeHLPage`/`sweepActiveHL` (nothing to track
+once the highlight isn't note content — a dismissing tap is now
+consumed by the overlay itself, never reaching the note's own motion
+listener), and every defensive `sweepHLOnPage` call in `defineAction.ts`/
+`useSymbolAction.ts`/`renameAction.ts`/`recoverOrphanAction.ts` (existed
+only to clean up leftover highlight geometry before mutating a page —
+moot once nothing writes one going forward). `sweepHLOnPage` itself is
+kept, called once from `navigateToDefinition`, purely to clean up any
+stale GEO highlight left over from a note used with a pre-CR-018 build.

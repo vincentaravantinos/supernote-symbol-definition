@@ -74,18 +74,16 @@ traces_to:
 steps:
   - From a page with a reference, finger-tap the reference's underlined ink.
   - Observe arrival on the definition's page.
-  - Tap elsewhere on that page (a settled tap that misses any reference).
+  - Tap anywhere on the screen.
 expected:
   - Arrival on the definition's page is followed by a temporary light-grey
     outline, visible without any further action.
-  - After the next tap on that page, the highlight is gone (swept).
+  - That tap dismisses the highlight instead of reaching the note
+    underneath (e.g. it doesn't turn the page, select ink, or leave a
+    mark) — the note becomes interactable again immediately after.
 last_result:
-  date: 2026-07-31
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -550,4 +548,28 @@ last_result:
   checks:
     - status: pass
       note: null
+```
+
+---
+
+### TC-019 — Starting a different operation dismisses a lingering highlight (CR-018)
+
+```yaml
+id: TC-019
+title: Starting a different operation dismisses a lingering highlight (CR-018)
+traces_to:
+  - REQ-034
+steps:
+  - From a page with a reference, finger-tap the reference to trigger the
+    highlight.
+  - Without tapping to dismiss it, press a sidebar or lasso-toolbar button
+    (e.g. "Use Defined Symbol").
+expected:
+  - The new operation proceeds normally (its own picker/message appears)
+    instead of showing "Busy — please wait.".
+  - The highlight is gone — the underlying note is interactable again once
+    the new operation's own UI is dismissed.
+last_result:
+  date: null
+  checks: null
 ```

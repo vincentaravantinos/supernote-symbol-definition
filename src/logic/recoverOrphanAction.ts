@@ -4,7 +4,6 @@ import {OrphanRefLocation, PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
-import {sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 
@@ -59,8 +58,7 @@ export async function recoverOrphanAction(
       }
     : {x: 0, y: 0};
 
-  // 4. Sweep highlights, save before mutating.
-  await sweepHLOnPage(filePath, page);
+  // 4. Save before mutating.
   await PluginNoteAPI.saveCurrentNote();
 
   // 5. Build tagged def strokes + marker + underline at the fixed position

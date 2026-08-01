@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Improvements
+- The go-to-definition highlight is no longer written into the note
+  itself — it's now a plugin overlay, dismissed by tapping anywhere
+  (previously the note stayed usable and only the next settled tap on
+  it swept the highlight). Noticeably faster and more responsive in
+  testing, since it no longer needs a native insert/delete round-trip
+  to show or clear.
 - If a symbol's definition is cut and pasted onto a different page by
   hand, its references' "go to definition" navigation now gets
   corrected to the definition's new page automatically (the next time

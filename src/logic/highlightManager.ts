@@ -1,10 +1,11 @@
-import {PluginFileAPI, PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, HL_PEN_COLOR, HL_PEN_TYPE, HL_PEN_WIDTH} from '../constants';
+import {PixelRatio} from 'react-native';
+import {PluginFileAPI, PluginCommAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {LOG} from '../constants';
 import {PageSize} from '../model/types';
-import {buildHlTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {resolveSymbolElementsOnPage, sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
+import {showHighlight, dismissHighlight, setIdle} from './pickerBridge';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
@@ -16,13 +17,13 @@ async function pollForPage(targetPage: number, maxPolls = 300): Promise<void> {
   console.warn(`${LOG} pollForPage: gave up after ${maxPolls} polls (target=${targetPage})`);
 }
 
-// ---- highlight GEO builder --------------------------------------------------
+// ---- highlight screen-rect computation (CR-018) ------------------------------
 
-async function buildHighlightGeo(
+async function computeHighlightScreenRect(
   filePath: string,
   defPage: number,
   symbolId: string,
-): Promise<any | null> {
+): Promise<{left: number; top: number; width: number; height: number} | null> {
   // Get page size for coordinate conversion.
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, defPage);
   const pageSize: PageSize =
@@ -36,7 +37,7 @@ async function buildHighlightGeo(
   // Read definition strokes to get their bounding box.
   const defTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm']);
   if (defTagged.length === 0) {
-    console.warn(`${LOG} buildHighlightGeo: no def strokes for ${symbolId} on page ${defPage}`);
+    console.warn(`${LOG} computeHighlightScreenRect: no def strokes for ${symbolId} on page ${defPage}`);
     return null;
   }
   const serialized = await Promise.all(defTagged.map(te => serializeStroke(te.el)));
@@ -49,70 +50,64 @@ async function buildHighlightGeo(
   const {left, top, right, bottom} = emrBboxToScreenRect(
     emrBbox, pageSize, pageMaxX, pageMaxY, PAD,
   );
-
-  // Build GEO_polygon element (rectangle outline).
-  const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.GEO);
-  if (!cr?.success || !cr.result) {
-    console.error(`${LOG} buildHighlightGeo: createElement(GEO) failed`);
-    return null;
-  }
-  const el: any = cr.result;
-  el.pageNum  = defPage;
-  el.userData = buildHlTag(defPage);
-  el.geometry = {
-    type:   'GEO_polygon',
-    penColor: HL_PEN_COLOR,
-    penType:  HL_PEN_TYPE,
-    penWidth: HL_PEN_WIDTH,
-    showLassoAfterInsert: false,
-    points: [
-      {x: left,  y: top},
-      {x: right, y: top},
-      {x: right, y: bottom},
-      {x: left,  y: bottom},
-      {x: left,  y: top},   // close the polygon
-    ],
-    ellipseCenterPoint: null,
-    ellipseMajorAxisRadius: 0,
-    ellipseMinorAxisRadius: 0,
-    ellipseAngle: 0,
+  // emrBboxToScreenRect's output is in the same raw-physical-pixel space as
+  // pageSize (matches native rendering/hit-testing elsewhere) — but a React
+  // Native View's left/top/width/height are interpreted in density-
+  // independent pixels. Confirmed on-device: pageSize 1404x1872 vs RN's
+  // own Dimensions.get('window') 993.98x1325.31, ratio ~1.4125, matching
+  // PixelRatio.get(). Divide through so the overlay lines up with the note.
+  const dp = PixelRatio.get();
+  return {
+    left: left / dp,
+    top: top / dp,
+    width: (right - left) / dp,
+    height: (bottom - top) / dp,
   };
-  return el;
 }
 
-// ---- active HL tracking -----------------------------------------------------
+// ---- navigate + show (CR-018: highlight is a plugin-view overlay, never
+// written to the note — see DECISIONS.md for the race this generation
+// counter guards against) --------------------------------------------------
 
-// Page that currently has an active SD_HL frame (-1 = none).
-// Cleared by sweepActiveHL on the next finger tap on that page.
-let _activeHLPage = -1;
+let _hlGeneration = 0;
 
-// Called from onMotionDown on every finger tap. No-op when no HL is active or
-// the tap is on a different page; otherwise sweeps the frame and reloads.
-export async function sweepActiveHL(filePath: string, page: number): Promise<void> {
-  if (_activeHLPage !== page) return;
-  _activeHLPage = -1;
-  await sweepHLOnPage(filePath, page);
+// Navigate to defPage and wait for arrival. Callers should release any busy
+// token right after this returns — REQ-034 requires other operations to
+// proceed normally (no "Busy" message) while a highlight is still showing.
+export async function navigateToDefinition(filePath: string, defPage: number): Promise<void> {
+  console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
+  await pollForPage(defPage);
   await PluginCommAPI.reloadFile();
+  // One-time cleanup of any leftover GEO highlight from before CR-018 —
+  // nothing writes one going forward, so this only ever matters once per
+  // page, for notes that already had a stale one from an older build.
+  await sweepHLOnPage(filePath, defPage);
 }
 
-// ---- insert + poll ----------------------------------------------------------
-
-// Navigate to defPage, wait for arrival, then insert a highlight GEO and
-// reload so it is visible on first look.
-export async function goToDefWithHighlight(
+// Shows the highlight overlay and awaits its dismissal (tap anywhere, or
+// preemption via dismissHighlightIfShowing()). Only closes the plugin view
+// itself if nothing has preempted it since — a preempting operation owns its
+// own view lifecycle (same race class as B-032/B-039).
+export async function showHighlightAndAwaitDismiss(
   filePath: string,
   defPage: number,
   symbolId: string,
 ): Promise<void> {
-  console.log(`${LOG} goToDefWithHighlight: defPage=${defPage} sym=${symbolId}`);
+  const myGen = ++_hlGeneration;
+  const rect = await computeHighlightScreenRect(filePath, defPage, symbolId);
+  if (rect) {
+    await showHighlight(rect);
+  }
+  if (_hlGeneration === myGen) {
+    setIdle();
+    try { await PluginManager.closePluginView(); } catch {}
+  }
+}
 
-  await pollForPage(defPage);
-  await PluginCommAPI.reloadFile();
-  await sweepHLOnPage(filePath, defPage);
-  const geoEl = await buildHighlightGeo(filePath, defPage, symbolId);
-  if (!geoEl) return;
-  await PluginFileAPI.insertElements(filePath, defPage, [geoEl]);
-  _activeHLPage = defPage;
-  await PluginCommAPI.reloadFile();
-  console.log(`${LOG} goToDefWithHighlight: done, HL visible on page=${defPage}`);
+// Called from toolbar button handlers (alongside cleanupOrphanedPicker) so a
+// lingering highlight doesn't block or interfere with a newly started
+// operation (REQ-034).
+export function dismissHighlightIfShowing(): void {
+  _hlGeneration++;
+  dismissHighlight();
 }

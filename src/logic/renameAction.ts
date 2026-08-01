@@ -5,7 +5,7 @@ import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
 import {parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage, sweepHLOnPage} from './resolve';
+import {resolveSymbolElementsOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {cacheRefRect, emrBboxToScreenRect, invalidatePage} from './refRectCache';
 
@@ -100,8 +100,7 @@ export async function renameAction(
     }
   }
 
-  // 7. Sweep stale highlights on def page, dismiss lasso, save.
-  await sweepHLOnPage(filePath, defPage);
+  // 7. Dismiss lasso, save.
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
 

@@ -1,6 +1,13 @@
 import {SymbolRecord} from '../model/types';
 
-type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm';
+type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight';
+
+interface HighlightRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 interface PickerState {
   mode: Mode;
@@ -10,13 +17,15 @@ interface PickerState {
   // serving a stale decode from before a rename overwrote the same file.
   cacheBust: number;
   message: string;
+  highlightRect: HighlightRect | null;
 }
 
-let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: ''};
+let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRect: null};
 let _listener: (() => void) | null = null;
 let _resolve: ((id: string | null) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
 let _resolveConfirm: ((result: boolean) => void) | null = null;
+let _resolveHighlight: (() => void) | null = null;
 
 function setState(next: Partial<PickerState>) {
   state = {...state, ...next};
@@ -92,13 +101,31 @@ export function resolveConfirm(result: boolean): void {
   resolve?.(result);
 }
 
+// Show the go-to-definition highlight frame as a plugin-view overlay (CR-018)
+// at the given screen rect and return a Promise that resolves once dismissed
+// (tap anywhere, or an external dismissHighlightIfShowing() preemption).
+export function showHighlight(rect: HighlightRect): Promise<void> {
+  setState({mode: 'highlight', highlightRect: rect});
+  return new Promise(resolve => { _resolveHighlight = resolve; });
+}
+
+// Called from App.tsx on tap, or from highlightManager.ts when a different
+// operation preempts a still-showing highlight. Safe to call when nothing is
+// pending/showing (mirrors cancelPending()'s tolerance).
+export function dismissHighlight(): void {
+  const resolve = _resolveHighlight;
+  _resolveHighlight = null;
+  setIdle();
+  resolve?.();
+}
+
 // True while something is genuinely waiting on a tap right now (B-039):
 // the one condition that makes a torn-down view provably unrecoverable
 // (nothing can ever resolve `_resolve`/`_resolveMessage`/`_resolveConfirm`
 // again once the view is gone) — as opposed to still-running background
 // work, which isn't gated by view visibility and may yet finish on its own.
 export function isAwaitingInput(): boolean {
-  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null;
+  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null;
 }
 
 // Called by the toolbar handlers in src/index.ts (B-039) when a new press
@@ -117,8 +144,11 @@ export function cancelPending(): void {
   _resolveMessage = null;
   const resolveConfirm = _resolveConfirm;
   _resolveConfirm = null;
+  const resolveHighlight = _resolveHighlight;
+  _resolveHighlight = null;
   setIdle();
   resolve?.(null);
   resolveMessage?.();
   resolveConfirm?.(false);
+  resolveHighlight?.();
 }

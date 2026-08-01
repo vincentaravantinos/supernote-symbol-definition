@@ -70,8 +70,12 @@ defined in the file.
 - **REQ-032**: A temporary light-grey outline (so-called "highlight")
   appears around the definition when the user arrives on that page —
   visible immediately, with no extra touch.
-- **REQ-033**: The highlight is swept before the next plugin operation on
-  that page.
+- **REQ-033**: Tapping anywhere on the screen while the highlight is
+  showing dismisses it, instead of that tap reaching the note
+  underneath.
+- **REQ-034**: If the user starts a different plugin operation instead
+  of tapping to dismiss the highlight, the highlight is dismissed
+  automatically before that operation proceeds.
 
 ### Reference navigation stays correct after a definition moves (automatic)
 **Trigger**: any plugin operation that scans the note's content for
