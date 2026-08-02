@@ -88,20 +88,28 @@ export async function navigateToDefinition(filePath: string, defPage: number): P
 // preemption via dismissHighlightIfShowing()). Only closes the plugin view
 // itself if nothing has preempted it since — a preempting operation owns its
 // own view lifecycle (same race class as B-032/B-039).
+// Returns whether a definition was actually found — REQ-053/REQ-054: a
+// caller whose cached "this reference is valid" expectation turns out
+// stale (the definition isn't really there anymore) needs to know, so it
+// can mark the reference as orphaned and tell the user, instead of
+// leaving the tap looking like it did nothing. When nothing is found,
+// this function deliberately does *not* touch the view itself (no
+// setIdle/closePluginView) — the caller owns that, since it still needs
+// the view open to show its own message afterward.
 export async function showHighlightAndAwaitDismiss(
   filePath: string,
   defPage: number,
   symbolId: string,
-): Promise<void> {
+): Promise<boolean> {
   const myGen = ++_hlGeneration;
   const rect = await computeHighlightScreenRect(filePath, defPage, symbolId);
-  if (rect) {
-    await showHighlight(rect);
-  }
+  if (!rect) return false;
+  await showHighlight(rect);
   if (_hlGeneration === myGen) {
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}
   }
+  return true;
 }
 
 // Called from toolbar button handlers (alongside cleanupOrphanedPicker) so a

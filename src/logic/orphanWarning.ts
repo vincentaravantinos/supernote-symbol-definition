@@ -111,20 +111,38 @@ export async function checkOrphanedRefs(filePath: string, page: number): Promise
 
 // CR-019: mark exactly one already-identified orphaned reference instance
 // (found via refRectCache's hitTestOrphan), instead of scanning the whole
-// page for every orphan on it.
+// page for every orphan on it. `strokeNumInPages`, when supplied, comes
+// from a reflink's own controlTrailNums and identifies one physical
+// instance precisely (needed since an undisambiguated duplicate can
+// share a refId across several copies).
+//
+// REQ-053: when omitted, this is the fallback path — a reference whose
+// cached classification said "valid" turned out stale (the definition
+// isn't really there), so there's no already-resolved instance to hand
+// in. Falls back to grouping every stroke tagged with this symbolId:refId
+// on the page, the same coarser-grained approach the pre-B-042
+// mechanism used everywhere — acceptable here since this fallback is
+// itself already a rare recovery case, not the primary per-instance-
+// precise trigger.
 export async function markOrphanInstance(
   filePath: string,
   page: number,
   symbolId: string,
   refId: string,
-  strokeNumInPages: number[],
+  strokeNumInPages?: number[],
 ): Promise<void> {
   const res: any = await getElements(filePath, page);
   if (!res?.success) return;
   const elements: any[] = res.result ?? [];
 
-  const numSet = new Set(strokeNumInPages);
-  const strokes = elements.filter(el => numSet.has(el?.numInPage));
+  let strokes: any[];
+  if (strokeNumInPages) {
+    const numSet = new Set(strokeNumInPages);
+    strokes = elements.filter(el => numSet.has(el?.numInPage));
+  } else {
+    const prefix = `SD_REF:${symbolId}:${refId}`;
+    strokes = elements.filter(el => typeof el?.userData === 'string' && el.userData.startsWith(prefix));
+  }
   if (strokes.length === 0) return;
 
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);

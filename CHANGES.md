@@ -3,6 +3,18 @@
 ## Unreleased
 
 ### Improvements
+- The go-to-definition highlight is now a "spotlight" — the rest of
+  the screen dims to 50% dark instead of just drawing an outline
+  around the definition.
+- Orphaned references are no longer marked by "the first settled tap
+  anywhere on the page" — only tapping directly on a specific orphaned
+  reference marks that one reference, leaving others on the same page
+  (even ones to the same symbol) unmarked until tapped individually.
+  Tapping a reference whose definition just turned out to be gone
+  (even before the plugin had itself noticed) now also shows a message
+  explaining the definition no longer exists and that navigation
+  landed where it used to be, and marks that reference as orphaned,
+  instead of the tap silently doing nothing.
 - The go-to-definition highlight is no longer written into the note
   itself — it's now a plugin overlay, dismissed by tapping anywhere
   (previously the note stayed usable and only the next settled tap on

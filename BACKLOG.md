@@ -17,7 +17,6 @@
 | [CR-010](CRS/CR-010.md) | CR   | Logged  | Drive go-to-definition navigation ourselves instead of relying on the native Link       |
 | [CR-016](CRS/CR-016.md) | CR   | Logged  | Offer a cancel option for operations running longer than 20s                            |
 | [CR-017](CRS/CR-017.md) | CR   | Logged  | Show progress information during long-running operations                               |
-| [CR-019](CRS/CR-019.md) | CR   | Escalated | Drop tap-triggered orphan marking; only report/tapped-orphan add a marker              |
 
 The "Busy — please wait" message (shown when a toolbar button is pressed while another operation is still genuinely running) requires an OK tap to dismiss — it shouldn't. It's purely informational; the user should just be able to keep waiting without an extra tap.
 ---
@@ -56,3 +55,5 @@ The "Busy — please wait" message (shown when a toolbar button is pressed while
 | [CR-015](CRS/CR-015.md) | CR   | Done   | Repair a reference's stale navigation target after its definition moves pages               |
 | [CR-018](CRS/CR-018.md) | CR   | Done   | Render the go-to-definition highlight as a plugin-view overlay, not note geometry           |
 | [B-051](BUGS/B-051.md)  | Bug  | Fixed  | A defPage past the note's total page count never recovers (permanently inconclusive)        |
+| [CR-019](CRS/CR-019.md) | CR   | Done   | Drop tap-triggered orphan marking; only report/tapped-orphan add a marker                   |
+| [CR-020](CRS/CR-020.md) | CR   | Done   | Spotlight-style highlight instead of a frame around the definition                          |

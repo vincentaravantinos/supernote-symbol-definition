@@ -193,8 +193,22 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     }
     if (navOk) {
       try {
-        await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId);
-        return; // it owns its own setIdle()/closePluginView() via the generation guard
+        const found = await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId);
+        if (found) return; // it owns setIdle()/closePluginView() via the generation guard
+        if (!isBusy()) {
+          // REQ-053/REQ-054: the cached "valid reference" expectation
+          // was stale — the definition isn't actually there, though
+          // navigation still landed on the page it used to be on
+          // (native, not something the plugin can prevent). Mark it
+          // orphaned and tell the user why, instead of leaving the tap
+          // looking like it did nothing. Busy is already released by
+          // this point; skip entirely if something else has since
+          // started — that operation now owns the view.
+          markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
+            .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
+          await showResultMessage("This symbol's definition no longer exists — you've been taken to the page it used to be on.");
+        }
+        return;
       } catch (e) {
         console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
       }

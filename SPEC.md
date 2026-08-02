@@ -67,9 +67,10 @@ defined in the file.
 
 **Outcome**:
 - **REQ-030**: The app navigates to the definition page of the referenced symbol.
-- **REQ-032**: A temporary light-grey outline (so-called "highlight")
-  appears around the definition when the user arrives on that page —
-  visible immediately, with no extra touch.
+- **REQ-032**: A temporary "spotlight" (so-called "highlight") appears
+  when the user arrives on that page — visible immediately, with no
+  extra touch — dimming the rest of the screen and leaving only the
+  definition's own area clear, with a thin outline around it.
 - **REQ-033**: Tapping anywhere on the screen while the highlight is
   showing dismisses it, instead of that tap reaching the note
   underneath.
@@ -169,6 +170,15 @@ ink (a reference whose symbol currently has no definition).
   are not marked as a side effect of this tap.
 - **REQ-052**: A reference already marked isn't marked again by a
   repeat tap.
+- **REQ-053**: If the user taps a reference expecting to go to its
+  definition (REQ-030) and the definition turns out not to be there
+  after all, the reference is marked as orphaned the same way REQ-050
+  describes, instead of the tap silently doing nothing.
+- **REQ-054**: In that situation, navigation still lands on the page
+  the definition used to be on (this cannot be prevented — REQ-030's
+  navigation isn't driven by the plugin). The user is told this
+  directly with a message on arrival: the definition no longer exists,
+  and they've been taken to where it used to be.
 
 ### Inspect orphaned references (manual, note-wide)
 **Trigger**: user presses the plugin's **Inspect Orphaned References** button

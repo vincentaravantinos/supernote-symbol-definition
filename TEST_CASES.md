@@ -76,14 +76,20 @@ steps:
   - Observe arrival on the definition's page.
   - Tap anywhere on the screen.
 expected:
-  - Arrival on the definition's page is followed by a temporary light-grey
-    outline, visible without any further action.
+  - Arrival on the definition's page is followed by a temporary
+    "spotlight" — the rest of the screen dims, leaving only the
+    definition's own area clear with a thin outline — visible without
+    any further action.
   - That tap dismisses the highlight instead of reaching the note
     underneath (e.g. it doesn't turn the page, select ink, or leave a
     mark) — the note becomes interactable again immediately after.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-02
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -598,4 +604,33 @@ last_result:
   checks:
     - status: pass
       note: null
+```
+
+---
+
+### TC-021 — Tapping a reference marks it orphaned if the definition turns out to be gone (REQ-053/REQ-054)
+
+```yaml
+id: TC-021
+title: Tapping a reference marks it orphaned if the definition turns out to be gone (REQ-053/REQ-054)
+traces_to:
+  - REQ-053
+  - REQ-054
+steps:
+  - Define a symbol, use it as a reference on another page.
+  - Without pressing any plugin button in between, erase the
+    definition ink by hand.
+  - Finger-tap the reference.
+expected:
+  - Navigation still lands on the definition's old page (expected —
+    not preventable).
+  - A message appears explaining the definition no longer exists and
+    that this is where it used to be.
+  - After dismissing the message, going back to the reference's own
+    page shows it now has a ⚠ marker — it's treated as orphaned even
+    though the plugin hadn't yet noticed the definition was gone
+    before this tap.
+last_result:
+  date: null
+  checks: null
 ```

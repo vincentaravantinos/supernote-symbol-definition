@@ -4,7 +4,7 @@
  */
 
 import React, {useState, useEffect} from 'react';
-import {Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm, dismissHighlight} from './src/logic/pickerBridge';
 
 export default function App(): React.JSX.Element | null {
@@ -20,23 +20,30 @@ export default function App(): React.JSX.Element | null {
   if (mode === 'idle') return null;
 
   if (mode === 'highlight') {
+    // CR-020: "spotlight" — dim everything except the definition's own
+    // area, via four bands surrounding it (top/bottom full-width, left/
+    // right just the middle strip) rather than a single translucent
+    // backdrop with a cutout, which RN/View has no primitive for.
+    const {width: winW, height: winH} = Dimensions.get('window');
+    const rect = highlightRect;
     return (
       <TouchableOpacity
         style={styles.highlightBackdrop}
         activeOpacity={1}
         onPress={() => dismissHighlight()}>
-        {highlightRect && (
-          <View
-            style={[
-              styles.highlightFrame,
-              {
-                left: highlightRect.left,
-                top: highlightRect.top,
-                width: highlightRect.width,
-                height: highlightRect.height,
-              },
-            ]}
-          />
+        {rect && (
+          <>
+            <View style={[styles.spotlightDim, {left: 0, top: 0, width: winW, height: rect.top}]} />
+            <View style={[styles.spotlightDim, {left: 0, top: rect.top + rect.height, width: winW, height: winH - (rect.top + rect.height)}]} />
+            <View style={[styles.spotlightDim, {left: 0, top: rect.top, width: rect.left, height: rect.height}]} />
+            <View style={[styles.spotlightDim, {left: rect.left + rect.width, top: rect.top, width: winW - (rect.left + rect.width), height: rect.height}]} />
+            <View
+              style={[
+                styles.highlightFrame,
+                {left: rect.left, top: rect.top, width: rect.width, height: rect.height},
+              ]}
+            />
+          </>
         )}
       </TouchableOpacity>
     );
@@ -127,6 +134,10 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#C9C9C9',
     backgroundColor: 'transparent',
+  },
+  spotlightDim: {
+    position: 'absolute',
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   backdrop: {
     flex: 1,
