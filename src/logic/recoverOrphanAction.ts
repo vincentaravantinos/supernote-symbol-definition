@@ -6,6 +6,7 @@ import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, bui
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
 import {emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {updateBusyText} from './pickerBridge';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
 // file APIs: getElements(page, notePath) — see SDK_DOC.
@@ -121,7 +122,12 @@ export async function recoverOrphanAction(
     list.push(ref);
     refsByPage.set(ref.page, list);
   }
+  // CR-017: several native round trips per page — the slow part.
+  let pageGroupIdx = 0;
+  const totalPageGroups = refsByPage.size;
   for (const [refPage, refs] of refsByPage) {
+    pageGroupIdx++;
+    updateBusyText(`Relinking references (page ${pageGroupIdx} of ${totalPageGroups})…`);
     await relinkRefsOnPage(filePath, refPage, page, symbolId, refs);
   }
 

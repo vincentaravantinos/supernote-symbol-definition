@@ -498,7 +498,9 @@ last_result:
 ```yaml
 id: TC-017
 title: Dismissing a result/busy message with the pen leaves no stray ink (B-036)
-traces_to: "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
+traces_to:
+  - REQ-103
+  - "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
 steps:
   - >-
     Run "Generate Orphan Report" with at least one orphaned reference
@@ -509,7 +511,8 @@ steps:
     pen-tap OK.
   - >-
     While one operation is still busy, press a different sidebar button
-    so it hits the "Busy — please wait." guard, then pen-tap OK.
+    so it hits the "Busy — please wait." guard (CR-021: no OK button —
+    just watch it, don't tap anything).
 expected:
   - >-
     Step 1's message (orphans-present report) displays correctly in the
@@ -519,8 +522,9 @@ expected:
     Step 2's message (no-orphans report) displays correctly in the
     plugin's own view; pen-tapping OK leaves no stray ink stroke.
   - >-
-    Step 3's message ("Busy — please wait.") displays correctly in the
-    plugin's own view; pen-tapping OK leaves no stray ink stroke.
+    Step 3's notice ("Busy — please wait.") displays correctly in the
+    plugin's own view and disappears on its own after a short delay,
+    without needing a tap.
 last_result:
   date: null
   checks: null
@@ -633,4 +637,34 @@ expected:
 last_result:
   date: null
   checks: null
+```
+
+---
+
+### TC-022 — Working indicator reflects every slow step in sequence (REQ-104)
+
+```yaml
+id: TC-022
+title: Working indicator reflects every slow step in sequence (REQ-104)
+traces_to:
+  - REQ-104
+steps:
+  - Define a symbol and use it as a reference on several (5+)
+    different pages.
+  - Redefine that symbol (new ink, same ≝ marker, "Define/Rename
+    Symbol").
+  - Watch the "Working…" indicator for the whole operation, start to
+    finish.
+expected:
+  - The indicator's text changes more than once as the operation
+    progresses — first reflecting the initial scan ("Scanning page N
+    of M…"), then reflecting the per-page reference rebuild
+    ("Updating references (page N of K)…") — not just the scan
+    followed by a long stretch of unchanging text while the (slower)
+    reference-updating work happens silently.
+last_result:
+  date: 2026-08-02
+  checks:
+    - status: pass
+      note: null
 ```

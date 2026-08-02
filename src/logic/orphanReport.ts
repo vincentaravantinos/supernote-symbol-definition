@@ -12,6 +12,7 @@ import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elem
 import {resolveRefInstanceOnPage, resolveReflinkInstanceStrokes} from './resolve';
 import {findOrphanedReferences} from './symbolTable';
 import {checkOrphanedRefs} from './orphanWarning';
+import {updateBusyText} from './pickerBridge';
 
 export async function buildTitleEl(page: number, pageSize: PageSize, titleText: string, tag: string): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
@@ -213,7 +214,11 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   // above: `groups`' page numbers are already adjusted for that shift
   // (B-021 — checking them before the real removal reads the wrong page).
   const orphanPages = new Set(groups.flatMap(g => g.refs.map(r => r.page)));
+  let markedPages = 0;
+  const totalOrphanPages = orphanPages.size;
   for (const p of orphanPages) {
+    markedPages++;
+    updateBusyText(`Marking orphans (page ${markedPages} of ${totalOrphanPages})…`);
     await checkOrphanedRefs(filePath, p);
   }
 

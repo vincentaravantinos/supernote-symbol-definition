@@ -9,7 +9,7 @@ import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
-import {showBusy, setIdle, showMessage, showConfirm, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
@@ -34,6 +34,23 @@ async function showResultMessage(text: string): Promise<void> {
   } finally {
     try { await PluginManager.closePluginView(); } catch {}
   }
+}
+
+// CR-021: a purely informational notice that dismisses itself — unlike
+// showResultMessage, does not block the caller (fires and returns
+// immediately) and requires no OK tap. Checks the mode is still
+// 'notice' before cleaning up, so a newer operation that has since
+// taken over the view isn't clobbered (same discipline as
+// highlightManager.ts's generation guard).
+function showBusyNotice(text: string, ms = 1500): void {
+  showNotice(text);
+  PluginManager.showPluginView().catch(() => {});
+  setTimeout(() => {
+    if (getPickerState().mode === 'notice') {
+      setIdle();
+      PluginManager.closePluginView().catch(() => {});
+    }
+  }, ms);
 }
 
 // B-039: only clean up when the previous invocation is specifically
@@ -372,7 +389,7 @@ export async function handleSidebarButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
   dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
   const busyToken = acquireBusy();
-  if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
+  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
@@ -428,7 +445,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
   dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
   const busyToken = acquireBusy();
-  if (busyToken === false) { await showResultMessage('Busy — please wait.'); return; }
+  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
 

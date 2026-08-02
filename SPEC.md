@@ -61,6 +61,18 @@ defined in the file.
   feedback, the user cannot tell that apart from a stuck/broken plugin.
   Fast operations (e.g. going to a definition) are not expected to show
   one.
+- **REQ-103**: If the user presses a button while another operation is
+  genuinely still running, a brief "Busy — please wait." notice tells
+  them so and then goes away on its own — the user isn't required to
+  tap anything to dismiss it.
+- **REQ-104**: While an operation works its way through the note's
+  pages — whether scanning them or writing changes to them, and
+  regardless of which specific step of the operation that is — the
+  "Working…" indicator (REQ-031) reflects which page is currently
+  being handled and how many there are in total, instead of a single
+  static message for the operation's entire duration. If an operation
+  has more than one such step in sequence, each one is reflected in
+  turn as it becomes the current bottleneck, not just the first.
 
 ### Go to definition
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.

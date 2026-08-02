@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Improvements
+- The "Working…" indicator now shows real progress ("Scanning page N
+  of M…", "Updating references (page N of K)…", etc.) instead of a
+  static message for an operation's whole duration — including
+  switching between messages as a slow operation moves from one
+  bottleneck (e.g. scanning) to the next (e.g. rewriting references),
+  so it never looks stuck on a step that already finished.
 - The go-to-definition highlight is now a "spotlight" — the rest of
   the screen dims to 50% dark instead of just drawing an outline
   around the definition.

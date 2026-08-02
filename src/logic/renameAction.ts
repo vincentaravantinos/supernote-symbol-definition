@@ -8,6 +8,7 @@ import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {cacheRefRect, emrBboxToScreenRect, invalidatePage} from './refRectCache';
+import {updateBusyText} from './pickerBridge';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
 // file APIs: getElements(page, notePath) — see SDK_DOC.
@@ -163,7 +164,14 @@ export async function renameAction(
     list.push(ref);
     refsByPage.set(ref.page, list);
   }
+  // CR-017: this loop, not the scan that may precede it, is the genuinely
+  // slow part of a redefine — each page does several native round trips
+  // (insert/delete/reload/re-read/insert-link) per reference.
+  let pageGroupIdx = 0;
+  const totalPageGroups = refsByPage.size;
   for (const [refPage, refs] of refsByPage) {
+    pageGroupIdx++;
+    updateBusyText(`Updating references (page ${pageGroupIdx} of ${totalPageGroups})…`);
     await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew);
   }
 

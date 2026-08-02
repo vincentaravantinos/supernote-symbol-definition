@@ -50,11 +50,26 @@ export default function App(): React.JSX.Element | null {
   }
 
   if (mode === 'busy') {
+    // CR-017: message doubles as page-by-page scan progress text when
+    // set (updateBusyText); falls back to the static default otherwise.
     return (
       <View style={styles.backdrop}>
         <View style={styles.busyCard}>
           <Text style={styles.title}>Symbol Definition</Text>
-          <Text style={styles.sub}>Working…</Text>
+          <Text style={styles.sub}>{message || 'Working…'}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (mode === 'notice') {
+    // CR-021: purely informational, no button — self-dismisses on its
+    // own (index.ts's showBusyNotice), unlike 'message' mode.
+    return (
+      <View style={styles.backdrop}>
+        <View style={styles.busyCard}>
+          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.sub}>{message}</Text>
         </View>
       </View>
     );

@@ -4,6 +4,7 @@ import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/type
 import {parseTag, buildRefTag, buildRefLinkTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {updateBusyText} from './pickerBridge';
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
 // file APIs: getElements(page, notePath) — see SDK_DOC.
@@ -232,6 +233,8 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
 
   if (knownTotal !== null) {
     for (let page = 0; page < knownTotal; page++) {
+      // CR-017: no-op unless the busy indicator is actually showing.
+      updateBusyText(`Scanning page ${page + 1} of ${knownTotal}…`);
       const res: any = await getElementsWithRetry(filePath, page);
       if (!res?.success) {
         stoppedDueToFailure = true;
@@ -334,6 +337,7 @@ export async function findReportPage(
   if (total === null) return null;
 
   for (let page = 0; page < total; page++) {
+    updateBusyText(`Scanning page ${page + 1} of ${total}…`);
     const res: any = await getElementsWithRetry(filePath, page);
     if (!res?.success) continue;
     const elements: any[] = res.result ?? [];

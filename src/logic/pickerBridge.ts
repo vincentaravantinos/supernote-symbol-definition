@@ -1,6 +1,6 @@
 import {SymbolRecord} from '../model/types';
 
-type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight';
+type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice';
 
 interface HighlightRect {
   left: number;
@@ -50,9 +50,18 @@ export function setPickerListener(fn: (() => void) | null): void {
   fn?.();
 }
 
-export function showBusy(): void { setState({mode: 'busy', symbols: []}); }
+export function showBusy(): void { setState({mode: 'busy', symbols: [], message: 'Working…'}); }
 
 export function setIdle(): void { setState({mode: 'idle', symbols: []}); }
+
+// CR-017: update the busy indicator's own sub-text (e.g. page-by-page
+// scan progress) without changing anything else about its state. No-op
+// unless the UI is actually showing the busy indicator right now — safe
+// to call unconditionally from deep inside a scan that may or may not be
+// running under a visible busy indicator.
+export function updateBusyText(text: string): void {
+  if (state.mode === 'busy') setState({message: text});
+}
 
 // Show the symbol picker and return a Promise that resolves with the chosen
 // symbol id, or null if the user cancels.
@@ -76,6 +85,14 @@ export function selectSymbol(id: string | null): void {
 export function showMessage(text: string): Promise<void> {
   setState({mode: 'message', message: text});
   return new Promise(resolve => { _resolveMessage = resolve; });
+}
+
+// CR-021: a purely informational, self-dismissing notice — no button, no
+// promise to await. The caller (index.ts's showBusyNotice) owns clearing
+// it via its own timer, checking the mode is still 'notice' first so a
+// newer operation that has since taken over isn't clobbered.
+export function showNotice(text: string): void {
+  setState({mode: 'notice', message: text});
 }
 
 // Called from App.tsx when the user taps the message's OK button.
