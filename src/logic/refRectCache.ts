@@ -19,6 +19,25 @@ export interface RefCacheEntry {
   screenBottom: number;
 }
 
+// CR-019: a candidate for per-tap orphan marking — a reference whose
+// symbol had no table entry as of this page's last cache load ("orphaned"
+// for this feature's purposes; see DECISIONS.md for the staleness
+// tolerance this accepts). Identified per physical instance (its own
+// reflink's numInPage + the exact strokes it covers), not by refId alone
+// — a duplicate orphaned instance sharing a refId is never disambiguated
+// (healTable only processes symbols still in the table), so grouping by
+// refId here would merge separate physical copies together.
+export interface OrphanCacheEntry {
+  symbolId: string;
+  refId: string;
+  reflinkNumInPage: number;
+  strokeNumInPages: number[];
+  screenLeft: number;
+  screenTop: number;
+  screenRight: number;
+  screenBottom: number;
+}
+
 // ---- EMR → screen conversion ------------------------------------------------
 
 // From SDK_DOC (lassoElements section):
@@ -46,6 +65,7 @@ export function emrBboxToScreenRect(
 // ---- module-level cache -----------------------------------------------------
 
 const _cache: Map<number, RefCacheEntry[]> = new Map();
+const _orphanCache: Map<number, OrphanCacheEntry[]> = new Map();
 const _loaded: Set<number> = new Set();
 
 export function cacheRefRect(page: number, entry: RefCacheEntry): void {
@@ -55,6 +75,12 @@ export function cacheRefRect(page: number, entry: RefCacheEntry): void {
   if (idx >= 0) entries[idx] = entry;
   else entries.push(entry);
   _cache.set(page, entries);
+}
+
+function cacheOrphanRect(page: number, entry: OrphanCacheEntry): void {
+  const entries = _orphanCache.get(page) ?? [];
+  entries.push(entry);
+  _orphanCache.set(page, entries);
 }
 
 export function hitTest(page: number, x: number, y: number): RefCacheEntry | null {
@@ -68,8 +94,21 @@ export function hitTest(page: number, x: number, y: number): RefCacheEntry | nul
   return null;
 }
 
+// CR-019: checked by onMotionUp only after hitTest itself misses.
+export function hitTestOrphan(page: number, x: number, y: number): OrphanCacheEntry | null {
+  const entries = _orphanCache.get(page);
+  if (!entries) return null;
+  for (const e of entries) {
+    if (x >= e.screenLeft && x <= e.screenRight && y >= e.screenTop && y <= e.screenBottom) {
+      return e;
+    }
+  }
+  return null;
+}
+
 export function invalidatePage(page: number): void {
   _cache.delete(page);
+  _orphanCache.delete(page);
   _loaded.delete(page);
 }
 
@@ -90,8 +129,13 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   if (!res?.success) return;
   const elements: any[] = res.result ?? [];
 
-  // Build a map from refId → all strokes belonging to that ref.
+  // Build a map from refId → all strokes belonging to that ref, and a
+  // parallel numInPage → stroke map (CR-019: needed to resolve a
+  // reflink's own controlTrailNums to its exact instance's strokes,
+  // independent of whether refId is shared by an undisambiguated
+  // duplicate).
   const byRef: Map<string, {symbolId: string; strokes: any[]}> = new Map();
+  const strokesByNumInPage: Map<number, any> = new Map();
   for (const el of elements) {
     if (el?.type !== ELEMENT_TYPES.STROKE) continue;
     const tag = parseTag(el?.userData);
@@ -100,6 +144,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const bucket = byRef.get(refId) ?? {symbolId, strokes: []};
     bucket.strokes.push(el);
     byRef.set(refId, bucket);
+    strokesByNumInPage.set(el.numInPage, el);
   }
 
   if (byRef.size === 0) return;
@@ -142,5 +187,34 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     });
   }
 
-  console.log(`${LOG} refRectCache: loaded page=${page} entries=${_cache.get(page)?.length ?? 0}`);
+  // CR-019: orphan candidates — reflinks whose symbol has no table entry.
+  // Grouped per reflink instance (its own controlTrailNums), not by
+  // refId, since an undisambiguated duplicate orphan shares its refId
+  // across physical copies.
+  for (const el of elements) {
+    const tag = parseTag(el?.userData);
+    if (tag.kind !== 'reflink') continue;
+    if (defPageOf.get(tag.id) !== undefined) continue; // not orphaned
+
+    const controlNums: number[] = el?.link?.controlTrailNums ?? [];
+    const strokes = controlNums.map(n => strokesByNumInPage.get(n)).filter((s): s is any => s !== undefined);
+    if (strokes.length === 0) continue;
+
+    const pageMaxX: number = strokes[0].maxX ?? PointUtils.getRealMaxX(pageSize);
+    const pageMaxY: number = strokes[0].maxY ?? PointUtils.getRealMaxY(pageSize);
+    const serialized = await Promise.all(strokes.map(s => serializeStroke(s)));
+    const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
+    const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
+    if (!emrBbox) continue;
+
+    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    cacheOrphanRect(page, {
+      symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage,
+      strokeNumInPages: controlNums,
+      screenLeft: screenRect.left, screenTop: screenRect.top,
+      screenRight: screenRect.right, screenBottom: screenRect.bottom,
+    });
+  }
+
+  console.log(`${LOG} refRectCache: loaded page=${page} entries=${_cache.get(page)?.length ?? 0} orphanEntries=${_orphanCache.get(page)?.length ?? 0}`);
 }

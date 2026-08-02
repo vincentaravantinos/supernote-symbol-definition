@@ -160,7 +160,7 @@ last_result:
 
 ```yaml
 id: TC-006
-title: Automatic on-page orphan warning (tap-triggered)
+title: Automatic per-tap orphan warning (CR-019)
 traces_to:
   - REQ-050
   - REQ-051
@@ -168,23 +168,19 @@ traces_to:
 steps:
   - Define a symbol, use it as a reference on another page.
   - Erase the definition ink by hand (do not use Define/Rename Symbol).
-  - Navigate to the reference's page via swipe only — do not tap yet.
-  - Settle a single finger tap on the page (missing the reference ink).
-  - Re-trigger the same tap again.
+  - Navigate to the reference's page via swipe only, then tap somewhere
+    that misses the reference's own ink.
+  - Finger-tap directly on the reference's own ink.
+  - Tap it again.
 expected:
-  - No warning appears after the swipe alone (step 3).
-  - After the settled tap (step 4), a ⚠ marker appears next to the orphaned
-    reference.
+  - No warning appears after the swipe or the miss-tap (step 3) —
+    nothing on the page is marked yet.
+  - After tapping the reference's own ink (step 4), a ⚠ marker appears
+    next to it.
   - Repeating the tap (step 5) does not add a second ⚠ marker.
 last_result:
-  date: 2026-07-31
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -434,7 +430,7 @@ last_result:
 ```yaml
 id: TC-015
 title: Multiple references to the same symbol each get their own orphan warning
-traces_to: [REQ-050, REQ-052]
+traces_to: [REQ-050, REQ-051, REQ-052]
 steps:
   - >-
     Insert several references (3+) to the same symbol on one page, each
@@ -442,13 +438,14 @@ steps:
   - >-
     Erase the definition by hand.
   - >-
-    Settle a single finger tap on the page (missing all references).
+    Finger-tap directly on just one of the references' own ink.
 expected:
   - >-
-    Every reference instance gets its own ⚠ marker, positioned next to
-    that specific instance's own ink — not one combined marker for the
-    whole symbol. (B-034: previously all references to the same symbol
-    shared a single marker spanning all of them.)
+    Only the tapped reference gets a ⚠ marker, positioned next to that
+    specific instance's own ink — the other, not-yet-tapped references
+    to the same symbol remain unmarked (REQ-051). (B-034: previously,
+    before per-instance precision existed at all, all references to the
+    same symbol shared a single marker spanning all of them.)
 last_result:
   date: null
   checks: null
@@ -572,4 +569,33 @@ expected:
 last_result:
   date: null
   checks: null
+```
+
+---
+
+### TC-020 — Recovers when a definition's page index ends up past the note's page count (B-051)
+
+```yaml
+id: TC-020
+title: Recovers when a definition's page index ends up past the note's page count (B-051)
+traces_to:
+  - REQ-080
+steps:
+  - Define a symbol on some page, with several other pages after it in
+    the note.
+  - Delete pages from the note such that the definition's own page
+    index would now be beyond the note's new total page count (e.g.
+    delete enough trailing pages, or pages positioned so the shift
+    pushes the definition's original index out of range).
+  - Press "Use Defined Symbol".
+expected:
+  - The symbol still appears in the picker with a working preview, and
+    inserting a reference still succeeds — the plugin finds the
+    definition on its actual current page instead of reporting it
+    missing.
+last_result:
+  date: 2026-08-02
+  checks:
+    - status: pass
+      note: null
 ```

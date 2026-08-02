@@ -109,6 +109,44 @@ export async function checkOrphanedRefs(filePath: string, page: number): Promise
   }
 }
 
+// CR-019: mark exactly one already-identified orphaned reference instance
+// (found via refRectCache's hitTestOrphan), instead of scanning the whole
+// page for every orphan on it.
+export async function markOrphanInstance(
+  filePath: string,
+  page: number,
+  symbolId: string,
+  refId: string,
+  strokeNumInPages: number[],
+): Promise<void> {
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return;
+  const elements: any[] = res.result ?? [];
+
+  const numSet = new Set(strokeNumInPages);
+  const strokes = elements.filter(el => numSet.has(el?.numInPage));
+  if (strokes.length === 0) return;
+
+  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
+  const pageSize: PageSize =
+    sizeRes?.success && sizeRes.result
+      ? {width: sizeRes.result.width, height: sizeRes.result.height}
+      : {width: 1404, height: 1872};
+
+  const existingWarnPositions: Array<{left: number; top: number}> = [];
+  for (const el of elements) {
+    if (parseTag(el?.userData).kind === 'warn' && el?.textBox?.textRect) {
+      existingWarnPositions.push({left: el.textBox.textRect.left, top: el.textBox.textRect.top});
+    }
+  }
+
+  const ok = await insertWarnText(filePath, page, symbolId, refId, strokes, pageSize, existingWarnPositions);
+  if (ok) {
+    await PluginCommAPI.reloadFile();
+    console.log(`${LOG} markOrphanInstance: placed warning for ${symbolId}:${refId} on page=${page}`);
+  }
+}
+
 async function hasDefOnDisk(filePath: string, defPage: number, symbolId: string): Promise<boolean> {
   const res: any = await getElements(filePath, defPage);
   if (!res?.success) return false;
@@ -124,7 +162,7 @@ async function hasDefOnDisk(filePath: string, defPage: number, symbolId: string)
 // position is the only available signal for "already warned."
 const WARN_PROXIMITY_PX = 20;
 
-async function insertWarnText(
+export async function insertWarnText(
   filePath: string,
   page: number,
   symbolId: string,

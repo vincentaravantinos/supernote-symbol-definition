@@ -11,8 +11,8 @@ import {renameAction} from './logic/renameAction';
 import {ensureHealthy} from './logic/symbolTable';
 import {showBusy, setIdle, showMessage, showConfirm, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
-import {hitTest, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
-import {checkOrphanedRefs} from './logic/orphanWarning';
+import {hitTest, hitTestOrphan, ensurePageLoaded, invalidatePage} from './logic/refRectCache';
+import {markOrphanInstance} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 import {generateUsagesReport} from './logic/usagesReport';
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
@@ -93,7 +93,6 @@ function findRefSymbolIds(elements: any[]): string[] {
 let _motionPage = -1;
 let _motionFile: string | null = null;
 let _highlightInFlight = false;
-let _needsOrphanCheck = false;
 
 // Records the page/file at finger-down time. No getElements calls here —
 // the native element list may be mid-modification while action=0 fires.
@@ -110,7 +109,6 @@ export async function onMotionDown(): Promise<void> {
     if (_motionPage >= 0) invalidatePage(_motionPage);
     _motionPage = page;
     _motionFile = filePath;
-    _needsOrphanCheck = true;
   }
 }
 
@@ -151,9 +149,17 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   const hit = hitTest(page, x, y);
   if (!hit) {
-    if (_needsOrphanCheck) {
-      _needsOrphanCheck = false;
-      checkOrphanedRefs(filePath, page).catch(e => console.error(`${LOG} checkOrphanedRefs error`, e));
+    // CR-019: mark only the specific orphaned reference that was tapped,
+    // not a whole-page scan. Every touch runs through this listener
+    // regardless of what it hits (B-027) — including taps on the
+    // plugin's own picker/message rows, whose fixed screen position can
+    // coincidentally overlap a cached orphan rect from the underlying
+    // page. Skip while something else is busy so this never races a
+    // foreground operation's own native writes.
+    const orphanHit = !isBusy() && hitTestOrphan(page, x, y);
+    if (orphanHit) {
+      markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.strokeNumInPages)
+        .catch(e => console.error(`${LOG} markOrphanInstance error`, e));
     }
     return;
   }

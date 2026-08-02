@@ -553,6 +553,23 @@ export async function healTable(
     return els;
   };
 
+  // B-051: a page fetch can fail for two different reasons — transient
+  // native flakiness (retry later, don't touch the record) or the page
+  // index being permanently beyond the note's actual page count (e.g.
+  // after pages were deleted elsewhere in the note — retrying can never
+  // succeed). Distinguishing them needs the note's current total page
+  // count; cached for the call, and left as effectively "unknown, assume
+  // in range" (Infinity) if the lookup itself fails, so an inconclusive
+  // total doesn't wrongly force anything — same caution as B-038.
+  let totalPages: number | null = null;
+  const getTotalPages = async (): Promise<number> => {
+    if (totalPages !== null) return totalPages;
+    const res: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+    const result: number = typeof res?.result === 'number' ? res.result : Infinity;
+    totalPages = result;
+    return result;
+  };
+
   for (const sym of table.symbols) {
     let defPage = sym.defPage;
     // The ≝ marker alone (SD_DEFMARK) also counts as proof the definition
@@ -572,9 +589,17 @@ export async function healTable(
     // — keep the record untouched this pass rather than risk a false
     // "not found" wiping real content.
     if (!defFound && failedPages.has(defPage)) {
-      console.warn(`${LOG} healTable: symbol ${sym.id} defPage ${defPage} fetch failed — inconclusive, keeping as-is`);
-      survivingSymbols.push(sym);
-      continue;
+      const total = await getTotalPages();
+      if (defPage < total) {
+        console.warn(`${LOG} healTable: symbol ${sym.id} defPage ${defPage} fetch failed — inconclusive, keeping as-is`);
+        survivingSymbols.push(sym);
+        continue;
+      }
+      // B-051: defPage is beyond the note's actual page count — this can
+      // never succeed on retry, so it isn't genuinely inconclusive.
+      // Fall through to the re-anchor scan below, same as a page that
+      // fetched fine but simply didn't have the tag.
+      console.warn(`${LOG} healTable: symbol ${sym.id} defPage ${defPage} is beyond the note's ${total} page(s) — falling through to re-anchor scan`);
     }
 
     if (!defFound) {
@@ -619,9 +644,14 @@ export async function healTable(
       // moved or was deleted (B-038). Skip the duplicate-check too rather
       // than act on unread data — it'll be re-checked next heal pass.
       if (!refFound && failedPages.has(refPage)) {
-        console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} page ${refPage} fetch failed — inconclusive, keeping as-is`);
-        validRefs.push({page: refPage, refId: ref.refId});
-        continue;
+        const total = await getTotalPages();
+        if (refPage < total) {
+          console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} page ${refPage} fetch failed — inconclusive, keeping as-is`);
+          validRefs.push({page: refPage, refId: ref.refId});
+          continue;
+        }
+        // B-051: same reasoning as the def branch above.
+        console.warn(`${LOG} healTable: symbol ${sym.id} ref ${ref.refId} page ${refPage} is beyond the note's ${total} page(s) — falling through to re-anchor scan`);
       }
 
       if (!refFound) {

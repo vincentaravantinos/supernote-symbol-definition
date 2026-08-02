@@ -158,18 +158,17 @@ No new ink is needed.
   as the source — stops being orphaned: its ⚠ marker is removed, since
   it now points to a real definition again.
 
-### Orphaned references (automatic, on-page)
-**Trigger**: the user's first settled single-finger tap on a page, after
-arriving on it, when that page holds a reference whose definition has been
-deleted by hand.
+### Orphaned references (automatic, per-tap)
+**Trigger**: the user finger-taps directly on an orphaned reference's own
+ink (a reference whose symbol currently has no definition).
 
 **Outcome**:
 - **REQ-050**: A ⚠ marker is inserted next to the orphaned reference.
-- **REQ-051**: Detection is per-page and touch-driven when tap-triggered
-  — it does not fire on page-turn arrival by itself (swipe) or on
-  pen/stylus input; only a settled finger tap triggers it that way.
-- **REQ-052**: A new tap does not insert
-  duplicate markers on a page already warned (tap-triggered).
+- **REQ-051**: Only the tapped reference is marked — other orphaned
+  references on the same page, even ones referencing the same symbol,
+  are not marked as a side effect of this tap.
+- **REQ-052**: A reference already marked isn't marked again by a
+  repeat tap.
 
 ### Inspect orphaned references (manual, note-wide)
 **Trigger**: user presses the plugin's **Inspect Orphaned References** button

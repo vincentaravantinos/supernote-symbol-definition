@@ -126,6 +126,15 @@
   already existed, now called out for users.
 
 ### Bug fixes
+- **B-051**: A symbol whose definition's page index ends up beyond the
+  note's total page count (e.g. after deleting pages elsewhere in the
+  note) no longer gets stuck reporting "definition not found" forever.
+  Root cause: a failed read of that page was treated as an
+  inconclusive, possibly-transient fetch failure — indistinguishable
+  from a genuinely nonexistent page, which can never succeed on retry.
+  Fix: check the page index against the note's actual page count first;
+  if it's out of range, fall through to the existing full-note re-anchor
+  scan instead of leaving the stale page number in place.
 - **B-046**: Redefining a symbol no longer leaves a copy-pasted
   duplicate reference on a different page showing stale ink. Root
   cause: the duplicate keeps its original's identity until a
