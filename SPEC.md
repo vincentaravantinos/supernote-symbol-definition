@@ -16,9 +16,9 @@ recognised text name. The user recognises their own handwriting in the picker.
 
 ### Define symbol
 **Trigger**: user lassoes plain handwriting — nothing tagged as an existing
-definition's ≝ marker or definition strokes — and presses **Define/Rename Symbol**.
-This section only handles the part 'Define/' of that menu. The part '/Rename' is handled
-in the next section.
+definition's ≝ marker or definition strokes — and presses **(Re)Define Symbol**.
+This section only handles the "Define" case (a fresh symbol). The "Re-"
+(redefining an existing one) is handled in the next section.
 
 **Outcome**:
 - **REQ-010**: The lassoed strokes become a new defined symbol, identified
@@ -29,11 +29,11 @@ in the next section.
 - **REQ-012**: The definition's ink is underlined. The ≝
   marker is the sole way to tell a definition (underline + ≝) apart from a
   reference (underlined link).
-- **REQ-013**: The symbol becomes available for use ("Use Defined Symbol")
+- **REQ-013**: The symbol becomes available for use ("Refer to Symbol")
   everywhere in the note.
 
 ### Use a defined symbol (insert a reference)
-**Trigger**: user presses the plugin's **Use Defined Symbol** button (sidebar
+**Trigger**: user presses the plugin's **Refer to Symbol** button (sidebar
 / toolbar, not lasso-dependent), picks a symbol from a list of all symbols
 defined in the file.
 
@@ -107,9 +107,9 @@ symbols and references, for whatever reason.
 
 ### Redefine symbol
 **Trigger**: there is no separate button — redefinition shares the
-**Define/Rename Symbol** button with fresh definitions. The user lassoes
+**(Re)Define Symbol** button with fresh definitions. The user lassoes
 *any strokes* that include the definition's ≝ marker and presses
-**Define/Rename Symbol**. Beyond the marker, the lasso may include some or
+**(Re)Define Symbol**. Beyond the marker, the lasso may include some or
 all of the former definition's strokes (to extend or partially keep the old
 ink), none of them (if erased by hand first), or a mix of both — as long as
 the marker is selected, the plugin treats it as a redefinition. That means
@@ -147,7 +147,7 @@ was, then lasso the ≝ marker together with the new ink.
 
 ### Recover an orphaned symbol
 **Trigger**: user lassoes a single orphaned reference — a reference whose
-symbol currently has no definition — and presses **Define/Rename Symbol**.
+symbol currently has no definition — and presses **(Re)Define Symbol**.
 No new ink is needed.
 
 **Outcome**:
@@ -157,7 +157,7 @@ No new ink is needed.
 - **REQ-095**: If the single referenced symbol still has a live
   definition (i.e. it isn't actually orphaned), nothing is created or
   changed — the user is told this is a reference, not something
-  Define/Rename Symbol can act on directly, and pointed at tapping it
+  (Re)Define Symbol can act on directly, and pointed at tapping it
   to jump to its definition instead.
 - **REQ-096**: Otherwise, before creating anything the user is shown an
   explanation of what is about to happen and must confirm — declining
@@ -193,8 +193,8 @@ ink (a reference whose symbol currently has no definition).
   and they've been taken to where it used to be.
 
 ### Inspect orphaned references (manual, note-wide)
-**Trigger**: user presses the plugin's **Inspect Orphaned References** button
-(sidebar / toolbar, not lasso-dependent, distinct from **Use Defined
+**Trigger**: user presses the plugin's **Find Orphans** button
+(sidebar / toolbar, not lasso-dependent, distinct from **Refer to
 Symbol**).
 
 **Outcome**:
@@ -214,7 +214,7 @@ Symbol**).
 - **REQ-063**: Orphaned references are grouped by symbol; each group
   starts with a small ink preview of that symbol, so the user can
   recognize which symbol is gone the same way they'd recognize it in the
-  "Use Defined Symbol" picker.
+  "Refer to Symbol" picker.
 - **REQ-064**: Within a group, each orphaned reference is listed as one
   tappable entry, labeled with its page number.
 - **REQ-065**: Tapping an entry navigates to that reference's page, the
@@ -246,7 +246,7 @@ Symbol**).
 **Trigger**: user lassoes a symbol's definition — the selection must include
 the ≝ marker, the same recognition **Redefine** uses to identify which
 symbol is meant — and presses **Find Usages**, a button distinct
-from **Define/Rename Symbol**.
+from **(Re)Define Symbol**.
 
 **Outcome**:
 - **REQ-070**: The plugin scans the whole note (every page) for every

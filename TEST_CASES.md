@@ -14,12 +14,12 @@ traces_to:
   - REQ-013
 steps:
   - On a blank page, write a short symbol (a few connected strokes).
-  - Lasso it and press "Define/Rename Symbol".
-  - Open "Use Defined Symbol" from the sidebar.
+  - Lasso it and press "(Re)Define Symbol".
+  - Open "Refer to Symbol" from the sidebar.
 expected:
   - The ink has a ≝ marker at its right edge, vertically centered.
   - The ink is underlined (no navigation on tap).
-  - The symbol appears in the "Use Defined Symbol" picker with a preview
+  - The symbol appears in the "Refer to Symbol" picker with a preview
     matching what you wrote.
 last_result:
   date: 2026-07-31
@@ -45,7 +45,7 @@ traces_to:
   - REQ-022
 steps:
   - With at least one symbol already defined, go to a different page.
-  - Press "Use Defined Symbol", pick the symbol from the picker.
+  - Press "Refer to Symbol", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
 expected:
   - A copy of the definition's ink appears at a fixed insertion point,
@@ -110,7 +110,7 @@ steps:
   - On the definition's page, erase the old ink by hand, leaving only the ≝
     marker.
   - Write new ink in its place.
-  - Lasso the new ink together with the ≝ marker, press "Define/Rename Symbol".
+  - Lasso the new ink together with the ≝ marker, press "(Re)Define Symbol".
   - Visit the reference's page.
 expected:
   - The definition now shows the new ink.
@@ -143,7 +143,7 @@ steps:
   - Pick a symbol with at least one reference on another page. On its definition
     page, write additional new ink near (not erasing) the old definition ink.
   - Lasso the old definition ink, the ≝ marker, and the new ink all together,
-    press "Define/Rename Symbol".
+    press "(Re)Define Symbol".
 expected:
   - The definition now shows both the old ink and the new ink together (nothing
     deleted) as its updated content.
@@ -173,7 +173,7 @@ traces_to:
   - REQ-052
 steps:
   - Define a symbol, use it as a reference on another page.
-  - Erase the definition ink by hand (do not use Define/Rename Symbol).
+  - Erase the definition ink by hand (do not use (Re)Define Symbol).
   - Navigate to the reference's page via swipe only, then tap somewhere
     that misses the reference's own ink.
   - Finger-tap directly on the reference's own ink.
@@ -191,11 +191,11 @@ last_result:
 
 ---
 
-### TC-007 — Generate Orphan Report (with orphans present)
+### TC-007 — Find Orphans (with orphans present)
 
 ```yaml
 id: TC-007
-title: Generate Orphan Report (with orphans present)
+title: Find Orphans (with orphans present)
 traces_to:
   - REQ-031
   - REQ-060
@@ -209,10 +209,10 @@ traces_to:
 steps:
   - Create at least one orphaned reference (as in TC-006) on a page you are not
     currently viewing.
-  - From any page, press "Generate Orphan Report" and watch for the "Working…"
+  - From any page, press "Find Orphans" and watch for the "Working…"
     indicator.
   - Visit the orphan's page directly (without using the report).
-  - Run "Generate Orphan Report" again.
+  - Run "Find Orphans" again.
   - Inspect the report page's left edge against the device's own left-side
     toolbar chrome.
 expected:
@@ -246,17 +246,17 @@ last_result:
 
 ---
 
-### TC-008 — Generate Orphan Report with zero orphans (stale report cleanup)
+### TC-008 — Find Orphans with zero orphans (stale report cleanup)
 
 ```yaml
 id: TC-008
-title: Generate Orphan Report with zero orphans (stale report cleanup)
+title: Find Orphans with zero orphans (stale report cleanup)
 traces_to:
   - REQ-067
 steps:
   - With an existing report page from a prior run, resolve every orphan
     (redefine or otherwise make sure no orphaned references remain).
-  - Press "Generate Orphan Report".
+  - Press "Find Orphans".
 expected:
   - The stale report page is removed entirely (not just cleared to blank) — the
     note's page count decreases by one, and no report page remains.
@@ -279,7 +279,7 @@ traces_to:
 steps:
   - Create enough distinct orphaned symbols/groups that they cannot all fit
     legibly on one report page.
-  - Run "Generate Orphan Report".
+  - Run "Find Orphans".
 expected:
   - The report shows only whole groups (never cuts a group off mid-list).
   - The report ends with a "+N more group(s) — resolve some and re-run" note
@@ -309,7 +309,7 @@ steps:
   - >-
     Power back on, reopen the note.
   - >-
-    Press "Use Defined Symbol" and "Go to definition" on the reference.
+    Press "Refer to Symbol" and "Go to definition" on the reference.
 expected:
   - >-
     The picker still lists the symbol.
@@ -333,7 +333,7 @@ steps:
   - >-
     Define a symbol in note A.
   - >-
-    Open a different note, B, and press "Use Defined Symbol".
+    Open a different note, B, and press "Refer to Symbol".
 expected:
   - >-
     The symbol defined in note A does not appear in note B's picker.
@@ -356,7 +356,7 @@ steps:
     element (e.g. a picture or text box, if easily available) alongside
     plain handwriting.
   - >-
-    Press "Define/Rename Symbol".
+    Press "(Re)Define Symbol".
 expected:
   - >-
     Only the handwritten strokes become the definition.
@@ -386,7 +386,7 @@ steps:
     Insert or delete a page anywhere before the definition's page (e.g.
     via the device's own page-management UI, not the plugin).
   - >-
-    Press "Use Defined Symbol" and "Go to definition" on the reference.
+    Press "Refer to Symbol" and "Go to definition" on the reference.
 expected:
   - >-
     The symbol is still listed.
@@ -409,7 +409,7 @@ title: Copy-pasting a reference is recognized as independent (CR-006)
 traces_to: [REQ-023, REQ-024]
 steps:
   - >-
-    Insert a reference via "Use Defined Symbol".
+    Insert a reference via "Refer to Symbol".
   - >-
     Copy and paste that reference's ink (device copy/paste, not the
     plugin) to create a second visual copy on the page.
@@ -440,7 +440,7 @@ traces_to: [REQ-050, REQ-051, REQ-052]
 steps:
   - >-
     Insert several references (3+) to the same symbol on one page, each
-    via a separate "Use Defined Symbol" press (not copy/paste).
+    via a separate "Refer to Symbol" press (not copy/paste).
   - >-
     Erase the definition by hand.
   - >-
@@ -467,7 +467,7 @@ title: Redefining a symbol updates a disambiguated copy-paste independently
 traces_to: [REQ-023, REQ-044]
 steps:
   - >-
-    Insert a reference via "Use Defined Symbol".
+    Insert a reference via "Refer to Symbol".
   - >-
     Copy and paste that reference's ink to create a second visual copy.
   - >-
@@ -503,10 +503,10 @@ traces_to:
   - "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
 steps:
   - >-
-    Run "Generate Orphan Report" with at least one orphaned reference
+    Run "Find Orphans" with at least one orphaned reference
     present, then pen-tap the resulting message's OK button.
   - >-
-    Run "Generate Orphan Report" again with zero orphans present
+    Run "Find Orphans" again with zero orphans present
     (immediately after the previous step, or on a page with none), then
     pen-tap OK.
   - >-
@@ -543,8 +543,8 @@ traces_to:
 steps:
   - Define a symbol, use it as a reference on a different page.
   - On the definition's page, lasso the definition and cut it, then
-    paste it onto a different page (not via "Define/Rename Symbol").
-  - Press "Use Defined Symbol" (or any other plugin operation) to
+    paste it onto a different page (not via "(Re)Define Symbol").
+  - Press "Refer to Symbol" (or any other plugin operation) to
     trigger a scan.
   - Finger-tap the reference.
 expected:
@@ -570,7 +570,7 @@ steps:
   - From a page with a reference, finger-tap the reference to trigger the
     highlight.
   - Without tapping to dismiss it, press a sidebar or lasso-toolbar button
-    (e.g. "Use Defined Symbol").
+    (e.g. "Refer to Symbol").
 expected:
   - The new operation proceeds normally (its own picker/message appears)
     instead of showing "Busy — please wait.".
@@ -597,7 +597,7 @@ steps:
     index would now be beyond the note's new total page count (e.g.
     delete enough trailing pages, or pages positioned so the shift
     pushes the definition's original index out of range).
-  - Press "Use Defined Symbol".
+  - Press "Refer to Symbol".
 expected:
   - The symbol still appears in the picker with a working preview, and
     inserting a reference still succeeds — the plugin finds the
@@ -651,7 +651,7 @@ traces_to:
 steps:
   - Define a symbol and use it as a reference on several (5+)
     different pages.
-  - Redefine that symbol (new ink, same ≝ marker, "Define/Rename
+  - Redefine that symbol (new ink, same ≝ marker, "(Re)Define
     Symbol").
   - Watch the "Working…" indicator for the whole operation, start to
     finish.

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Improvements
+- Renamed buttons: "Use Symbol" → "Refer to Symbol", "Generate Orphan
+  Report" → "Find Orphans", "Define/Rename Symbol" → "(Re)Define
+  Symbol".
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including

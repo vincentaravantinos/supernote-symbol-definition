@@ -10,13 +10,13 @@ export const BUILD_TAG = 's1r8';
 // Lasso-toolbar button (type 2). Also handles redefining an existing symbol
 // (detected from selection content) — no separate rename button.
 export const BTN_DEFINE_ID   = 201;
-export const BTN_DEFINE_NAME = 'Define/Rename Symbol';
+export const BTN_DEFINE_NAME = '(Re)Define Symbol';
 
 // Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;
-export const BTN_USE_NAME = 'Use Symbol';
+export const BTN_USE_NAME = 'Refer to Symbol';
 export const BTN_INSPECT_ID   = 205;
-export const BTN_INSPECT_NAME = 'Generate Orphan Report';
+export const BTN_INSPECT_NAME = 'Find Orphans';
 
 // Lasso-toolbar button (type 2), like BTN_DEFINE_ID — selection must include
 // a symbol's ≝ marker (CR-002).

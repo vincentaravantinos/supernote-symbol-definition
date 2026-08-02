@@ -57,3 +57,6 @@
 | [CR-019](CRS/CR-019.md) | CR   | Done   | Drop tap-triggered orphan marking; only report/tapped-orphan add a marker                   |
 | [CR-020](CRS/CR-020.md) | CR   | Done   | Spotlight-style highlight instead of a frame around the definition                          |
 | [CR-017](CRS/CR-017.md) | CR   | Done   | Show progress information during long-running operations                                   |
+| [CR-022](CRS/CR-022.md) | CR   | Done   | Rename "Use Symbol" button to "Refer to Symbol"                                             |
+| [CR-023](CRS/CR-023.md) | CR   | Done   | Rename "Generate Orphan Report" button to "Find Orphans"                                    |
+| [CR-024](CRS/CR-024.md) | CR   | Done   | Rename "Define/Rename Symbol" button to "(Re)Define Symbol"                                 |
