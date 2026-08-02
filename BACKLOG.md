@@ -14,8 +14,6 @@
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
-| [CR-010](CRS/CR-010.md) | CR   | Logged  | Drive go-to-definition navigation ourselves instead of relying on the native Link       |
-| [CR-016](CRS/CR-016.md) | CR   | Logged  | Offer a cancel option for operations running longer than 20s                            |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 
 ---
@@ -60,3 +58,5 @@
 | [CR-022](CRS/CR-022.md) | CR   | Done   | Rename "Use Symbol" button to "Refer to Symbol"                                             |
 | [CR-023](CRS/CR-023.md) | CR   | Done   | Rename "Generate Orphan Report" button to "Find Orphans"                                    |
 | [CR-024](CRS/CR-024.md) | CR   | Done   | Rename "Define/Rename Symbol" button to "(Re)Define Symbol"                                 |
+| [CR-016](CRS/CR-016.md) | CR   | Not pursued | Offer a cancel option for operations running longer than 20s                            |
+| [CR-010](CRS/CR-010.md) | CR   | Not pursued | Drive go-to-definition navigation ourselves instead of relying on the native Link       |

@@ -166,13 +166,15 @@ export async function renameAction(
   }
   // CR-017: this loop, not the scan that may precede it, is the genuinely
   // slow part of a redefine — each page does several native round trips
-  // (insert/delete/reload/re-read/insert-link) per reference.
+  // (insert/delete/reload/re-read/insert-link) per reference, plus one
+  // createElement call per stroke per reference inside updateRefsOnPage
+  // itself (buildStroke) — granular enough to report per-reference
+  // progress, not just per-page.
   let pageGroupIdx = 0;
   const totalPageGroups = refsByPage.size;
   for (const [refPage, refs] of refsByPage) {
     pageGroupIdx++;
-    updateBusyText(`Updating references (page ${pageGroupIdx} of ${totalPageGroups})…`);
-    await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew);
+    await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew, pageGroupIdx, totalPageGroups);
   }
 
   // 12. Persist updated symbol record.
@@ -200,6 +202,8 @@ async function updateRefsOnPage(
   symbolId: string,
   refs: RefLocation[],
   newDefStrokes: SerializedStroke[],
+  pageGroupIdx: number,
+  totalPageGroups: number,
 ): Promise<void> {
   // A. Get ref page size (once for every ref on this page).
   const refSizeRes: any = await PluginFileAPI.getPageSize(filePath, refPage);
@@ -224,7 +228,13 @@ async function updateRefsOnPage(
   interface PerRef { refId: string; emrDelta: {x: number; y: number}; oldRefBbox: ReturnType<typeof strokesBoundingBoxEMR> }
   const perRef: PerRef[] = [];
 
+  let refIdx = 0;
   for (const ref of refs) {
+    refIdx++;
+    // CR-017: per-reference granularity, not just per-page — buildStroke
+    // below makes one native createElement call per stroke per reference,
+    // genuinely the finest-grained real work happening here.
+    updateBusyText(`Updating reference ${refIdx} of ${refs.length} on page ${pageGroupIdx} of ${totalPageGroups}…`);
     const oldTagged = parsed.filter(te => te.tag.kind === 'ref' && te.tag.id === symbolId && te.tag.refId === ref.refId);
     if (oldTagged.length === 0) {
       console.warn(`${LOG} updateRefsOnPage: no strokes for refId=${ref.refId} page=${refPage} — skipping`);

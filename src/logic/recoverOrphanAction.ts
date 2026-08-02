@@ -127,8 +127,7 @@ export async function recoverOrphanAction(
   const totalPageGroups = refsByPage.size;
   for (const [refPage, refs] of refsByPage) {
     pageGroupIdx++;
-    updateBusyText(`Relinking references (page ${pageGroupIdx} of ${totalPageGroups})…`);
-    await relinkRefsOnPage(filePath, refPage, page, symbolId, refs);
+    await relinkRefsOnPage(filePath, refPage, page, symbolId, refs, pageGroupIdx, totalPageGroups);
   }
 
   // 9. Persist the recovered symbol record — re-establishes the table entry
@@ -157,6 +156,8 @@ async function relinkRefsOnPage(
   newDefPage: number,
   symbolId: string,
   refs: OrphanRefLocation[],
+  pageGroupIdx: number,
+  totalPageGroups: number,
 ): Promise<void> {
   const res: any = await getElements(filePath, refPage);
   const elements: any[] = res?.success ? (res.result ?? []) : [];
@@ -174,7 +175,10 @@ async function relinkRefsOnPage(
   }
 
   const newLinks: any[] = [];
+  let refIdx = 0;
   for (const ref of refs) {
+    refIdx++;
+    updateBusyText(`Relinking reference ${refIdx} of ${refs.length} on page ${pageGroupIdx} of ${totalPageGroups}…`);
     let controlNums: number[];
     if (ref.reflinkNumInPage !== undefined) {
       // B-042: resolve this specific physical instance via its own reflink's

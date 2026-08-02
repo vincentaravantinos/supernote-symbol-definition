@@ -72,7 +72,10 @@ defined in the file.
   being handled and how many there are in total, instead of a single
   static message for the operation's entire duration. If an operation
   has more than one such step in sequence, each one is reflected in
-  turn as it becomes the current bottleneck, not just the first.
+  turn as it becomes the current bottleneck, not just the first. Where
+  a page itself involves handling several references one at a time,
+  the indicator reflects that too — which reference, out of how many
+  on that page — not just the page-level count.
 
 ### Go to definition
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.
