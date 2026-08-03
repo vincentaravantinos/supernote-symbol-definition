@@ -70,7 +70,7 @@ export const SCHEMA_V = 1;
 export const DEFMARK_GLYPH     = '≝';
 export const DEFMARK_FONT_SIZE = 40;
 export const DEFMARK_SIZE      = 50; // px
-export const DEFMARK_OFFSET_X  = 6;  // px — extra horizontal gap from the definition's strokes
+export const DEFMARK_OFFSET_X  = 56; // px — extra horizontal gap from the definition's strokes (CR-029: roughly DEFMARK_SIZE's own width)
 
 // Purely-visual underline below a definition (F-011) — no navigation, unlike
 // a reference's stroke-link underline. Thinner/darker than the highlight
