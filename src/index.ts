@@ -1,4 +1,4 @@
-import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager, PluginFileAPI} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID, BTN_DEFINE_NAME, BTN_USAGES_ID, BTN_ASSIGN_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES,
@@ -9,7 +9,7 @@ import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {assignDefinitionAction} from './logic/assignDefinitionAction';
-import {ensureHealthy} from './logic/symbolTable';
+import {ensureHealthy, resolveMovedDefinition} from './logic/symbolTable';
 import {resolveSymbolElementsOnPage} from './logic/resolve';
 import {showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
@@ -265,20 +265,59 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
       if (outcome === 'missing') {
         if (!isBusy()) {
-          // REQ-053/REQ-054/REQ-120: the cached "valid reference"
-          // expectation was confirmed stale — the definition isn't
-          // actually there. Mark it orphaned and tell the user why,
-          // instead of leaving the tap looking like it did nothing. The
-          // message only claims where navigation landed if it actually
-          // did (REQ-120) — otherwise that claim would be false. Busy is
-          // already released by this point; skip entirely if something
-          // else has since started — that operation now owns the view.
-          markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
-            .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
-          const message = landed
-            ? "This symbol's definition no longer exists — you've been taken to the page it used to be on."
-            : "This symbol's definition no longer exists.";
-          await showResultMessage(message);
+          // REQ-130: before concluding the definition is gone, check
+          // whether it exists elsewhere in the note (e.g. cut/pasted to
+          // a different page by hand) — only reachable from this already-
+          // rare "not found where expected" branch, never the common tap
+          // path. Re-acquire the busy token for this window: unlike the
+          // markOrphanInstance-only fallback this replaces, this can now
+          // run a full-note scan and rewrite a stroke-link, the same
+          // class of mutation every other note-writing operation in this
+          // codebase already guards with a token.
+          const repairToken = acquireBusy();
+          if (repairToken !== false) {
+            showBusy();
+            let resolution: Awaited<ReturnType<typeof resolveMovedDefinition>> = {status: 'inconclusive'};
+            try {
+              const pageRes: any = await PluginFileAPI.getElements(page, filePath);
+              const pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
+              resolution = await resolveMovedDefinition(filePath, hit.symbolId, hit.refId, page, pageEls);
+            } catch (e) {
+              console.error(`${LOG} resolveMovedDefinition error`, e);
+            }
+            releaseBusy(repairToken);
+
+            if (resolution.status === 'moved') {
+              // REQ-131/132/133: repaired, not orphaned — tell the user
+              // to tap again instead of claiming the definition is gone.
+              const message = landed
+                ? "This symbol's definition has moved and the reference has been repaired — you were taken to where it used to be. Tap it again to go to the right page."
+                : "This symbol's definition has moved — the reference has been repaired. Tap it again to go to the right page.";
+              await showResultMessage(message);
+              return;
+            }
+            if (resolution.status === 'gone') {
+              // REQ-053/REQ-054/REQ-120: confirmed nowhere in the note —
+              // mark it orphaned and tell the user why, instead of
+              // leaving the tap looking like it did nothing. The message
+              // only claims where navigation landed if it actually did
+              // (REQ-120) — otherwise that claim would be false.
+              markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
+                .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
+              const message = landed
+                ? "This symbol's definition no longer exists — you've been taken to the page it used to be on."
+                : "This symbol's definition no longer exists.";
+              await showResultMessage(message);
+              return;
+            }
+            // REQ-134: inconclusive either way — nothing observable, but
+            // this arm (unlike 'moved'/'gone' above) never calls
+            // showResultMessage, so it must close out the view itself —
+            // mirroring the trailing cleanup every other outcome in this
+            // function falls through to.
+            setIdle();
+            try { await PluginManager.closePluginView(); } catch {}
+          }
         }
         return;
       }

@@ -457,7 +457,7 @@ async function disambiguateDuplicateRef(
 // find the stale link without an extra read. Returns false — not a fatal
 // error — if the link can't be located or rebuilt, so the caller can just
 // leave it for a later heal pass to retry rather than treat it as fatal.
-async function repairMovedDefinitionLink(
+export async function repairMovedDefinitionLink(
   filePath: string,
   symbolId: string,
   refId: string,
@@ -488,6 +488,46 @@ async function repairMovedDefinitionLink(
 
   console.warn(`${LOG} repairMovedDefinitionLink: repaired ${symbolId}:${refId} on page=${refPage} → defPage=${newDefPage}`);
   return true;
+}
+
+// REQ-130/131: called from the tap-to-navigate path (onMotionUp) when a
+// reference's cached navigation target didn't pan out — before concluding
+// the definition is gone, checks whether it exists elsewhere in the note
+// and, if so, repairs just this one reference's link. Deliberately scoped
+// to this single symbolId/refId rather than routing through healTable's
+// full per-symbol loop, which would redundantly re-check every other
+// symbol in the table for what is, at the tap call site, a single-ref
+// question. Runs its own scanTags — a full-note read is unavoidable here,
+// same cost model as findOrphanedReferences/healTable, but this function
+// is only ever invoked from the already-rare "not found where expected"
+// branch, never on the common tap path.
+export async function resolveMovedDefinition(
+  filePath: string,
+  symbolId: string,
+  refId: string,
+  refPage: number,
+  refPageEls: any[],
+): Promise<{status: 'moved'; newDefPage: number} | {status: 'gone'} | {status: 'inconclusive'}> {
+  const scan = await scanTags(filePath);
+  if (scan.stoppedDueToFailure) return {status: 'inconclusive'};
+
+  const sym = scan.symbolMap.get(symbolId);
+  if (!sym) return {status: 'gone'};
+
+  const newDefPage = sym.defPage;
+  await repairMovedDefinitionLink(filePath, symbolId, refId, refPage, newDefPage, refPageEls);
+
+  // Cache hygiene only — patch just this one symbol's defPage so the next
+  // lookup agrees, without re-running healTable's disambiguation/orphan
+  // logic for every other symbol in the table.
+  const table = await getOrCreateTable(filePath);
+  const record = table.symbols.find(s => s.id === symbolId);
+  if (record) {
+    record.defPage = newDefPage;
+    await writeTable(filePath, table);
+  }
+
+  return {status: 'moved', newDefPage};
 }
 
 // Check every symbol in the table against the real file. For each symbol:
