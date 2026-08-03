@@ -269,11 +269,21 @@ ink (a reference whose symbol currently has no definition).
   definition (REQ-030) and the definition turns out not to be there
   after all, the reference is marked as orphaned the same way REQ-050
   describes, instead of the tap silently doing nothing.
-- **REQ-054**: In that situation, navigation still lands on the page
+- **REQ-054**: If navigation is confirmed to have landed on the page
   the definition used to be on (this cannot be prevented — REQ-030's
-  navigation isn't driven by the plugin). The user is told this
+  navigation isn't driven by the plugin), the user is told this
   directly with a message on arrival: the definition no longer exists,
   and they've been taken to where it used to be.
+- **REQ-120**: If navigation cannot be confirmed to have landed on that
+  page (e.g. the tap was also caught by something else, such as a
+  nearby on-screen button, and the app ended up elsewhere), the same
+  "definition no longer exists" determination (REQ-053) still applies
+  if confirmed, but the message omits the claim about where the user
+  was taken, since that isn't known to be true.
+- **REQ-121**: If the plugin cannot determine whether the definition
+  still exists at all — as opposed to confirming it's gone — nothing
+  observable happens: no orphan marker, no message. The tap is treated
+  as if it had no effect, rather than guessing.
 
 ### Inspect orphaned references (manual, note-wide)
 **Trigger**: user presses the plugin's **Find Orphans** button

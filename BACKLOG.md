@@ -15,7 +15,6 @@
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
-| [B-052](BUGS/B-052.md)  | Bug  | Parked | A tap intercepted by native UI (app switch) is treated as "definition missing"          |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
 
 ---
@@ -66,3 +65,4 @@
 | [B-054](BUGS/B-054.md)  | Bug  | Fixed  | Tap-on-def (REQ-109) doesn't always show the spotlight, notably after orphan recovery       |
 | [CR-027](CRS/CR-027.md) | CR   | Done   | Rename "Assign Definition to Symbol" button to "Assign Definition"                          |
 | [CR-025](CRS/CR-025.md) | CR   | Done   | Separate a symbol's definition from its name; spotlight both on reference/symbol tap        |
+| [B-052](BUGS/B-052.md)  | Bug  | Fixed  | A tap intercepted by native UI (app switch) is treated as "definition missing"              |

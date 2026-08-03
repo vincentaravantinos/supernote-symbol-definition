@@ -935,3 +935,46 @@ one) until the user happens to trigger Redefine/Assign/Find Usages once
 already-expensive operations runs, at zero added cost of its own (just
 `Map`/`Set` deletes on data already being invalidated for other pages
 that scan touched anyway).
+
+---
+
+## 2026-08-03 — B-052: two independent signals (existence × landed), not one combined timing-based gate
+
+**Decision**: whether a tapped reference's "definition no longer
+exists" message/orphan-mark fires is decided by two separate signals,
+combined: **existence** (found / confirmed-missing / inconclusive — an
+API-call failure vs. a genuinely empty result, from
+`resolveSymbolElementsOnPageChecked`) and **landed** (whether
+`navigateToDefinition`'s poll actually confirmed on-screen arrival).
+Existence alone decides whether anything is reported at all;
+`landed` alone decides the message's wording (whether it can honestly
+claim "you've been taken to where it used to be").
+
+**Alternatives rejected**:
+- *Gate everything on poll timing alone* (the original proposal): a
+  slow-but-genuine navigation could miss the poll's window and get
+  wrongly bucketed as "inconclusive," suppressing a message that should
+  have fired for a real deletion. Rejected once review surfaced this —
+  poll timing is a proxy for "did we land," not for "does the
+  definition still exist," and the existence check turned out to
+  already be independent of navigation (a file-level `getElements` read
+  keyed by page number, not by what's on-screen).
+- *Collapse API failure and "genuinely not found" into one "not found"
+  result* (the pre-fix behavior): this was the actual root cause — an
+  API call failing when the host loses foreground focus (e.g. Settings
+  intercepting the tap) looked identical to a confirmed deletion.
+
+**Consequence**: `resolveSymbolElementsOnPage`'s existing callers are
+unaffected — it's now a thin wrapper over the new checked variant,
+identical behavior. Only the reference-tap path
+(`showHighlightAndAwaitDismiss`) uses the richer signal; the symbol-tap
+path (`showSymbolSpotlightAndAwaitDismiss`, REQ-109/110) collapses
+`missing`/`inconclusive` back to a single "don't show" outcome, since it
+has no orphan-marking side effect to protect either way. On-device
+investigation of this fix also surfaced that the plugin's JS side
+appears to freeze entirely (not just fail one API call) when the host
+backgrounds shortly after a tap — logged as a durable finding in
+`SDK_DOC.md` rather than chased further, since observable on-device
+behavior (confirmed via two repros: no orphan mark, no message, note
+unchanged) was a more reliable validation signal than logcat for this
+specific class of timing-dependent interception.

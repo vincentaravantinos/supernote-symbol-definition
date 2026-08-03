@@ -1014,3 +1014,39 @@ last_result:
     - status: pass
       note: null
 ```
+
+---
+
+### TC-035 — An intercepted tap does nothing observable; a confirmed deletion is still reported correctly either way (B-052, REQ-054/REQ-120/REQ-121)
+
+```yaml
+id: TC-035
+title: An intercepted tap does nothing observable; a confirmed deletion is still reported correctly either way
+traces_to:
+  - REQ-054
+  - REQ-120
+  - REQ-121
+steps:
+  - Baseline (unchanged case) — tap a reference whose definition was
+    erased by hand. Confirm the existing exact message and orphan
+    marking still happen (REQ-053/054).
+  - Best-effort/observational (the genuine trigger — a tap physically
+    overlapping a native UI element that steals focus, e.g. opening
+    Settings — isn't reliably reproducible on demand): if this happens
+    while tapping a perfectly valid reference, confirm no orphan
+    marker is added and no error message appears (REQ-121) — return to
+    the note and the reference should look untouched.
+expected:
+  - Step 1: identical behavior to before this fix — message says "...
+    you've been taken to the page it used to be on.", and the
+    reference is marked orphaned.
+  - Step 2: silence — no marker, no message, no corruption of a valid
+    reference's state.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: "Step 2 not independently reproduced on demand (native UI interception isn't controllable) — verified by code inspection/DIAGNOSTIC.md instead; step 1's unchanged behavior confirms no regression to the common path."
+```

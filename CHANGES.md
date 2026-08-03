@@ -26,6 +26,15 @@
   of existing operations (redefining a symbol, assigning definition
   content, or finding a symbol's usages) run, instead of staying stuck
   recognizing only its old position.
+- Fixed: a reference tap that gets physically intercepted by something
+  else (e.g. a nearby native button, switching away from the note
+  entirely) no longer gets wrongly treated as "this symbol's definition
+  no longer exists" — it's now correctly recognized as inconclusive and
+  does nothing, instead of marking a perfectly valid reference orphaned
+  and showing a false error. A genuinely deleted definition is still
+  always reported correctly either way; the message just no longer
+  claims "you've been taken to where it used to be" if navigation
+  didn't actually land there.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including

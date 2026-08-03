@@ -3,28 +3,35 @@ import {PluginFileAPI, PluginCommAPI, PluginManager, PointUtils} from 'sn-plugin
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
-import {resolveSymbolElementsOnPage, sweepHLOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
 import {showHighlight, dismissHighlight, setIdle} from './pickerBridge';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
-async function pollForPage(targetPage: number, maxPolls = 300): Promise<void> {
+// B-052: reports whether it actually landed, instead of swallowing a
+// timeout into a bare warning — callers need to know this to decide
+// whether a highlight/message can honestly reference "this page."
+async function pollForPage(targetPage: number, maxPolls = 300): Promise<boolean> {
   for (let i = 0; i < maxPolls; i++) {
     const res: any = await PluginCommAPI.getCurrentPageNum();
-    if (res?.success && res.result === targetPage) return;
+    if (res?.success && res.result === targetPage) return true;
   }
   console.warn(`${LOG} pollForPage: gave up after ${maxPolls} polls (target=${targetPage})`);
+  return false;
 }
 
 // ---- highlight screen-rect computation (CR-018; CR-025: up to 2 rects) ------
 
 type Rect = {left: number; top: number; width: number; height: number};
 
-// Resolves one tag kind's strokes for a symbol into a screen rect, or null
-// if none are found on the page. Shared by both windows CR-025 spotlights:
-// the symbol's own ink (['def', 'defm'], always expected) and its assigned
-// definition content (['defcontent'], optional).
+type RectResult = {status: 'found'; rect: Rect} | {status: 'missing'} | {status: 'inconclusive'};
+
+// Resolves one tag kind's strokes for a symbol into a screen rect.
+// 'inconclusive' (B-052) means the underlying read itself failed — the
+// caller can't trust that as "not found." Shared by both windows CR-025
+// spotlights: the symbol's own ink (['def', 'defm'], always expected)
+// and its assigned definition content (['defcontent'], optional).
 async function computeRectForKinds(
   filePath: string,
   page: number,
@@ -33,13 +40,14 @@ async function computeRectForKinds(
   pageSize: PageSize,
   pageMaxX: number,
   pageMaxY: number,
-): Promise<Rect | null> {
-  const tagged = await resolveSymbolElementsOnPage(filePath, page, symbolId, kinds as any);
-  if (tagged.length === 0) return null;
+): Promise<RectResult> {
+  const {success, elements: tagged} = await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds as any);
+  if (!success) return {status: 'inconclusive'};
+  if (tagged.length === 0) return {status: 'missing'};
   const serialized = await Promise.all(tagged.map(te => serializeStroke(te.el)));
   const strokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   const emrBbox = strokesBoundingBoxEMR(strokes, pageSize);
-  if (!emrBbox) return null;
+  if (!emrBbox) return {status: 'missing'};
 
   // Convert EMR bbox to screen coords with generous padding.
   const PAD = 400; // EMR units
@@ -54,10 +62,13 @@ async function computeRectForKinds(
   // PixelRatio.get(). Divide through so the overlay lines up with the note.
   const dp = PixelRatio.get();
   return {
-    left: left / dp,
-    top: top / dp,
-    width: (right - left) / dp,
-    height: (bottom - top) / dp,
+    status: 'found',
+    rect: {
+      left: left / dp,
+      top: top / dp,
+      width: (right - left) / dp,
+      height: (bottom - top) / dp,
+    },
   };
 }
 
@@ -86,16 +97,19 @@ function unionRect(a: Rect, b: Rect): Rect {
   return {left, top, width: right - left, height: bottom - top};
 }
 
-// Returns [nameRect] or [nameRect, contentRect] — the symbol's own ink is
-// required (null overall if not found there), definition content (CR-025)
-// is optional and simply omitted when the symbol has none assigned
-// (REQ-108/110). Both windows are widened to enclose the ≝ marker, so
-// each spotlighted window visibly ties back to the symbol it belongs to.
+type SpotlightResult = {status: 'found'; rects: Rect[]} | {status: 'missing'} | {status: 'inconclusive'};
+
+// The symbol's own ink is required — 'missing'/'inconclusive' (B-052)
+// propagate straight through. Definition content (CR-025) is optional:
+// its own 'missing'/'inconclusive' both just mean "no content window",
+// same as before this distinction existed (REQ-108/110). Both windows
+// are widened to enclose the ≝ marker, so each spotlighted window
+// visibly ties back to the symbol it belongs to.
 async function computeSpotlightRects(
   filePath: string,
   page: number,
   symbolId: string,
-): Promise<Rect[] | null> {
+): Promise<SpotlightResult> {
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
   const pageSize: PageSize =
     sizeRes?.success && sizeRes.result
@@ -104,18 +118,19 @@ async function computeSpotlightRects(
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
-  const nameRect = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize, pageMaxX, pageMaxY);
-  if (!nameRect) {
+  const nameResult = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize, pageMaxX, pageMaxY);
+  if (nameResult.status === 'inconclusive') return {status: 'inconclusive'};
+  if (nameResult.status === 'missing') {
     console.warn(`${LOG} computeSpotlightRects: no def strokes for ${symbolId} on page ${page}`);
-    return null;
+    return {status: 'missing'};
   }
   const markerRect = await computeMarkerRect(filePath, page, symbolId);
-  const nameRectFull = markerRect ? unionRect(nameRect, markerRect) : nameRect;
+  const nameRectFull = markerRect ? unionRect(nameResult.rect, markerRect) : nameResult.rect;
 
-  const contentRect = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize, pageMaxX, pageMaxY);
-  if (!contentRect) return [nameRectFull];
-  const contentRectFull = markerRect ? unionRect(contentRect, markerRect) : contentRect;
-  return [nameRectFull, contentRectFull];
+  const contentResult = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize, pageMaxX, pageMaxY);
+  if (contentResult.status !== 'found') return {status: 'found', rects: [nameRectFull]};
+  const contentRectFull = markerRect ? unionRect(contentResult.rect, markerRect) : contentResult.rect;
+  return {status: 'found', rects: [nameRectFull, contentRectFull]};
 }
 
 // ---- navigate + show (CR-018: highlight is a plugin-view overlay, never
@@ -127,42 +142,53 @@ let _hlGeneration = 0;
 // Navigate to defPage and wait for arrival. Callers should release any busy
 // token right after this returns — REQ-034 requires other operations to
 // proceed normally (no "Busy" message) while a highlight is still showing.
-export async function navigateToDefinition(filePath: string, defPage: number): Promise<void> {
+// Returns whether it actually landed (B-052) — reloadFile/sweepHLOnPage
+// still always run regardless, since they're harmless either way.
+export async function navigateToDefinition(filePath: string, defPage: number): Promise<boolean> {
   console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
-  await pollForPage(defPage);
+  const landed = await pollForPage(defPage);
   await PluginCommAPI.reloadFile();
   // One-time cleanup of any leftover GEO highlight from before CR-018 —
   // nothing writes one going forward, so this only ever matters once per
   // page, for notes that already had a stale one from an older build.
   await sweepHLOnPage(filePath, defPage);
+  return landed;
 }
 
 // Shows the highlight overlay and awaits its dismissal (tap anywhere, or
 // preemption via dismissHighlightIfShowing()). Only closes the plugin view
 // itself if nothing has preempted it since — a preempting operation owns its
 // own view lifecycle (same race class as B-032/B-039).
-// Returns whether a definition was actually found — REQ-053/REQ-054: a
+//
+// Returns a 4-way outcome instead of a boolean (B-052) — REQ-053/REQ-054: a
 // caller whose cached "this reference is valid" expectation turns out
 // stale (the definition isn't really there anymore) needs to know, so it
 // can mark the reference as orphaned and tell the user, instead of
-// leaving the tap looking like it did nothing. When nothing is found,
-// this function deliberately does *not* touch the view itself (no
-// setIdle/closePluginView) — the caller owns that, since it still needs
-// the view open to show its own message afterward.
+// leaving the tap looking like it did nothing. But that must only fire
+// on a *confirmed* absence, not on a check that simply couldn't run (the
+// original B-052 bug) — hence 'inconclusive'. `landed` (from
+// navigateToDefinition) is passed in explicitly: even when the ink is
+// confirmed present, a highlight can't be shown meaningfully if we're
+// not confidently on the right page ('not-landed') — nothing here
+// touches the view itself unless it actually shows ('shown'); the
+// caller owns cleanup/messaging for every other outcome.
 export async function showHighlightAndAwaitDismiss(
   filePath: string,
   defPage: number,
   symbolId: string,
-): Promise<boolean> {
+  landed: boolean,
+): Promise<'shown' | 'missing' | 'inconclusive' | 'not-landed'> {
   const myGen = ++_hlGeneration;
-  const rects = await computeSpotlightRects(filePath, defPage, symbolId);
-  if (!rects) return false;
-  await showHighlight(rects);
+  const result = await computeSpotlightRects(filePath, defPage, symbolId);
+  if (result.status === 'inconclusive') return 'inconclusive';
+  if (result.status === 'missing') return 'missing';
+  if (!landed) return 'not-landed';
+  await showHighlight(result.rects);
   if (_hlGeneration === myGen) {
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}
   }
-  return true;
+  return 'shown';
 }
 
 // CR-025 (REQ-109/110): tapping a symbol's own ink directly, not a
@@ -177,9 +203,12 @@ export async function showSymbolSpotlightAndAwaitDismiss(
   symbolId: string,
 ): Promise<boolean> {
   const myGen = ++_hlGeneration;
-  const rects = await computeSpotlightRects(filePath, page, symbolId);
-  if (!rects) return false;
-  await showHighlight(rects);
+  const result = await computeSpotlightRects(filePath, page, symbolId);
+  // B-052: this path has no orphan-marking side effect either way, so
+  // 'missing' and 'inconclusive' are both just "don't show" here — same
+  // as the old null case, no distinction needed.
+  if (result.status !== 'found') return false;
+  await showHighlight(result.rects);
   if (_hlGeneration === myGen) {
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}

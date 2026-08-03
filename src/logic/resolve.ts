@@ -34,16 +34,28 @@ export async function resolveTaggedOnPage(
   return out;
 }
 
-// Return all elements on a page that belong to a specific symbol (by id),
-// filtered by tag kind ('def' | 'defm' | 'ref').
-export async function resolveSymbolElementsOnPage(
+export interface CheckedSymbolElements {
+  // false = the underlying getElements call itself failed — could not
+  // check at all. Distinct from success:true with an empty elements
+  // array, which means the call succeeded and genuinely found nothing
+  // (B-052: these two were previously indistinguishable to callers).
+  success: boolean;
+  elements: TaggedElement[];
+}
+
+// Same as resolveSymbolElementsOnPage, but also reports whether the
+// underlying read actually succeeded — most callers don't need this
+// distinction (an API failure and "genuinely not found" are both
+// harmless to treat as "nothing here" for them), but a caller deciding
+// whether a definition is confirmed missing vs. merely unknown does.
+export async function resolveSymbolElementsOnPageChecked(
   filePath: string,
   page: number,
   symbolId: string,
   kinds: Array<ParsedTag['kind']>,
-): Promise<TaggedElement[]> {
+): Promise<CheckedSymbolElements> {
   const res: any = await getElements(filePath, page);
-  if (!res?.success) return [];
+  if (!res?.success) return {success: false, elements: []};
   const elements: any[] = res.result ?? [];
   const out: TaggedElement[] = [];
   for (const el of elements) {
@@ -58,7 +70,18 @@ export async function resolveSymbolElementsOnPage(
       (tag.kind === 'ref'        && tag.id === symbolId);
     if (belongsToSymbol) out.push({el, numInPage: el.numInPage as number, tag});
   }
-  return out;
+  return {success: true, elements: out};
+}
+
+// Return all elements on a page that belong to a specific symbol (by id),
+// filtered by tag kind ('def' | 'defm' | 'ref').
+export async function resolveSymbolElementsOnPage(
+  filePath: string,
+  page: number,
+  symbolId: string,
+  kinds: Array<ParsedTag['kind']>,
+): Promise<TaggedElement[]> {
+  return (await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds)).elements;
 }
 
 // Return all reference strokes for a specific refId on a page.

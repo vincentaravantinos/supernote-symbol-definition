@@ -246,10 +246,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     try {
       await PluginManager.showPluginView();
     } catch {}
-    let navOk = false;
+    // B-052: `landed` replaces the old unconditional-true `navOk` — it
+    // reflects whether navigateToDefinition's poll actually confirmed
+    // arrival, instead of assuming success whenever nothing threw.
+    let landed = false;
     try {
-      await navigateToDefinition(hit.filePath, hit.defPage);
-      navOk = true;
+      landed = await navigateToDefinition(hit.filePath, hit.defPage);
     } catch (e) {
       console.error(`${LOG} navigateToDefinition error`, e);
     } finally {
@@ -258,27 +260,33 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       // message, while the highlight is still showing.
       releaseBusy(busyToken);
     }
-    if (navOk) {
-      try {
-        const found = await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId);
-        if (found) return; // it owns setIdle()/closePluginView() via the generation guard
+    try {
+      const outcome = await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId, landed);
+      if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
+      if (outcome === 'missing') {
         if (!isBusy()) {
-          // REQ-053/REQ-054: the cached "valid reference" expectation
-          // was stale — the definition isn't actually there, though
-          // navigation still landed on the page it used to be on
-          // (native, not something the plugin can prevent). Mark it
-          // orphaned and tell the user why, instead of leaving the tap
-          // looking like it did nothing. Busy is already released by
-          // this point; skip entirely if something else has since
-          // started — that operation now owns the view.
+          // REQ-053/REQ-054/REQ-120: the cached "valid reference"
+          // expectation was confirmed stale — the definition isn't
+          // actually there. Mark it orphaned and tell the user why,
+          // instead of leaving the tap looking like it did nothing. The
+          // message only claims where navigation landed if it actually
+          // did (REQ-120) — otherwise that claim would be false. Busy is
+          // already released by this point; skip entirely if something
+          // else has since started — that operation now owns the view.
           markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
             .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
-          await showResultMessage("This symbol's definition no longer exists — you've been taken to the page it used to be on.");
+          const message = landed
+            ? "This symbol's definition no longer exists — you've been taken to the page it used to be on."
+            : "This symbol's definition no longer exists.";
+          await showResultMessage(message);
         }
         return;
-      } catch (e) {
-        console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
       }
+      // 'inconclusive' or 'not-landed' (REQ-121): we can't confirm
+      // anything right now — bail silently (fall through to the
+      // cleanup below), no orphan mark, no message.
+    } catch (e) {
+      console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
     }
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}
