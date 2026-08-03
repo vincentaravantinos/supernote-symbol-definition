@@ -12,7 +12,6 @@ import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elem
 import {resolveRefInstanceOnPage, resolveReflinkInstanceStrokes} from './resolve';
 import {findOrphanedReferences} from './symbolTable';
 import {checkOrphanedRefs} from './orphanWarning';
-import {updateBusyText} from './pickerBridge';
 
 export async function buildTitleEl(page: number, pageSize: PageSize, titleText: string, tag: string): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.TEXT);
@@ -218,8 +217,7 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   const totalOrphanPages = orphanPages.size;
   for (const p of orphanPages) {
     markedPages++;
-    updateBusyText(`Marking orphans (page ${markedPages} of ${totalOrphanPages})…`);
-    await checkOrphanedRefs(filePath, p);
+    await checkOrphanedRefs(filePath, p, markedPages, totalOrphanPages);
   }
 
   const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);

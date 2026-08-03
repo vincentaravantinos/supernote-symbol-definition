@@ -13,9 +13,11 @@
 | [B-045](BUGS/B-045.md)  | Bug  | Pending | "No orphaned references found." result message doesn't appear                           |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
+| [B-056](BUGS/B-056.md)  | Bug  | Pending | Orphan report's marking pass shows only page-level progress, not per-reference (REQ-104) |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
+| [CR-030](CRS/CR-030.md) | CR   | Logged  | Report generation's per-reference progress text should name which reference           |
 
 ---
 
@@ -67,4 +69,5 @@
 | [CR-027](CRS/CR-027.md) | CR   | Done   | Rename "Assign Definition to Symbol" button to "Assign Definition"                          |
 | [CR-025](CRS/CR-025.md) | CR   | Done   | Separate a symbol's definition from its name; spotlight both on reference/symbol tap        |
 | [CR-028](CRS/CR-028.md) | CR   | Done   | Live-repair a reference's stale navigation target at tap time, not just on scan             |
+| [CR-029](CRS/CR-029.md) | CR   | Done   | Add lateral spacing between a symbol's ink and its ≝ marker                                 |
 | [B-052](BUGS/B-052.md)  | Bug  | Fixed  | A tap intercepted by native UI (app switch) is treated as "definition missing"              |

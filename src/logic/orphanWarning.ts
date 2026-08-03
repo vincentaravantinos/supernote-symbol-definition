@@ -5,12 +5,23 @@ import {parseTag, buildWarnTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {getOrCreateTable} from './symbolTable';
 import {emrBboxToScreenRect} from './refRectCache';
+import {updateBusyText} from './pickerBridge';
 
 function getElements(filePath: string, page: number) {
   return PluginFileAPI.getElements(page, filePath) as Promise<any>;
 }
 
-export async function checkOrphanedRefs(filePath: string, page: number): Promise<void> {
+// CR-030: pageIdx/totalPages let the per-instance progress text below
+// also name the page ordinal ("...on page X of Y"), mirroring the
+// existing "reference N of M on page X of Y" pattern used by
+// renameAction.ts/recoverOrphanAction.ts — the caller (generateOrphanReport)
+// already knows these two numbers from its own page loop.
+export async function checkOrphanedRefs(
+  filePath: string,
+  page: number,
+  pageIdx: number,
+  totalPages: number,
+): Promise<void> {
   const res: any = await getElements(filePath, page);
   if (!res?.success) return;
   const elements: any[] = res.result ?? [];
@@ -98,7 +109,10 @@ export async function checkOrphanedRefs(filePath: string, page: number): Promise
   }
 
   let inserted = 0;
+  let warnIdx = 0;
   for (const {symbolId, refId, strokes} of toWarn) {
+    warnIdx++;
+    updateBusyText(`Marking orphan ${warnIdx} of ${toWarn.length} on page ${pageIdx} of ${totalPages}…`);
     const ok = await insertWarnText(filePath, page, symbolId, refId, strokes, pageSize, existingWarnPositions);
     if (ok) inserted++;
   }
