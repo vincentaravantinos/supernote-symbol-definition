@@ -5,7 +5,27 @@
 ### Improvements
 - Renamed buttons: "Use Symbol" → "Refer to Symbol", "Generate Orphan
   Report" → "Find Orphans", "Define/Rename Symbol" → "(Re)Define
-  Symbol".
+  Symbol", "Assign Definition to Symbol" → "Assign Definition".
+- New: a symbol's own ink (its name, used to identify and reference it)
+  and its "definition content" — separate ink explaining what the
+  symbol actually means — are now two distinct things. Lasso new ink
+  together with an existing symbol's ≝ marker and press "Assign
+  Definition" to attach it as that symbol's content; pressing it again
+  replaces the previous content, or (with confirmation) removes it
+  without deleting the ink itself. Tapping a reference now spotlights
+  both the symbol's name and its assigned content (if any) as two
+  separate clear windows; tapping a symbol's own ink directly shows the
+  same spotlight immediately, without navigating anywhere. Redefining a
+  symbol's name never disturbs its already-assigned content, and vice
+  versa.
+- Fixed: tapping a symbol's own ink to inspect its definition could
+  silently do nothing, most noticeably right after recovering an
+  orphaned symbol — the ink was there, but the tap wasn't recognized
+  until the page was revisited. Also, ink moved by hand to a new
+  position or page is now picked up correctly the next time a handful
+  of existing operations (redefining a symbol, assigning definition
+  content, or finding a symbol's usages) run, instead of staying stuck
+  recognizing only its old position.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including

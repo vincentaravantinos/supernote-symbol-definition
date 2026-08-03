@@ -5,7 +5,29 @@
 
 import React, {useState, useEffect} from 'react';
 import {Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm, dismissHighlight} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm, dismissHighlight, HighlightRect} from './src/logic/pickerBridge';
+
+// CR-020/CR-025: "spotlight" — dim everything except 1 or 2 clear windows,
+// via a grid-partition (distinct x/y boundaries from every rect, dim every
+// resulting cell whose center falls inside none of them) rather than a
+// single translucent backdrop with a cutout, which RN/View has no
+// primitive for. Subsumes CR-020's original hand-coded 4-band single-rect
+// case rather than special-casing it — same code path for 1 or 2 rects.
+function computeSpotlightBands(rects: HighlightRect[], winW: number, winH: number): HighlightRect[] {
+  const xs = Array.from(new Set([0, winW, ...rects.map(r => r.left), ...rects.map(r => r.left + r.width)])).sort((a, b) => a - b);
+  const ys = Array.from(new Set([0, winH, ...rects.map(r => r.top), ...rects.map(r => r.top + r.height)])).sort((a, b) => a - b);
+  const bands: HighlightRect[] = [];
+  for (let i = 0; i < ys.length - 1; i++) {
+    for (let j = 0; j < xs.length - 1; j++) {
+      const left = xs[j], right = xs[j + 1];
+      const top = ys[i], bottom = ys[i + 1];
+      const cx = (left + right) / 2, cy = (top + bottom) / 2;
+      const insideAny = rects.some(r => cx >= r.left && cx <= r.left + r.width && cy >= r.top && cy <= r.top + r.height);
+      if (!insideAny) bands.push({left, top, width: right - left, height: bottom - top});
+    }
+  }
+  return bands;
+}
 
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
@@ -15,36 +37,21 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols, cacheBust, message, highlightRect} = getPickerState();
+  const {mode, symbols, cacheBust, message, highlightRects, confirmLabel} = getPickerState();
 
   if (mode === 'idle') return null;
 
   if (mode === 'highlight') {
-    // CR-020: "spotlight" — dim everything except the definition's own
-    // area, via four bands surrounding it (top/bottom full-width, left/
-    // right just the middle strip) rather than a single translucent
-    // backdrop with a cutout, which RN/View has no primitive for.
     const {width: winW, height: winH} = Dimensions.get('window');
-    const rect = highlightRect;
+    const bands = computeSpotlightBands(highlightRects, winW, winH);
     return (
       <TouchableOpacity
         style={styles.highlightBackdrop}
         activeOpacity={1}
         onPress={() => dismissHighlight()}>
-        {rect && (
-          <>
-            <View style={[styles.spotlightDim, {left: 0, top: 0, width: winW, height: rect.top}]} />
-            <View style={[styles.spotlightDim, {left: 0, top: rect.top + rect.height, width: winW, height: winH - (rect.top + rect.height)}]} />
-            <View style={[styles.spotlightDim, {left: 0, top: rect.top, width: rect.left, height: rect.height}]} />
-            <View style={[styles.spotlightDim, {left: rect.left + rect.width, top: rect.top, width: winW - (rect.left + rect.width), height: rect.height}]} />
-            <View
-              style={[
-                styles.highlightFrame,
-                {left: rect.left, top: rect.top, width: rect.width, height: rect.height},
-              ]}
-            />
-          </>
-        )}
+        {bands.map((b, i) => (
+          <View key={i} style={[styles.spotlightDim, b]} />
+        ))}
       </TouchableOpacity>
     );
   }
@@ -96,7 +103,7 @@ export default function App(): React.JSX.Element | null {
           <Text style={styles.title}>Symbol Definition</Text>
           <Text style={styles.messageText}>{message}</Text>
           <TouchableOpacity style={styles.confirmBtn} onPress={() => resolveConfirm(true)}>
-            <Text style={styles.confirmText}>Create definition</Text>
+            <Text style={styles.confirmText}>{confirmLabel}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.cancelBtn} onPress={() => resolveConfirm(false)}>
             <Text style={styles.cancelText}>Cancel</Text>
@@ -142,12 +149,6 @@ export default function App(): React.JSX.Element | null {
 const styles = StyleSheet.create({
   highlightBackdrop: {
     flex: 1,
-    backgroundColor: 'transparent',
-  },
-  highlightFrame: {
-    position: 'absolute',
-    borderWidth: 3,
-    borderColor: '#C9C9C9',
     backgroundColor: 'transparent',
   },
   spotlightDim: {

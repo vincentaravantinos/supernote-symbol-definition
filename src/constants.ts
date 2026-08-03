@@ -23,6 +23,12 @@ export const BTN_INSPECT_NAME = 'Find Orphans';
 export const BTN_USAGES_ID   = 202;
 export const BTN_USAGES_NAME = 'Find Usages';
 
+// Lasso-toolbar button (type 2), like BTN_DEFINE_ID/BTN_USAGES_ID — selection
+// must include a symbol's ≝ marker plus the ink meant to become its
+// definition content (CR-025).
+export const BTN_ASSIGN_ID   = 203;
+export const BTN_ASSIGN_NAME = 'Assign Definition';
+
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
   STROKE:             0,
@@ -41,6 +47,7 @@ export const ELEMENT_TYPES = {
 // SD_REF:    + <id>:<refId>          → every stroke of one reference instance
 // SD_REFLINK:+ <id>:<refId>          → the stroke link (underline) for one reference instance
 // SD_DEFLINE:+ <id>                  → the purely-visual underline below a definition
+// SD_DEFCONTENT:+ <id>               → a symbol's assigned definition content (CR-025), distinct from its own SD_DEF/SD_DEFM ink
 // SD_TABLE:  + JSON({v,symbols:[…]}) → symbol-table text element (page 0)
 // SD_HL:     + <page>                → transient highlight GEO; swept on next op
 export const TAG_DEF      = 'SD_DEF:';
@@ -49,6 +56,7 @@ export const TAG_DEFMARK  = 'SD_DEFMARK:';
 export const TAG_REF      = 'SD_REF:';
 export const TAG_REFLINK  = 'SD_REFLINK:';
 export const TAG_DEFLINE  = 'SD_DEFLINE:';
+export const TAG_DEFCONTENT = 'SD_DEFCONTENT:';
 export const TAG_TABLE    = 'SD_TABLE:';
 export const TAG_HL       = 'SD_HL:';
 export const TAG_WARN     = 'SD_WARN:';

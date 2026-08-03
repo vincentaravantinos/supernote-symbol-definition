@@ -817,3 +817,121 @@ only to clean up leftover highlight geometry before mutating a page —
 moot once nothing writes one going forward). `sweepHLOnPage` itself is
 kept, called once from `navigateToDefinition`, purely to clean up any
 stale GEO highlight left over from a note used with a pre-CR-018 build.
+
+---
+
+## 2026-08-03 — Definition content is a new tag kind, not a symbol-table field (CR-025)
+
+**Decision**: a symbol's "definition content" (ink assigned separately
+from its own name ink) is identified purely by a new stroke tag
+(`SD_DEFCONTENT:<id>`), resolved on demand by scanning the symbol's
+current `defPage` — the same page its own name ink lives on. No new
+field was added to `SymbolTable` to track where content lives.
+
+**Alternatives rejected**:
+- *A separate stored page hint* (mirroring `defPage`/`refPage`, which
+  exist because a definition's or reference's ink can independently end
+  up on a different page than where it started): rejected as
+  unnecessary for v1 — assigning content requires lassoing the new ink
+  together with the symbol's own ≝ marker, which is only possible if
+  both are already on the same page. So a definition's content can
+  always be found by scanning that same page, no separate hint needed.
+
+**Consequence — known v1 limitation accepted**: if a definition's
+content ink is later relocated off that page by hand (cut-paste), it
+isn't tracked/re-anchored the way `defPage`/`refPage` already are
+(CR-015/B-013). Logged as `CRS/CR-026.md` (follow-up CR, not attempted
+here) once this was actually hit in practice during validation.
+
+---
+
+## 2026-08-03 — N-rect spotlight rendering generalized via grid-partition, not special-cased (CR-025)
+
+**Decision**: `App.tsx`'s highlight rendering was rewritten from a
+hand-coded 4-band single-rect layout to a general grid-partition
+function: collect every distinct x/y boundary across however many rects
+are showing, then dim every resulting cell whose center isn't inside
+any of them. Works uniformly for 1 rect (subsuming the old 4-band case)
+or 2 (the new name+content spotlight, CR-025's REQ-108/109).
+
+**Alternatives rejected**:
+- *Keep the 4-band code for the single-rect case, add separate logic
+  for two rects*: rejected — two independent rendering paths for what
+  is fundamentally the same "dim everything outside these clear
+  windows" problem, doubling the surface area for rendering bugs for no
+  real benefit.
+- *Per-rect grey border outline* (inherited from CR-018): looked wrong
+  once two rects can sit close together or overlap (both were widened
+  to enclose the ≝ marker, see below) — each rect's own border cut
+  visibly across the other's interior. Removed entirely; the dim/clear
+  contrast alone conveys the spotlighted windows.
+
+**Consequence**: both the name-rect and content-rect are widened to
+include the ≝ marker before being returned (`unionRect`), so the two
+windows read as clearly connected to the same symbol rather than two
+arbitrarily-placed boxes.
+
+---
+
+## 2026-08-03 — Unassigning/superseding definition content strips the tag, never deletes the ink (CR-025, found during validation)
+
+**Decision**: whenever a symbol's definition content is unassigned
+(REQ-116) or partially replaced by a reassignment that doesn't reselect
+all of the old content, the old content strokes that drop out of
+content status have their tag stripped (`el.userData = ''` via
+`modifyElements`, the same in-place-retag pattern already proven by
+`disambiguateDuplicateRef`) — they are never deleted. New `SPEC.md`
+REQ-119 makes this an explicit, standing contract, not just an
+implementation detail.
+
+**Alternatives rejected**:
+- *Delete the superseded content strokes* (the original implementation,
+  matching how `renameAction.ts` already unconditionally deletes a
+  redefined symbol's old *name* ink, reused or not): explicitly
+  rejected by the user on-device (TC-028's 8b) — deleting a symbol's
+  *name* ink on redefine is fine because that old identity is meant to
+  be fully discarded, but definition content is closer to arbitrary
+  standalone notes the user drew, which they may still want even after
+  it stops being "this symbol's definition." The two operations
+  deliberately behave differently for this reason — this is not an
+  inconsistency to "clean up" later.
+
+**Consequence**: the same fix was needed a second time in
+`recoverOrphanAction.ts`, which could otherwise resurface old content
+tagged for a recovered symbol's id (found via `resolveSymbolElementsOnPage`
+matching purely by id, no liveness check) — same strip-not-delete
+pattern applied there too, before REQ-114 could be confirmed passing.
+
+---
+
+## 2026-08-03 — Per-page hit-rect cache invalidation piggybacks on scans already forced, not eagerly maintained everywhere (B-054)
+
+**Decision**: `refRectCache.ts`'s `_defCache` (used by `hitTestDef` for
+the "tap a symbol's own ink" gesture, REQ-109) is a lazy, build-once-
+per-page cache with no freshness check of its own — nothing invalidates
+it except an explicit `invalidatePage` call. Three actions that write
+new `def`/`defm` ink (`defineAction`, `renameAction`, `recoverOrphanAction`)
+now each call `invalidatePage` for the page they just wrote to. Separately,
+a new `invalidateAllLoadedPages()` is called after the three call sites
+that already force a full-note tag scan for other reasons (Redefine on
+an existing symbol, Assign, Find Usages — all B-046/B-047's
+`{forceFullScan: true}`), clearing every currently-cached page's
+hit-rects note-wide.
+
+**Alternatives rejected**:
+- *Eagerly re-validate/re-warm the cache on every tap, regardless of
+  whether anything changed*: defeats the purpose of caching at all —
+  `ensurePageLoaded`'s whole design is to pay the `getElements`/tag-scan
+  cost once per page, not on every motion event.
+- *Track a "dirty" flag on ink moved by hand*: no signal exists for
+  this — a hand-drawn lasso-drag happens entirely outside the plugin's
+  view (no drag-completion hook), so there's no cheaper way to detect it
+  than a scan that already happens to run for some other reason.
+
+**Consequence**: a symbol's own ink moved by hand stays hidden from
+`hitTestDef` at its new position (and wrongly still hits at its old
+one) until the user happens to trigger Redefine/Assign/Find Usages once
+— not instantly, but bounded to the next time any of those three
+already-expensive operations runs, at zero added cost of its own (just
+`Map`/`Set` deletes on data already being invalidated for other pages
+that scan touched anyway).

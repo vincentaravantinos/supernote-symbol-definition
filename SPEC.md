@@ -92,6 +92,23 @@ defined in the file.
 - **REQ-034**: If the user starts a different plugin operation instead
   of tapping to dismiss the highlight, the highlight is dismissed
   automatically before that operation proceeds.
+- **REQ-108**: If the symbol has definition content assigned ("Assign a
+  definition to a symbol"), that content's own area is included in the
+  spotlight (REQ-032) as its own separate clear window, alongside the
+  symbol's own ink — not merged into one combined area.
+
+### Inspect a symbol's own definition content (automatic, per-tap)
+**Trigger**: user finger-taps a symbol's own ink directly — not a
+reference to it.
+
+**Outcome**:
+- **REQ-109**: The same spotlight described under "Go to definition"
+  (REQ-032/REQ-108) appears immediately, without navigating anywhere
+  (the user is already on the page).
+- **REQ-110**: If the symbol has no definition content assigned, the
+  spotlight still appears on just the symbol's own ink (no second
+  window) — the same feedback the user would get tapping a reference
+  to that symbol.
 
 ### Reference navigation stays correct after a definition moves (automatic)
 **Trigger**: any plugin operation that scans the note's content for
@@ -122,17 +139,26 @@ was, then lasso the ≝ marker together with the new ink.
 
 **Outcome**:
 - **REQ-040**: The plugin tells "define" from "redefine" apart by whether
-  the lassoed selection contains an existing definition's ≝ marker. If it
-  does, every non-marker stroke in the selection — whether or not it was
-  part of the former definition — becomes the new definition content. If
-  not, the selection is a fresh definition (see "Define symbol" above).
+  the lassoed selection contains ink already tagged as belonging to an
+  existing symbol — its ≝ marker, its own name ink, or its assigned
+  definition content (CR-025). If any of these is present, the selection
+  is treated as a redefinition of that symbol; if not, the selection is a
+  fresh definition (see "Define symbol" above).
+- **REQ-118**: If the lassoed selection contains ink already tagged as
+  belonging to more than one distinct symbol, redefining is refused with
+  a message asking the user to lasso one symbol's ink at a time — instead
+  of merging ink from multiple symbols into one redefinition.
 - **REQ-041**: If none of the former definition's own strokes are in the
-  selection (erased by hand first), the new definition content is exactly
+  selection (erased by hand first), the new symbol ink is exactly
   the newly written ink.
 - **REQ-042**: If some or all of the former definition's own strokes are
-  in the selection alongside new ink, the new definition content includes
+  in the selection alongside new ink, the new symbol ink includes
   those reused strokes too, combined with the new ink — nothing the user
   re-selects is discarded.
+- **REQ-117**: When redefining, every non-marker stroke in the selection
+  becomes the new symbol ink (REQ-041/042), except the symbol's own
+  definition content (CR-025) — if swept into the selection, it is left
+  untouched rather than becoming part of the new name ink.
 - **REQ-044**: Every reference to the symbol, on any page, is replaced
   with the ink corresponding to the new symbol.
 - **REQ-045**: The definition's underline (REQ-012) is replaced to
@@ -147,6 +173,60 @@ was, then lasso the ≝ marker together with the new ink.
   symbol (e.g. from copy-pasting a definition), redefining that symbol
   is refused with a message telling the user to delete all but one
   copy first, instead of guessing which copy is authoritative.
+
+### Assign a definition to a symbol
+**Trigger**: user lassoes ink together with an existing symbol's ≝
+marker and presses **Assign Definition** — a separate
+lasso-toolbar button from **(Re)Define Symbol**, available on the same
+kind of selection (selection must include the ≝ marker). The lassoed
+ink may be freshly drawn, previously-assigned definition content the
+user wants to keep (in full or in part), or a mix of both.
+
+**Outcome**:
+- **REQ-105**: The lassoed non-marker ink becomes that symbol's
+  *definition content* — a concept distinct from the symbol's own ink
+  (its name, used to identify it and shown wherever it's referenced).
+  The symbol's own ink stays unaffected and is excluded from the new
+  definition content even if part of it is included in the selection
+  alongside the marker.
+- **REQ-106**: If the symbol already had definition content assigned,
+  assigning new content replaces it — a symbol has at most one
+  definition content at a time.
+- **REQ-107**: Redefining a symbol's own ink ("(Re)Define Symbol") does
+  not remove or change its already-assigned definition content.
+- **REQ-111**: If the selection contains ≝ markers belonging to more
+  than one distinct symbol, the operation is refused with a message
+  asking the user to select one symbol's marker at a time.
+- **REQ-112**: If the selection contains the ≝ marker but no ink that
+  becomes definition content per REQ-105, and the symbol has no
+  definition content assigned, the operation is refused with a message
+  asking the user to include the ink meant to become the definition
+  content.
+- **REQ-116**: If the selection contains the ≝ marker but no ink that
+  becomes definition content per REQ-105, and the symbol has definition
+  content assigned, the user is asked to confirm before it's removed —
+  confirming reverts the symbol to having none ("unassign definition
+  content"); declining leaves the existing definition content
+  untouched.
+- **REQ-119**: Unassigning a symbol's definition content (REQ-116) leaves
+  the ink itself on the page — only its status as that symbol's
+  definition content is removed. The user can still see and reuse those
+  strokes afterward as ordinary handwriting (e.g. lasso them again for
+  an unrelated purpose).
+- **REQ-115**: If the selection includes some or all of the symbol's
+  previously-assigned definition content, alongside or instead of new
+  ink, the new definition content includes those reselected strokes
+  too — nothing the user re-selects is discarded.
+- **REQ-113**: If more than one physical copy of the symbol's own ink
+  exists (e.g. from copy-pasting a definition), the operation is
+  refused with the same message "(Re)Define Symbol" already gives in
+  that situation (REQ-048), instead of guessing which copy is
+  authoritative.
+- **REQ-114**: If a symbol with definition content assigned later
+  becomes orphaned and is recovered ("Recover an orphaned symbol"),
+  that definition content is not carried over to the newly-recreated
+  symbol — recovery only recreates the symbol's own ink, same as
+  before this feature existed.
 
 ### Recover an orphaned symbol
 **Trigger**: user lassoes a single orphaned reference — a reference whose

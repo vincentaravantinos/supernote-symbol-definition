@@ -4,6 +4,8 @@ import {OrphanRefLocation, PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
+import {resolveSymbolElementsOnPage} from './resolve';
+import {invalidatePage} from './refRectCache';
 import {emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
@@ -40,6 +42,16 @@ export async function recoverOrphanAction(
   const serialized = await Promise.all(sourceStrokes.map(serializeStroke));
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read reference stroke data.';
+
+  // REQ-114: this symbol's old definition content, if any, must not carry
+  // over to the recreated symbol. resolveSymbolElementsOnPage matches
+  // defcontent purely by symbolId with no liveness check, so if the
+  // recovery page happens to still hold content strokes tagged for this
+  // id (e.g. content and definition lived on the same page), they'd
+  // otherwise resurface as this recovery's content. Read before any
+  // mutation on this page, same ordering as assignDefinitionAction's own
+  // old-content lookup.
+  const staleContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
 
   // 3. Center placement, same math as useSymbolAction's fresh-reference
   // placement (REQ-098/CR-013).
@@ -91,6 +103,25 @@ export async function recoverOrphanAction(
     console.error(`${LOG} recoverOrphanAction: insertElements(def) failed`, insRes);
     return 'Failed to insert new definition strokes.';
   }
+
+  // REQ-114: strip (never delete — same principle as REQ-119) any stale
+  // definition content found in step 2, so it doesn't resurface as this
+  // recovery's content.
+  if (staleContent.length > 0) {
+    for (const t of staleContent) t.el.userData = '';
+    const untagRes: any = await PluginFileAPI.modifyElements(filePath, page, staleContent.map(t => t.el));
+    if (!untagRes?.success) {
+      console.error(`${LOG} recoverOrphanAction: modifyElements (untag stale content) failed`, untagRes);
+      return 'Failed to clear stale definition content.';
+    }
+  }
+
+  // B-054: the recreated def/marker ink must be visible to hitTestDef
+  // immediately — the recovery trigger itself (lassoing the orphaned
+  // reference) guarantees this exact page was just loaded into the
+  // cache moments before this insert, so without this call the tap-on-def
+  // spotlight would never fire for the recovered symbol.
+  invalidatePage(page);
   await PluginCommAPI.reloadFile();
 
   // 7. Capture a preview PNG of the new definition (same pattern as

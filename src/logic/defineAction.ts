@@ -4,7 +4,7 @@ import {PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
-import {emrBboxToScreenRect} from './refRectCache';
+import {emrBboxToScreenRect, invalidatePage} from './refRectCache';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -89,6 +89,11 @@ export async function defineAction(
   // 8. Delete originals.
   const originalNums = strokes.map((e: any) => e.numInPage as number);
   await PluginFileAPI.deleteElements(filePath, page, originalNums);
+
+  // B-054: the new def/marker ink just written must be visible to
+  // hitTestDef immediately, not only after this page's cache happens to
+  // be invalidated for an unrelated reason.
+  invalidatePage(page);
 
   // 9. Update symbol table.
   await upsertSymbol(filePath, {id, defPage: page, refs: [], previewPath});

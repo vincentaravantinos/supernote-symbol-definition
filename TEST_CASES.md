@@ -668,3 +668,349 @@ last_result:
     - status: pass
       note: null
 ```
+
+---
+
+### TC-023 — (Re)Define Symbol refuses a selection spanning two symbols (REQ-118)
+
+```yaml
+id: TC-023
+title: (Re)Define Symbol refuses a selection spanning two symbols (REQ-118)
+traces_to:
+  - REQ-118
+steps:
+  - Define two separate symbols, A and B, on the same page.
+  - Lasso a selection that includes ink/marker from both A and B (e.g.
+    a rectangle spanning both).
+  - Press "(Re)Define Symbol".
+expected:
+  - The operation is refused with a message asking to lasso one
+    symbol's ink at a time — neither A nor B is modified.
+  - Re-lassoing just A's own ink and marker and pressing "(Re)Define
+    Symbol" again redefines A normally, unaffected by the earlier
+    refusal.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-024 — Assign definition content to a symbol (fresh)
+
+```yaml
+id: TC-024
+title: Assign definition content to a symbol (fresh)
+traces_to:
+  - REQ-105
+  - REQ-106
+steps:
+  - Define a symbol on some page.
+  - Elsewhere on the same page, write fresh ink meant to become its
+    definition content.
+  - Lasso that new ink together with the symbol's ≝ marker, press
+    "Assign Definition".
+  - Tap the symbol's own ink.
+expected:
+  - No refusal — the new ink becomes the symbol's definition content.
+  - Tapping the symbol shows a two-window spotlight: one around its own
+    name ink, one around the newly assigned content.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-025 — Reassigning replaces previous content; reselected ink is kept (REQ-106, REQ-115)
+
+```yaml
+id: TC-025
+title: Reassigning replaces previous content; reselected ink is kept
+traces_to:
+  - REQ-106
+  - REQ-115
+steps:
+  - With a symbol that already has definition content assigned
+    (TC-024), write additional new ink near the existing content.
+  - Lasso the symbol's marker, the existing content ink, and the new
+    ink all together, press "Assign Definition".
+  - Tap the symbol.
+expected:
+  - The new definition content includes both the reselected old
+    content and the new ink — nothing discarded.
+  - The spotlight's content window covers the combined ink.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-026 — Assign refuses a selection spanning two symbols (REQ-111)
+
+```yaml
+id: TC-026
+title: Assign refuses a selection spanning two symbols
+traces_to:
+  - REQ-111
+steps:
+  - Define two symbols, A and B, on the same page.
+  - Lasso a selection that includes both A's and B's ≝ markers.
+  - Press "Assign Definition".
+expected:
+  - Refused with a message asking to select one symbol's marker at a
+    time. Neither symbol's definition content changes.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-027 — Assign refuses an empty selection with no existing content (REQ-112)
+
+```yaml
+id: TC-027
+title: Assign refuses an empty selection with no existing content
+traces_to:
+  - REQ-112
+steps:
+  - Pick a symbol with no definition content assigned.
+  - Lasso just its ≝ marker (no other untagged ink).
+  - Press "Assign Definition".
+expected:
+  - Refused with a message asking to include the ink meant to become
+    the definition content. Nothing changes.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-028 — Unassigning definition content confirms first and preserves the ink (REQ-116, REQ-119)
+
+```yaml
+id: TC-028
+title: Unassigning definition content confirms first and preserves the ink
+traces_to:
+  - REQ-116
+  - REQ-119
+steps:
+  - Pick a symbol with definition content assigned.
+  - Lasso just its ≝ marker (leaving out the content ink), press
+    "Assign Definition".
+  - Decline the confirmation dialog.
+  - Repeat steps 2, this time confirm.
+expected:
+  - Declining leaves the existing content untouched — tapping the
+    symbol still shows the two-window spotlight.
+  - Confirming reverts the symbol to no definition content (tapping it
+    now shows only the single name-rect window), but the content ink
+    itself remains visible on the page as ordinary strokes, not
+    deleted — it can be lassoed again for an unrelated purpose.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-029 — Assign refuses on a duplicated definition (REQ-113)
+
+```yaml
+id: TC-029
+title: Assign refuses on a duplicated definition
+traces_to:
+  - REQ-113
+steps:
+  - Pick a defined symbol. Lasso its own ink together with its ≝
+    marker, copy it, and paste the copy elsewhere (same or different
+    page) — two physical copies now share one identity.
+  - Lasso either copy's ≝ marker together with some fresh ink.
+  - Press "Assign Definition".
+expected:
+  - Refused with the same "more than one definition exists for this
+    symbol (pages …) — delete all but one copy first" message
+    "(Re)Define Symbol" gives for this situation (REQ-048). No
+    definition content is assigned.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-030 — Redefining a symbol's own ink does not remove its assigned definition content (REQ-107, REQ-117)
+
+```yaml
+id: TC-030
+title: Redefining a symbol's own ink does not remove its assigned definition content
+traces_to:
+  - REQ-107
+  - REQ-117
+steps:
+  - Pick a symbol with definition content assigned.
+  - Redefine the symbol's own name ink (erase-first or extend
+    workflow) without touching the content ink.
+  - Separately, redefine it again, this time deliberately sweeping the
+    content ink into the redefine selection along with the marker and
+    new name ink.
+expected:
+  - After the first redefine, the definition content is unaffected
+    (spotlight still shows both windows, content unchanged).
+  - After the second redefine, the content ink swept into the
+    selection is left untouched as the symbol's content — it does not
+    become part of the new name ink.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-031 — Reference tap shows both the name and content spotlight windows (REQ-108)
+
+```yaml
+id: TC-031
+title: Reference tap shows both the name and content spotlight windows
+traces_to:
+  - REQ-108
+steps:
+  - Pick a symbol with definition content assigned, referenced on
+    another page.
+  - Finger-tap the reference.
+expected:
+  - Navigates to the definition's page; the spotlight shows two
+    separate clear windows — one around the name ink, one around the
+    assigned content — not merged into a single combined area.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-032 — Tapping a symbol's own ink shows its spotlight directly (REQ-109, REQ-110)
+
+```yaml
+id: TC-032
+title: Tapping a symbol's own ink shows its spotlight directly
+traces_to:
+  - REQ-109
+  - REQ-110
+steps:
+  - Tap a symbol's own name ink directly (not a reference to it) —
+    once for a symbol that has definition content assigned, once for
+    one that doesn't.
+expected:
+  - The spotlight appears immediately, without navigating anywhere.
+  - With content assigned: two windows (name + content). Without: only
+    the single name-rect window — no second, empty window.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-033 — Orphan recovery does not carry over previously assigned definition content (REQ-114)
+
+```yaml
+id: TC-033
+title: Orphan recovery does not carry over previously assigned definition content
+traces_to:
+  - REQ-114
+steps:
+  - Pick a symbol with definition content assigned (confirm via the
+    two-window spotlight).
+  - Erase the symbol's own ink and ≝ marker by hand, leaving the
+    content ink untouched — its references become orphaned.
+  - Lasso one of the now-orphaned references and press "(Re)Define
+    Symbol", confirm the recovery prompt.
+  - Tap the recovered symbol's own ink.
+expected:
+  - The symbol's own ink is recreated and its references stop being
+    orphaned.
+  - Tapping it shows only the single name-rect spotlight — the old
+    definition content is not carried over to the recovered symbol.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-034 — Tap-on-def stays correct right after create/redefine/recovery, and after a hand-move (B-054, REQ-109)
+
+```yaml
+id: TC-034
+title: Tap-on-def stays correct right after create/redefine/recovery, and after a hand-move
+traces_to:
+  - REQ-109
+steps:
+  - On a page you've already interacted with (e.g. tapped something
+    else on it first), lasso plain handwriting and press "(Re)Define
+    Symbol" to create a fresh symbol. Immediately tap its own new ink.
+  - On an already-viewed page, redefine an existing symbol (lasso its
+    marker + new ink). Immediately tap its own new ink.
+  - Recover an orphaned symbol (lasso one of its orphaned references,
+    "(Re)Define Symbol", confirm). Immediately tap its recreated ink.
+  - Move a symbol's own ink by hand to a new position or page. Trigger
+    any one of Redefine (on an existing symbol)/Assign Definition/Find
+    Usages once (for anything). Tap the ink's new position, then its
+    former position.
+expected:
+  - In cases 1-3, the spotlight fires immediately on the new ink — not
+    silently doing nothing (B-054: a per-page hit-test cache wasn't
+    being refreshed after these writes).
+  - In case 4, after the triggering operation runs once, tapping the
+    new position shows the spotlight and tapping the former position
+    no longer does.
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```

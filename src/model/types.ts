@@ -59,6 +59,7 @@ export type ParsedTag =
   | {kind: 'defm';    id: string}
   | {kind: 'defmark'; id: string}
   | {kind: 'defline'; id: string}
+  | {kind: 'defcontent'; id: string}
   | {kind: 'ref';     id: string; refId: string}
   | {kind: 'reflink'; id: string; refId: string}
   | {kind: 'table';   table: SymbolTable}

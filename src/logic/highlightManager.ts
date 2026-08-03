@@ -17,32 +17,28 @@ async function pollForPage(targetPage: number, maxPolls = 300): Promise<void> {
   console.warn(`${LOG} pollForPage: gave up after ${maxPolls} polls (target=${targetPage})`);
 }
 
-// ---- highlight screen-rect computation (CR-018) ------------------------------
+// ---- highlight screen-rect computation (CR-018; CR-025: up to 2 rects) ------
 
-async function computeHighlightScreenRect(
+type Rect = {left: number; top: number; width: number; height: number};
+
+// Resolves one tag kind's strokes for a symbol into a screen rect, or null
+// if none are found on the page. Shared by both windows CR-025 spotlights:
+// the symbol's own ink (['def', 'defm'], always expected) and its assigned
+// definition content (['defcontent'], optional).
+async function computeRectForKinds(
   filePath: string,
-  defPage: number,
+  page: number,
   symbolId: string,
-): Promise<{left: number; top: number; width: number; height: number} | null> {
-  // Get page size for coordinate conversion.
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, defPage);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
-
-  const pageMaxX = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = PointUtils.getRealMaxY(pageSize);
-
-  // Read definition strokes to get their bounding box.
-  const defTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm']);
-  if (defTagged.length === 0) {
-    console.warn(`${LOG} computeHighlightScreenRect: no def strokes for ${symbolId} on page ${defPage}`);
-    return null;
-  }
-  const serialized = await Promise.all(defTagged.map(te => serializeStroke(te.el)));
-  const defStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  const emrBbox = strokesBoundingBoxEMR(defStrokes, pageSize);
+  kinds: Array<'def' | 'defm' | 'defcontent'>,
+  pageSize: PageSize,
+  pageMaxX: number,
+  pageMaxY: number,
+): Promise<Rect | null> {
+  const tagged = await resolveSymbolElementsOnPage(filePath, page, symbolId, kinds as any);
+  if (tagged.length === 0) return null;
+  const serialized = await Promise.all(tagged.map(te => serializeStroke(te.el)));
+  const strokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
+  const emrBbox = strokesBoundingBoxEMR(strokes, pageSize);
   if (!emrBbox) return null;
 
   // Convert EMR bbox to screen coords with generous padding.
@@ -63,6 +59,63 @@ async function computeHighlightScreenRect(
     width: (right - left) / dp,
     height: (bottom - top) / dp,
   };
+}
+
+// The ≝ marker is a TEXT element, not a stroke — its position lives in
+// textBox.textRect (already raw physical-px screen space, same as
+// emrBboxToScreenRect's output — see buildDefMarkEl), not stroke points,
+// so it can't go through computeRectForKinds' serializeStroke path.
+async function computeMarkerRect(filePath: string, page: number, symbolId: string): Promise<Rect | null> {
+  const tagged = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defmark']);
+  const r = tagged[0]?.el?.textBox?.textRect;
+  if (!r) return null;
+  const dp = PixelRatio.get();
+  return {
+    left: r.left / dp,
+    top: r.top / dp,
+    width: (r.right - r.left) / dp,
+    height: (r.bottom - r.top) / dp,
+  };
+}
+
+function unionRect(a: Rect, b: Rect): Rect {
+  const left = Math.min(a.left, b.left);
+  const top = Math.min(a.top, b.top);
+  const right = Math.max(a.left + a.width, b.left + b.width);
+  const bottom = Math.max(a.top + a.height, b.top + b.height);
+  return {left, top, width: right - left, height: bottom - top};
+}
+
+// Returns [nameRect] or [nameRect, contentRect] — the symbol's own ink is
+// required (null overall if not found there), definition content (CR-025)
+// is optional and simply omitted when the symbol has none assigned
+// (REQ-108/110). Both windows are widened to enclose the ≝ marker, so
+// each spotlighted window visibly ties back to the symbol it belongs to.
+async function computeSpotlightRects(
+  filePath: string,
+  page: number,
+  symbolId: string,
+): Promise<Rect[] | null> {
+  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
+  const pageSize: PageSize =
+    sizeRes?.success && sizeRes.result
+      ? {width: sizeRes.result.width, height: sizeRes.result.height}
+      : {width: 1404, height: 1872};
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
+
+  const nameRect = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize, pageMaxX, pageMaxY);
+  if (!nameRect) {
+    console.warn(`${LOG} computeSpotlightRects: no def strokes for ${symbolId} on page ${page}`);
+    return null;
+  }
+  const markerRect = await computeMarkerRect(filePath, page, symbolId);
+  const nameRectFull = markerRect ? unionRect(nameRect, markerRect) : nameRect;
+
+  const contentRect = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize, pageMaxX, pageMaxY);
+  if (!contentRect) return [nameRectFull];
+  const contentRectFull = markerRect ? unionRect(contentRect, markerRect) : contentRect;
+  return [nameRectFull, contentRectFull];
 }
 
 // ---- navigate + show (CR-018: highlight is a plugin-view overlay, never
@@ -102,9 +155,31 @@ export async function showHighlightAndAwaitDismiss(
   symbolId: string,
 ): Promise<boolean> {
   const myGen = ++_hlGeneration;
-  const rect = await computeHighlightScreenRect(filePath, defPage, symbolId);
-  if (!rect) return false;
-  await showHighlight(rect);
+  const rects = await computeSpotlightRects(filePath, defPage, symbolId);
+  if (!rects) return false;
+  await showHighlight(rects);
+  if (_hlGeneration === myGen) {
+    setIdle();
+    try { await PluginManager.closePluginView(); } catch {}
+  }
+  return true;
+}
+
+// CR-025 (REQ-109/110): tapping a symbol's own ink directly, not a
+// reference to it — no navigation (the user is already on the page), no
+// busy/view-open choreography beyond what the caller already does. Same
+// generation-guard shape as showHighlightAndAwaitDismiss; always shows
+// once the symbol's own ink is found, falling back to just that one
+// window when no definition content is assigned (REQ-110).
+export async function showSymbolSpotlightAndAwaitDismiss(
+  filePath: string,
+  page: number,
+  symbolId: string,
+): Promise<boolean> {
+  const myGen = ++_hlGeneration;
+  const rects = await computeSpotlightRects(filePath, page, symbolId);
+  if (!rects) return false;
+  await showHighlight(rects);
   if (_hlGeneration === myGen) {
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}

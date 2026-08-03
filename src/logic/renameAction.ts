@@ -154,6 +154,13 @@ export async function renameAction(
     ]);
   }
 
+  // B-054: the redefined def/marker ink must be visible to hitTestDef
+  // immediately. The ref-page loop below (step 11) already invalidates
+  // each refPage it touches, but defPage itself needs its own call —
+  // it's only covered by that loop when a reference happens to share
+  // defPage's page, which isn't guaranteed.
+  invalidatePage(defPage);
+
   // 11. Update all references, grouped by page (CR-007 round 2) — refs
   // sharing a page get their insert/delete/link calls batched into one
   // round trip each instead of one per reference. Groups still run

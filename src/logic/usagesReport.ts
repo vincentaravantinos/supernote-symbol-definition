@@ -9,6 +9,7 @@ import {OrphanGroup, PageSize} from '../model/types';
 import {buildUsagesReportTag} from '../utils/tags';
 import {ensureHealthy, findReportPage} from './symbolTable';
 import {buildTitleEl, buildGroupPreviewEls, buildRowLinkEl, buildTruncationEl} from './orphanReport';
+import {invalidateAllLoadedPages} from './refRectCache';
 
 // Generates (or replaces) the usages-report page for one symbol: a real page
 // appended to the note, with an ink preview of the symbol's own definition
@@ -22,6 +23,9 @@ export async function generateUsagesReport(filePath: string, symbolId: string): 
   // directly, so a cross-page copy-pasted duplicate not yet disambiguated
   // would otherwise be silently undercounted (same root cause as B-046).
   const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
+  // B-054 extension: this scan already re-read every page's tags fresh —
+  // piggyback on that cost to clear stale hit-rects note-wide.
+  invalidateAllLoadedPages();
   // B-048/REQ-078: more than one physical definition for this symbol is a
   // genuine conflict (unlike duplicate references) — refuse rather than
   // guess which copy is authoritative.

@@ -50,11 +50,12 @@ export async function resolveSymbolElementsOnPage(
     const tag = parseTag(el?.userData);
     if (!kinds.includes(tag.kind)) continue;
     const belongsToSymbol =
-      (tag.kind === 'def'     && tag.id === symbolId) ||
-      (tag.kind === 'defm'    && tag.id === symbolId) ||
-      (tag.kind === 'defmark' && tag.id === symbolId) ||
-      (tag.kind === 'defline' && tag.id === symbolId) ||
-      (tag.kind === 'ref'     && tag.id === symbolId);
+      (tag.kind === 'def'        && tag.id === symbolId) ||
+      (tag.kind === 'defm'       && tag.id === symbolId) ||
+      (tag.kind === 'defmark'    && tag.id === symbolId) ||
+      (tag.kind === 'defline'    && tag.id === symbolId) ||
+      (tag.kind === 'defcontent' && tag.id === symbolId) ||
+      (tag.kind === 'ref'        && tag.id === symbolId);
     if (belongsToSymbol) out.push({el, numInPage: el.numInPage as number, tag});
   }
   return out;

@@ -2,7 +2,7 @@ import {SymbolRecord} from '../model/types';
 
 type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice';
 
-interface HighlightRect {
+export interface HighlightRect {
   left: number;
   top: number;
   width: number;
@@ -17,10 +17,15 @@ interface PickerState {
   // serving a stale decode from before a rename overwrote the same file.
   cacheBust: number;
   message: string;
-  highlightRect: HighlightRect | null;
+  // CR-025: 1 rect (symbol's own ink) or 2 (own ink + definition content).
+  highlightRects: HighlightRect[];
+  // Label for the 'confirm' mode's affirmative button — the action being
+  // confirmed differs per caller (e.g. "Create definition", "OK"), unlike
+  // Cancel which is always the same.
+  confirmLabel: string;
 }
 
-let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRect: null};
+let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK'};
 let _listener: (() => void) | null = null;
 let _resolve: ((id: string | null) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
@@ -104,13 +109,15 @@ export function dismissMessage(): void {
 }
 
 // Show a yes/no confirmation in the plugin's own view (CR-004) and return a
-// Promise that resolves true (confirmed) or false (cancelled).
-export function showConfirm(text: string): Promise<boolean> {
-  setState({mode: 'confirm', message: text});
+// Promise that resolves true (confirmed) or false (cancelled). confirmLabel
+// names the affirmative action (e.g. "Create definition", "OK") — Cancel is
+// always the same, but what confirming actually does varies per caller.
+export function showConfirm(text: string, confirmLabel = 'OK'): Promise<boolean> {
+  setState({mode: 'confirm', message: text, confirmLabel});
   return new Promise(resolve => { _resolveConfirm = resolve; });
 }
 
-// Called from App.tsx when the user taps "Create definition" or "Cancel".
+// Called from App.tsx when the user taps the confirm button or Cancel.
 export function resolveConfirm(result: boolean): void {
   const resolve = _resolveConfirm;
   _resolveConfirm = null;
@@ -118,11 +125,12 @@ export function resolveConfirm(result: boolean): void {
   resolve?.(result);
 }
 
-// Show the go-to-definition highlight frame as a plugin-view overlay (CR-018)
-// at the given screen rect and return a Promise that resolves once dismissed
-// (tap anywhere, or an external dismissHighlightIfShowing() preemption).
-export function showHighlight(rect: HighlightRect): Promise<void> {
-  setState({mode: 'highlight', highlightRect: rect});
+// Show the go-to-definition highlight frame(s) as a plugin-view overlay
+// (CR-018; CR-025: 1 or 2 rects) and return a Promise that resolves once
+// dismissed (tap anywhere, or an external dismissHighlightIfShowing()
+// preemption).
+export function showHighlight(rects: HighlightRect[]): Promise<void> {
+  setState({mode: 'highlight', highlightRects: rects});
   return new Promise(resolve => { _resolveHighlight = resolve; });
 }
 
