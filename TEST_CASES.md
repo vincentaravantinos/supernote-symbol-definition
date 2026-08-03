@@ -715,7 +715,7 @@ steps:
   - Tap the symbol's own ink.
 expected:
   - No refusal — the new ink becomes the symbol's definition content.
-  - Tapping the symbol shows a two-window spotlight: one around its own
+  - Tapping the symbol shows a two-window spotlight — one around its own
     name ink, one around the newly assigned content.
 last_result:
   date: 2026-08-03
@@ -932,8 +932,8 @@ steps:
     one that doesn't.
 expected:
   - The spotlight appears immediately, without navigating anywhere.
-  - With content assigned: two windows (name + content). Without: only
-    the single name-rect window — no second, empty window.
+  - With content assigned — two windows (name + content). Without —
+    only the single name-rect window, no second, empty window.
 last_result:
   date: 2026-08-03
   checks:
@@ -997,7 +997,7 @@ steps:
     former position.
 expected:
   - In cases 1-3, the spotlight fires immediately on the new ink — not
-    silently doing nothing (B-054: a per-page hit-test cache wasn't
+    silently doing nothing (B-054 — a per-page hit-test cache wasn't
     being refreshed after these writes).
   - In case 4, after the triggering operation runs once, tapping the
     new position shows the spotlight and tapping the former position
@@ -1032,16 +1032,16 @@ steps:
     marking still happen (REQ-053/054).
   - Best-effort/observational (the genuine trigger — a tap physically
     overlapping a native UI element that steals focus, e.g. opening
-    Settings — isn't reliably reproducible on demand): if this happens
+    Settings — isn't reliably reproducible on demand) — if this happens
     while tapping a perfectly valid reference, confirm no orphan
     marker is added and no error message appears (REQ-121) — return to
     the note and the reference should look untouched.
 expected:
-  - Step 1: identical behavior to before this fix — message says "...
-    you've been taken to the page it used to be on.", and the
-    reference is marked orphaned.
-  - Step 2: silence — no marker, no message, no corruption of a valid
-    reference's state.
+  - Step 1 (the unchanged case) behaves identically to before this fix
+    — message says "...you've been taken to the page it used to be
+    on.", and the reference is marked orphaned.
+  - Step 2 (the intercepted case) produces silence — no marker, no
+    message, no corruption of a valid reference's state.
 last_result:
   date: 2026-08-03
   checks:
@@ -1049,4 +1049,54 @@ last_result:
       note: null
     - status: pass
       note: "Step 2 not independently reproduced on demand (native UI interception isn't controllable) — verified by code inspection/DIAGNOSTIC.md instead; step 1's unchanged behavior confirms no regression to the common path."
+```
+
+---
+
+### TC-036 — Tapping a reference repairs it live when its definition has moved, instead of reporting it gone (CR-028)
+
+```yaml
+id: TC-036
+title: Tapping a reference repairs it live when its definition has moved,
+  instead of reporting it gone
+traces_to:
+  - REQ-130
+  - REQ-131
+  - REQ-132
+  - REQ-133
+  - REQ-053
+steps:
+  - Define a symbol, use it as a reference on a different page, then cut the
+    definition's ink so the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Symbol" to recreate the
+    definition from it.
+  - Cut the newly created definition's ink again, and paste it onto a different
+    page (not via any plugin button).
+  - Finger-tap the reference (without pressing any plugin button in between).
+  - Finger-tap the same reference again.
+  - Regression check A - tap a different reference whose definition is still
+    exactly where expected.
+  - Regression check B - tap a reference whose definition was erased by hand
+    (not moved, genuinely gone).
+expected:
+  - After the first tap, a brief "Working…" indicator appears, then a message
+    says the definition has moved and the reference has been repaired, asking to
+    tap again, instead of "no longer exists" - and no orphan marker is added.
+  - After the second tap, navigation goes straight to the definition's new page
+    and shows the highlight normally.
+  - Regression check A navigates instantly with no "Working…" indicator (the new
+    check must not run on the common path).
+  - Regression check B still shows the existing "no longer exists" message and
+    orphan marker, unchanged (REQ-053/054).
+last_result:
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```

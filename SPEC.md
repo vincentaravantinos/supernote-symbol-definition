@@ -60,7 +60,8 @@ defined in the file.
   (e.g. opening this picker, generating an orphan report) — without
   feedback, the user cannot tell that apart from a stuck/broken plugin.
   Fast operations (e.g. going to a definition) are not expected to show
-  one.
+  one — except when REQ-130's check itself runs (the definition wasn't
+  where expected), which follows REQ-104 like any other scan.
 - **REQ-103**: If the user presses a button while another operation is
   genuinely still running, a brief "Busy — please wait." notice tells
   them so and then goes away on its own — the user isn't required to
@@ -123,7 +124,32 @@ symbols and references, for whatever reason.
   to be on.
 - **REQ-102**: This correction is not guaranteed to happen the instant
   the definition moves — it takes effect the next time a scan covering
-  that reference runs, for any reason.
+  that reference runs, for any reason, or when the reference itself is
+  tapped (REQ-130).
+
+### Reference navigation target repaired at tap time (automatic)
+**Trigger**: user finger-taps a reference (REQ-030) and the definition is
+not found at the page the reference's navigation currently targets.
+
+**Outcome**:
+- **REQ-130**: Before concluding the definition is gone, the plugin
+  checks whether a definition for that symbol exists elsewhere in the
+  note.
+- **REQ-131**: If a definition is found elsewhere, the reference's
+  navigation target is corrected the same way REQ-101 describes —
+  instead of REQ-053's orphan-marking outcome applying.
+- **REQ-132**: If navigation is confirmed to have landed on the page the
+  definition used to be on, the user is told directly: the definition
+  has moved, the reference has been repaired to point to its current
+  page, and they need to tap it again to get there.
+- **REQ-133**: If navigation cannot be confirmed to have landed on that
+  page, the same "moved and repaired, tap again" message (REQ-132)
+  applies without the claim about the page currently shown, mirroring
+  REQ-120's caveat.
+- **REQ-134**: If the plugin cannot determine whether a definition
+  exists elsewhere either — as opposed to confirming one does — nothing
+  observable happens: no repair, no orphan marker, no message, mirroring
+  REQ-121.
 
 ### Redefine symbol
 **Trigger**: there is no separate button — redefinition shares the
@@ -266,9 +292,11 @@ ink (a reference whose symbol currently has no definition).
 - **REQ-052**: A reference already marked isn't marked again by a
   repeat tap.
 - **REQ-053**: If the user taps a reference expecting to go to its
-  definition (REQ-030) and the definition turns out not to be there
-  after all, the reference is marked as orphaned the same way REQ-050
-  describes, instead of the tap silently doing nothing.
+  definition (REQ-030) and the definition is confirmed not to exist
+  anywhere in the note — not just at the page the reference used to
+  point to (REQ-130/REQ-131 rule out a move first) — the reference is
+  marked as orphaned the same way REQ-050 describes, instead of the tap
+  silently doing nothing.
 - **REQ-054**: If navigation is confirmed to have landed on the page
   the definition used to be on (this cannot be prevented — REQ-030's
   navigation isn't driven by the plugin), the user is told this

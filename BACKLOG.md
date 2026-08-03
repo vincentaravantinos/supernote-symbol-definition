@@ -63,6 +63,8 @@
 | [CR-010](CRS/CR-010.md) | CR   | Not pursued | Drive go-to-definition navigation ourselves instead of relying on the native Link       |
 | [B-053](BUGS/B-053.md)  | Bug  | Fixed  | "(Re)Define Symbol" on a two-symbol selection merges ink instead of refusing                |
 | [B-054](BUGS/B-054.md)  | Bug  | Fixed  | Tap-on-def (REQ-109) doesn't always show the spotlight, notably after orphan recovery       |
+| [B-055](BUGS/B-055.md)  | Bug  | Not a bug | Tap right after redefine+cut/paste shows "no longer exists" instead of live repair       |
 | [CR-027](CRS/CR-027.md) | CR   | Done   | Rename "Assign Definition to Symbol" button to "Assign Definition"                          |
 | [CR-025](CRS/CR-025.md) | CR   | Done   | Separate a symbol's definition from its name; spotlight both on reference/symbol tap        |
+| [CR-028](CRS/CR-028.md) | CR   | Done   | Live-repair a reference's stale navigation target at tap time, not just on scan             |
 | [B-052](BUGS/B-052.md)  | Bug  | Fixed  | A tap intercepted by native UI (app switch) is treated as "definition missing"              |

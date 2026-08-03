@@ -978,3 +978,44 @@ backgrounds shortly after a tap — logged as a durable finding in
 behavior (confirmed via two repros: no orphan mark, no message, note
 unchanged) was a more reliable validation signal than logcat for this
 specific class of timing-dependent interception.
+
+---
+
+## 2026-08-03 — CR-028: repair a moved definition at tap time via a narrow, single-symbol check, not a healTable call
+
+**Decision**: when a tapped reference's definition isn't found at its
+cached page, the tap handler now calls a new `resolveMovedDefinition`
+(`symbolTable.ts`) that runs its own `scanTags` and, if the symbol's
+definition is found elsewhere, repairs only that one reference's
+stroke-link (reusing `repairMovedDefinitionLink`, CR-015) and patches
+only that one symbol's `defPage` in the persisted table — instead of
+calling `healTable` (which loops over and re-validates every symbol in
+the table). A busy token is re-acquired for this window specifically
+(released right after `navigateToDefinition`/before this point, per
+CR-018's existing busy-release-before-highlight pattern), since this
+path can now mutate the note (delete+insert a stroke-link) where the
+pre-CR-028 fallback only ever inserted a warning marker.
+
+**Alternatives rejected**:
+- *Call `healTable` directly from the tap path*: rejected per explicit
+  user direction — the concern was running a full per-symbol validation
+  pass (disambiguation, orphan pruning, etc. for every *other* symbol
+  too) on every tap that happens to miss its cached page, when only the
+  one tapped symbol's location is actually in question. `scanTags`
+  itself is still note-wide (unavoidable — there's no cheaper way to
+  answer "does this definition exist elsewhere" without reading the
+  note), but the resulting repair work is scoped to exactly one
+  symbol/reference.
+- *Trigger this check on every tap unconditionally*: rejected — it only
+  runs after the existing single-page check already came back empty,
+  which stays the common (cheap) case for a tap on a healthy reference.
+
+**Consequence**: REQ-101/102 (CR-015) already established the general
+self-heal contract but explicitly deferred correction to "the next scan,
+whenever that runs" — CR-028 (REQ-130-134) adds the tap itself as a
+trigger, and REQ-053 was narrowed so a reference is only marked orphaned
+once confirmed missing from the whole note, not just its previously-known
+page. REQ-031 was amended to carve out this specific fallback scan as an
+exception to "going to a definition is fast, no indicator" — REQ-104's
+existing per-page progress text applies to it via `scanTags`'s own
+`updateBusyText` calls, no separate wiring needed.

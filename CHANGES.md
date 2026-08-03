@@ -26,6 +26,14 @@
   of existing operations (redefining a symbol, assigning definition
   content, or finding a symbol's usages) run, instead of staying stuck
   recognizing only its old position.
+- Fixed: tapping a reference right after its symbol's definition was cut
+  and pasted onto a different page (by hand, outside the plugin) used to
+  say "this symbol's definition no longer exists" and mark the reference
+  orphaned, even though the definition was still there — just moved. The
+  plugin now checks whether the definition exists elsewhere in the note
+  before giving up, and if it finds it, repairs the reference and tells
+  you to tap again to go to the right place, instead of falsely
+  reporting it as gone.
 - Fixed: a reference tap that gets physically intercepted by something
   else (e.g. a nearby native button, switching away from the note
   entirely) no longer gets wrongly treated as "this symbol's definition
