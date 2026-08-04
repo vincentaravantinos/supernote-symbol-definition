@@ -15,11 +15,11 @@ traces_to:
 steps:
   - On a blank page, write a short symbol (a few connected strokes).
   - Lasso it and press "(Re)Define Symbol".
-  - Open "Refer to Symbol" from the sidebar.
+  - Open "New Symbol Reference" from the sidebar.
 expected:
   - The ink has a ≝ marker at its right edge, vertically centered.
   - The ink is underlined (no navigation on tap).
-  - The symbol appears in the "Refer to Symbol" picker with a preview matching
+  - The symbol appears in the "New Symbol Reference" picker with a preview matching
     what you wrote.
 last_result:
   date: 2026-08-03
@@ -45,7 +45,7 @@ traces_to:
   - REQ-022
 steps:
   - With at least one symbol already defined, go to a different page.
-  - Press "Refer to Symbol", pick the symbol from the picker.
+  - Press "New Symbol Reference", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
 expected:
   - A copy of the definition's ink appears at a fixed insertion point,
@@ -309,7 +309,7 @@ steps:
   - Define a symbol, use it as a reference.
   - Power off the device (or force-stop the note app/plugin host).
   - Power back on, reopen the note.
-  - Press "Refer to Symbol" and "Go to definition" on the reference.
+  - Press "New Symbol Reference" and "Go to definition" on the reference.
 expected:
   - The picker still lists the symbol.
   - Tapping the reference still navigates to the correct definition page.
@@ -333,7 +333,7 @@ traces_to:
   - REQ-090
 steps:
   - Define a symbol in note A.
-  - Open a different note, B, and press "Refer to Symbol".
+  - Open a different note, B, and press "New Symbol Reference".
 expected:
   - The symbol defined in note A does not appear in note B's picker.
 last_result:
@@ -381,24 +381,23 @@ last_result:
 ```yaml
 id: TC-013
 title: Survives a page insert/delete elsewhere in the note
-traces_to: [REQ-092]
+traces_to:
+  - REQ-092
 steps:
-  - >-
-    Define a symbol on some page, and use it as a reference on a later
-    page.
-  - >-
-    Insert or delete a page anywhere before the definition's page (e.g.
-    via the device's own page-management UI, not the plugin).
-  - >-
-    Press "Refer to Symbol" and "Go to definition" on the reference.
+  - Define a symbol on some page, and use it as a reference on a later page.
+  - Insert or delete a page anywhere before the definition's page (e.g. via the
+    device's own page-management UI, not the plugin).
+  - Press "New Symbol Reference" and "Go to definition" on the reference.
 expected:
-  - >-
-    The symbol is still listed.
-  - >-
-    The reference still navigates to the definition correctly.
+  - The symbol is still listed.
+  - The reference still navigates to the definition correctly.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -408,26 +407,24 @@ last_result:
 ```yaml
 id: TC-014
 title: Copy-pasting a reference is recognized as independent (CR-006)
-traces_to: [REQ-023, REQ-024]
+traces_to:
+  - REQ-023
+  - REQ-024
 steps:
-  - >-
-    Insert a reference via "Refer to Symbol".
-  - >-
-    Copy and paste that reference's ink (device copy/paste, not the
-    plugin) to create a second visual copy on the page.
-  - >-
-    Perform any other plugin operation (e.g. define a different symbol
+  - Insert a reference via "New Symbol Reference".
+  - Copy and paste that reference's ink (device copy/paste, not the plugin) to
+    create a second visual copy on the page.
+  - Perform any other plugin operation (e.g. define a different symbol
     elsewhere) — this is what triggers recognition.
-  - >-
-    Erase the definition, then generate an orphan report.
+  - Erase the definition, then generate an orphan report.
 expected:
-  - >-
-    The report lists two independent orphaned references, not one —
-    each with its own entry, not merged with the other's count or
-    preview.
+  - The report lists two independent orphaned references, not one — each with
+    its own entry, not merged with the other's count or preview.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -437,23 +434,24 @@ last_result:
 ```yaml
 id: TC-015
 title: Multiple references to the same symbol each get their own orphan warning
-traces_to: [REQ-050, REQ-051, REQ-052]
+traces_to:
+  - REQ-050
+  - REQ-051
+  - REQ-052
 steps:
-  - >-
-    Insert several references (3+) to the same symbol on one page, each
-    via a separate "Refer to Symbol" press (not copy/paste).
-  - >-
-    Erase the definition by hand.
-  - >-
-    Finger-tap directly on just one of the references' own ink.
+  - Insert several references (3+) to the same symbol on one page, each via a
+    separate "New Symbol Reference" press (not copy/paste).
+  - Erase the definition by hand.
+  - Finger-tap directly on just one of the references' own ink.
 expected:
-  - >-
-    Only the tapped reference gets a ⚠ marker, positioned next to that
-    specific instance's own ink — the other, not-yet-tapped references
-    to the same symbol remain unmarked (REQ-051).
+  - Only the tapped reference gets a ⚠ marker, positioned next to that specific
+    instance's own ink — the other, not-yet-tapped references to the same symbol
+    remain unmarked (REQ-051).
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -463,31 +461,29 @@ last_result:
 ```yaml
 id: TC-016
 title: Redefining a symbol updates a disambiguated copy-paste independently
-traces_to: [REQ-023, REQ-044]
+traces_to:
+  - REQ-023
+  - REQ-044
 steps:
-  - >-
-    Insert a reference via "Refer to Symbol".
-  - >-
-    Copy and paste that reference's ink to create a second visual copy.
-  - >-
-    Perform any other plugin operation, to trigger recognition (CR-006).
-  - >-
-    Redefine the symbol (erase-first or extend workflow).
-  - >-
-    Visit both the original reference's location and the pasted copy's
-    location.
+  - Insert a reference via "New Symbol Reference".
+  - Copy and paste that reference's ink to create a second visual copy.
+  - Perform any other plugin operation, to trigger recognition (CR-006).
+  - Redefine the symbol (erase-first or extend workflow).
+  - Visit both the original reference's location and the pasted copy's location.
 expected:
-  - >-
-    The original reference shows the new ink, correctly underlined — it
-    does not disappear or show only partial/old ink.
-  - >-
-    The pasted copy shows the new ink, correctly underlined — it does
-    not disappear or show only partial/old ink. (CR-006: previously,
-    redefining while an undetected duplicate existed could silently
-    delete one of the two.)
+  - The original reference shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink.
+  - "The pasted copy shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink. (CR-006: previously, redefining
+    while an undetected duplicate existed could silently delete one of the
+    two.)"
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -499,34 +495,33 @@ id: TC-017
 title: Dismissing a result/busy message with the pen leaves no stray ink
 traces_to:
   - REQ-103
-  - "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
+  - B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)
 steps:
-  - >-
-    Run "Find Orphans" with at least one orphaned reference
-    present, then pen-tap the resulting message's OK button.
-  - >-
-    Run "Find Orphans" again with zero orphans present
-    (immediately after the previous step, or on a page with none), then
-    pen-tap OK.
-  - >-
-    While one operation is still busy, press a different sidebar button
-    so it hits the "Busy — please wait." guard (CR-021: no OK button —
-    just watch it, don't tap anything).
+  - Run "Find Orphans" with at least one orphaned reference present, then
+    pen-tap the resulting message's OK button.
+  - Run "Find Orphans" again with zero orphans present (immediately after the
+    previous step, or on a page with none), then pen-tap OK.
+  - "While one operation is still busy, press a different sidebar button so it
+    hits the \"Busy — please wait.\" guard (CR-021: no OK button — just watch
+    it, don't tap anything)."
 expected:
-  - >-
-    Step 1's message (orphans-present report) displays correctly in the
-    plugin's own view (not a native dialog); pen-tapping OK leaves no
-    stray ink stroke on the page underneath.
-  - >-
-    Step 2's message (no-orphans report) displays correctly in the
-    plugin's own view; pen-tapping OK leaves no stray ink stroke.
-  - >-
-    Step 3's notice ("Busy — please wait.") displays correctly in the
-    plugin's own view and disappears on its own after a short delay,
-    without needing a tap.
+  - Step 1's message (orphans-present report) displays correctly in the plugin's
+    own view (not a native dialog); pen-tapping OK leaves no stray ink stroke on
+    the page underneath.
+  - Step 2's message (no-orphans report) displays correctly in the plugin's own
+    view; pen-tapping OK leaves no stray ink stroke.
+  - Step 3's notice ("Busy — please wait.") displays correctly in the plugin's
+    own view and disappears on its own after a short delay, without needing a
+    tap.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -544,7 +539,7 @@ steps:
   - Define a symbol, use it as a reference on a different page.
   - On the definition's page, lasso the definition and cut it, then
     paste it onto a different page (not via "(Re)Define Symbol").
-  - Press "Refer to Symbol" (or any other plugin operation) to
+  - Press "New Symbol Reference" (or any other plugin operation) to
     trigger a scan.
   - Finger-tap the reference.
 expected:
@@ -569,16 +564,20 @@ traces_to:
 steps:
   - From a page with a reference, finger-tap the reference to trigger the
     highlight.
-  - Without tapping to dismiss it, press a sidebar or lasso-toolbar button
-    (e.g. "Refer to Symbol").
+  - Without tapping to dismiss it, press a sidebar or lasso-toolbar button (e.g.
+    "New Symbol Reference").
 expected:
-  - The new operation proceeds normally (its own picker/message appears)
-    instead of showing "Busy — please wait.".
-  - The highlight is gone — the underlying note is interactable again once
-    the new operation's own UI is dismissed.
+  - The new operation proceeds normally (its own picker/message appears) instead
+    of showing "Busy — please wait.".
+  - The highlight is gone — the underlying note is interactable again once the
+    new operation's own UI is dismissed.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -597,7 +596,7 @@ steps:
     index would now be beyond the note's new total page count (e.g.
     delete enough trailing pages, or pages positioned so the shift
     pushes the definition's original index out of range).
-  - Press "Refer to Symbol".
+  - Press "New Symbol Reference".
 expected:
   - The symbol still appears in the picker with a working preview, and
     inserting a reference still succeeds — the plugin finds the
@@ -616,27 +615,33 @@ last_result:
 
 ```yaml
 id: TC-021
-title: Tapping a reference marks it orphaned if the definition turns out to be gone (REQ-053/REQ-054)
+title: Tapping a reference marks it orphaned if the definition turns out to be
+  gone (REQ-053/REQ-054)
 traces_to:
   - REQ-053
   - REQ-054
 steps:
   - Define a symbol, use it as a reference on another page.
-  - Without pressing any plugin button in between, erase the
-    definition ink by hand.
+  - Without pressing any plugin button in between, erase the definition ink by
+    hand.
   - Finger-tap the reference.
 expected:
-  - Navigation still lands on the definition's old page (expected —
-    not preventable).
-  - A message appears explaining the definition no longer exists and
-    that this is where it used to be.
-  - After dismissing the message, going back to the reference's own
-    page shows it now has a ⚠ marker — it's treated as orphaned even
-    though the plugin hadn't yet noticed the definition was gone
-    before this tap.
+  - Navigation still lands on the definition's old page (expected — not
+    preventable).
+  - A message appears explaining the definition no longer exists and that this
+    is where it used to be.
+  - After dismissing the message, going back to the reference's own page shows
+    it now has a ⚠ marker — it's treated as orphaned even though the plugin
+    hadn't yet noticed the definition was gone before this tap.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -680,18 +685,19 @@ traces_to:
   - REQ-118
 steps:
   - Define two separate symbols, A and B, on the same page.
-  - Lasso a selection that includes ink/marker from both A and B (e.g.
-    a rectangle spanning both).
+  - Lasso a selection that includes ink/marker from both A and B (e.g. a
+    rectangle spanning both).
   - Press "(Re)Define Symbol".
 expected:
-  - The operation is refused with a message asking to lasso one
-    symbol's ink at a time — neither A nor B is modified.
-  - Re-lassoing just A's own ink and marker and pressing "(Re)Define
-    Symbol" again redefines A normally, unaffected by the earlier
-    refusal.
+  - The operation is refused with a message asking to lasso one symbol's ink at
+    a time — neither A nor B is modified.
+  - Re-lassoing just A's own ink and marker and pressing "(Re)Define Symbol"
+    again redefines A normally, unaffected by the earlier refusal.
 last_result:
-  date: 2026-08-03
+  date: 2026-08-04
   checks:
+    - status: pass
+      note: null
     - status: pass
       note: null
 ```
@@ -718,12 +724,8 @@ expected:
   - Tapping the symbol shows a two-window spotlight — one around its own
     name ink, one around the newly assigned content.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -747,12 +749,8 @@ expected:
     content and the new ink — nothing discarded.
   - The spotlight's content window covers the combined ink.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -772,10 +770,8 @@ expected:
   - Refused with a message asking to select one symbol's marker at a
     time. Neither symbol's definition content changes.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -795,10 +791,8 @@ expected:
   - Refused with a message asking to include the ink meant to become
     the definition content. Nothing changes.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -825,12 +819,8 @@ expected:
     itself remains visible on the page as ordinary strokes, not
     deleted — it can be lassoed again for an unrelated purpose.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -854,10 +844,8 @@ expected:
     "(Re)Define Symbol" gives for this situation (REQ-048). No
     definition content is assigned.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -884,12 +872,8 @@ expected:
     selection is left untouched as the symbol's content — it does not
     become part of the new name ink.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -910,10 +894,8 @@ expected:
     separate clear windows — one around the name ink, one around the
     assigned content — not merged into a single combined area.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -935,12 +917,8 @@ expected:
   - With content assigned — two windows (name + content). Without —
     only the single name-rect window, no second, empty window.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -966,12 +944,8 @@ expected:
   - Tapping it shows only the single name-rect spotlight — the old
     definition content is not carried over to the recovered symbol.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -996,22 +970,18 @@ steps:
     Usages once (for anything). Tap the ink's new position, then its
     former position.
 expected:
-  - In cases 1-3, the spotlight fires immediately on the new ink — not
-    silently doing nothing.
-  - In case 4, after the triggering operation runs once, tapping the
-    new position shows the spotlight and tapping the former position
-    no longer does.
+  - Case 1 (fresh define) — the spotlight fires immediately on the new
+    ink, not silently doing nothing.
+  - Case 2 (redefine) — the spotlight fires immediately on the new ink,
+    not silently doing nothing.
+  - Case 3 (orphan recovery) — the spotlight fires immediately on the
+    new ink, not silently doing nothing.
+  - Case 4 (hand-moved ink) — after the triggering operation runs once,
+    tapping the new position shows the spotlight and tapping the former
+    position no longer does.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -1042,12 +1012,8 @@ expected:
   - Step 2 (the intercepted case) produces silence — no marker, no
     message, no corruption of a valid reference's state.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: "Step 2 not independently reproduced on demand (native UI interception isn't controllable) — verified by code inspection/DIAGNOSTIC.md instead; step 1's unchanged behavior confirms no regression to the common path."
+  date: null
+  checks: null
 ```
 
 ---
@@ -1088,16 +1054,8 @@ expected:
   - Regression check B still shows the existing "no longer exists" message and
     orphan marker, unchanged (REQ-053/054).
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -1116,7 +1074,7 @@ steps:
     several times in quick succession (fast back-to-back, minimal pause
     between presses).
   - >-
-    Press "Refer to Symbol" on a note with no defined symbols, several
+    Press "New Symbol Reference" on a note with no defined symbols, several
     times in quick succession.
   - >-
     Press "Find Orphans" on a note with zero orphans, several times in
@@ -1332,7 +1290,7 @@ steps:
     note" feature) to produce note B containing the same tagged ink but
     no corresponding entry in the plugin's own storage.
   - >-
-    Open note B and press "Refer to Symbol" (or any other plugin
+    Open note B and press "New Symbol Reference" (or any other plugin
     operation).
   - >-
     Perform a second plugin operation on note B.

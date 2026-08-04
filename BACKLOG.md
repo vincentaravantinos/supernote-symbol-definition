@@ -16,7 +16,9 @@
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                       |
-| [CR-030](CRS/CR-030.md) | CR   | Logged  | Report generation's per-reference progress text should name which reference           |
+| [CR-030](CRS/CR-030.md) | CR   | Analyzed | Report generation's per-reference progress text should name which reference          |
+| [CR-033](CRS/CR-033.md) | CR   | Logged  | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
+| [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
 
 ---
 
@@ -73,3 +75,5 @@
 | [B-045](BUGS/B-045.md)  | Bug  | Fixed  | "No orphaned references found." result message doesn't appear                               |
 | [B-057](BUGS/B-057.md)  | Bug  | Fixed  | Defining a symbol from a text-box selection freezes the plugin (TC-012)                     |
 | [CR-032](CRS/CR-032.md) | CR   | Done   | Reject (not silently ignore) a Define selection mixing strokes with a non-stroke element    |
+| [B-058](BUGS/B-058.md)  | Bug  | Not a bug | Progress indicator undercounts total pages ("page N of M" caps below real page count)    |
+| [B-059](BUGS/B-059.md)  | Bug  | Fixed  | run-tests.js skips ahead/entirely when a TC's recorded checks count doesn't match expected  |

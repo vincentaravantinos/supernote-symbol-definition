@@ -29,11 +29,11 @@ This section only handles the "Define" case (a fresh symbol). The "Re-"
 - **REQ-012**: The definition's ink is underlined. The ≝
   marker is the sole way to tell a definition (underline + ≝) apart from a
   reference (underlined link).
-- **REQ-013**: The symbol becomes available for use ("Refer to Symbol")
+- **REQ-013**: The symbol becomes available for use ("New Symbol Reference")
   everywhere in the note.
 
 ### Use a defined symbol (insert a reference)
-**Trigger**: user presses the plugin's **Refer to Symbol** button (sidebar
+**Trigger**: user presses the plugin's **New Symbol Reference** button (sidebar
 / toolbar, not lasso-dependent), picks a symbol from a list of all symbols
 defined in the file.
 
@@ -335,7 +335,7 @@ Symbol**).
 - **REQ-063**: Orphaned references are grouped by symbol; each group
   starts with a small ink preview of that symbol, so the user can
   recognize which symbol is gone the same way they'd recognize it in the
-  "Refer to Symbol" picker.
+  "New Symbol Reference" picker.
 - **REQ-064**: Within a group, each orphaned reference is listed as one
   tappable entry, labeled with its page number.
 - **REQ-065**: Tapping an entry navigates to that reference's page, the
