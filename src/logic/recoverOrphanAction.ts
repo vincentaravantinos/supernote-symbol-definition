@@ -209,7 +209,7 @@ async function relinkRefsOnPage(
   let refIdx = 0;
   for (const ref of refs) {
     refIdx++;
-    updateBusyText(`Relinking reference ${refIdx} of ${refs.length} on page ${pageGroupIdx} of ${totalPageGroups}…`);
+    updateBusyText(`Relinking reference ${refIdx} of ${refs.length} (page ${pageGroupIdx} of ${totalPageGroups} pages with references)…`);
     let controlNums: number[];
     if (ref.reflinkNumInPage !== undefined) {
       // B-042: resolve this specific physical instance via its own reflink's

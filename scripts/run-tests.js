@@ -102,15 +102,29 @@ async function askResumeOrFresh(prompt, pendingCases, doneCount) {
   return answer === 'r' ? 'resume' : 'fresh';
 }
 
-function writeBack(content, cases) {
-  const touched = cases.filter(tc => tc.touched).sort((a, b) => b.start - a.start);
-  let updated = content;
-  for (const tc of touched) {
-    const newYaml = YAML.stringify(tc.data).trimEnd();
+// Re-reads the file fresh and locates each touched case by id, rather
+// than trusting byte offsets captured when this run started — otherwise
+// any edit made to TEST_CASES.md by something else while this run was in
+// progress (another process, a concurrent edit) gets silently discarded
+// when this reconstructs the "whole" file from its own stale snapshot.
+function writeBack(cases) {
+  const touchedData = new Map();
+  for (const tc of cases) {
+    if (tc.touched) touchedData.set(tc.data.id, tc.data);
+  }
+  if (touchedData.size === 0) return 0;
+
+  const freshContent = fs.readFileSync(FILE, 'utf8');
+  const freshCases = loadCases(freshContent).filter(tc => touchedData.has(tc.data.id));
+  freshCases.sort((a, b) => b.start - a.start);
+
+  let updated = freshContent;
+  for (const tc of freshCases) {
+    const newYaml = YAML.stringify(touchedData.get(tc.data.id)).trimEnd();
     updated = updated.slice(0, tc.start) + newYaml + updated.slice(tc.end);
   }
-  if (touched.length > 0) fs.writeFileSync(FILE, updated);
-  return touched.length;
+  fs.writeFileSync(FILE, updated);
+  return freshCases.length;
 }
 
 async function main() {
@@ -185,7 +199,7 @@ async function main() {
   }
   rl.close();
 
-  const written = writeBack(content, cases);
+  const written = writeBack(cases);
   console.log(
     `\n${casesRecorded} case(s) fully recorded (${written} case(s) written to ` +
       `TEST_CASES.md): ${checksPass} check(s) passed, ${checksFail} failed, ` +

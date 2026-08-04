@@ -241,7 +241,7 @@ async function updateRefsOnPage(
     // CR-017: per-reference granularity, not just per-page — buildStroke
     // below makes one native createElement call per stroke per reference,
     // genuinely the finest-grained real work happening here.
-    updateBusyText(`Updating reference ${refIdx} of ${refs.length} on page ${pageGroupIdx} of ${totalPageGroups}…`);
+    updateBusyText(`Updating reference ${refIdx} of ${refs.length} (page ${pageGroupIdx} of ${totalPageGroups} pages with references)…`);
     const oldTagged = parsed.filter(te => te.tag.kind === 'ref' && te.tag.id === symbolId && te.tag.refId === ref.refId);
     if (oldTagged.length === 0) {
       console.warn(`${LOG} updateRefsOnPage: no strokes for refId=${ref.refId} page=${refPage} — skipping`);

@@ -14,7 +14,7 @@ export const BTN_DEFINE_NAME = '(Re)Define Symbol';
 
 // Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;
-export const BTN_USE_NAME = 'Refer to Symbol';
+export const BTN_USE_NAME = 'New Symbol Reference';
 export const BTN_INSPECT_ID   = 205;
 export const BTN_INSPECT_NAME = 'Find Orphans';
 

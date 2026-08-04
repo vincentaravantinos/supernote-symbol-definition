@@ -112,7 +112,7 @@ export async function checkOrphanedRefs(
   let warnIdx = 0;
   for (const {symbolId, refId, strokes} of toWarn) {
     warnIdx++;
-    updateBusyText(`Marking orphan ${warnIdx} of ${toWarn.length} on page ${pageIdx} of ${totalPages}…`);
+    updateBusyText(`Marking orphan ${warnIdx} of ${toWarn.length} (page ${pageIdx} of ${totalPages} pages with orphans)…`);
     const ok = await insertWarnText(filePath, page, symbolId, refId, strokes, pageSize, existingWarnPositions);
     if (ok) inserted++;
   }
