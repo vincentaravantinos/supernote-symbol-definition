@@ -21,6 +21,9 @@ export async function defineAction(
   );
   const skipped = elements.length - strokes.length;
   if (strokes.length === 0) return 'No strokes in selection — please lasso handwriting.';
+  // REQ-141: a mixed selection is refused outright, not silently reduced
+  // to just the strokes.
+  if (skipped > 0) return `Lasso only handwriting to define a symbol — ${skipped} non-stroke element(s) were also selected.`;
 
   const id = makeSymbolId();
 
@@ -105,5 +108,5 @@ export async function defineAction(
   // — if a crash recurs shortly after this line, it narrows the trigger to
   // this action's write tail (last reloadFile a few lines above).
   console.log(`${LOG} defineAction: [B-027] defined id=${id} page=${page} preview=${!!previewPath}`);
-  return skipped > 0 ? `${skipped} non-stroke element(s) ignored.` : null;
+  return null;
 }

@@ -26,11 +26,23 @@ import {recoverOrphanAction} from './logic/recoverOrphanAction';
 // (SDK_DOC.md "showPluginView()'s return value doesn't guarantee a visible
 // refresh") — otherwise the reveal can paint the stale pre-message content
 // and nothing then forces a second paint.
-async function showResultMessage(text: string): Promise<void> {
-  console.log(`${LOG} [B-045] showResultMessage: setting message state t=${Date.now()}`);
+//
+// B-057/B-045: `viewAlreadyOpen` lets a caller that already has the view
+// open (e.g. it just showed a busy indicator on the same view a moment
+// ago) skip this function's own showPluginView() call entirely. Closing
+// the prior view and immediately reopening it — instead of just
+// transitioning the same live view's state — let the native attach/detach
+// sequences race: the JS side of both calls can resolve well before the
+// native side has actually finished the corresponding work, and when the
+// reopen overlaps the still-in-progress close, the new content can end up
+// attached-but-never-rendered, with nothing left for the user to tap to
+// dismiss it and the native "disable drawing under this view" registration
+// stuck on indefinitely.
+async function showResultMessage(text: string, viewAlreadyOpen = false): Promise<void> {
   const dismissed = showMessage(text);
-  try { await PluginManager.showPluginView(); } catch {}
-  console.log(`${LOG} [B-045] showResultMessage: showPluginView resolved t=${Date.now()}`);
+  if (!viewAlreadyOpen) {
+    try { await PluginManager.showPluginView(); } catch {}
+  }
   try {
     await dismissed;
   } finally {
@@ -293,7 +305,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               const message = landed
                 ? "This symbol's definition has moved and the reference has been repaired — you were taken to where it used to be. Tap it again to go to the right page."
                 : "This symbol's definition has moved — the reference has been repaired. Tap it again to go to the right page.";
-              await showResultMessage(message);
+              // B-057: view has been open since this function's own
+              // showPluginView() call earlier, never closed since — skip
+              // showResultMessage's own reopen.
+              await showResultMessage(message, true);
               return;
             }
             if (resolution.status === 'gone') {
@@ -307,7 +322,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               const message = landed
                 ? "This symbol's definition no longer exists — you've been taken to the page it used to be on."
                 : "This symbol's definition no longer exists.";
-              await showResultMessage(message);
+              await showResultMessage(message, true);
               return;
             }
             // REQ-134: inconclusive either way — nothing observable, but
@@ -361,7 +376,9 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     const elements: any[]  = elementsRes?.success ? (elementsRes.result ?? []) : [];
     if (elements.length === 0) { resultMessage = 'Please make a selection first.'; return; }
 
-    console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} build=${BUILD_TAG}`);
+    const typeCounts: Record<string, number> = {};
+    for (const el of elements) typeCounts[el?.type] = (typeCounts[el?.type] ?? 0) + 1;
+    console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} types=${JSON.stringify(typeCounts)} build=${BUILD_TAG}`);
 
     try {
       if (buttonId === BTN_DEFINE_ID) {
@@ -534,11 +551,16 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      if (viewShown) { try { await PluginManager.closePluginView(); } catch {} }
+      // B-057: don't close now if a result message is about to reuse this
+      // same view — showResultMessage(text, viewShown) below transitions
+      // it directly instead, avoiding the close-then-reopen race.
+      if (viewShown && !resultMessage) {
+        try { await PluginManager.closePluginView(); } catch {}
+      }
     }
   }
 
-  if (resultMessage) await showResultMessage(resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
 
 // ---- sidebar button handler ------------------------------------------------
@@ -551,6 +573,7 @@ export async function handleSidebarButton(): Promise<void> {
   // Extended watchdog: user may spend time browsing the picker.
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
+  let viewShown = false;
 
   try {
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
@@ -571,6 +594,7 @@ export async function handleSidebarButton(): Promise<void> {
     // visual feedback (Bug D/B-029).
     showBusy();
     await PluginManager.showPluginView();
+    viewShown = true;
 
     // B-048: duplicate-definition detection is deliberately not checked here
     // — this doesn't force a full scan (kept fast per REQ-025), and inserting
@@ -590,11 +614,13 @@ export async function handleSidebarButton(): Promise<void> {
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      try { await PluginManager.closePluginView(); } catch {}
+      // B-057: don't close now if a result message is about to reuse
+      // this same view — see handleLassoButton's identical comment.
+      if (viewShown && !resultMessage) { try { await PluginManager.closePluginView(); } catch {} }
     }
   }
 
-  if (resultMessage) await showResultMessage(resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
 
 // ---- inspect-orphans sidebar button handler ---------------------------------
@@ -606,6 +632,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
+  let viewShown = false;
 
   try {
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
@@ -616,6 +643,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
 
     showBusy();
     await PluginManager.showPluginView();
+    viewShown = true;
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
     resultMessage = await generateOrphanReport(filePath);
@@ -629,12 +657,13 @@ export async function handleInspectOrphansButton(): Promise<void> {
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      console.log(`${LOG} [B-045] handleInspectOrphansButton: before closePluginView t=${Date.now()}`);
-      try { await PluginManager.closePluginView(); } catch {}
-      console.log(`${LOG} [B-045] handleInspectOrphansButton: after closePluginView t=${Date.now()}`);
+      // B-057: don't close now if a result message is about to reuse
+      // this same view — see handleLassoButton's identical comment.
+      if (viewShown && !resultMessage) {
+        try { await PluginManager.closePluginView(); } catch {}
+      }
     }
   }
 
-  console.log(`${LOG} [B-045] handleInspectOrphansButton: resultMessage=${JSON.stringify(resultMessage)} t=${Date.now()}`);
-  if (resultMessage) await showResultMessage(resultMessage);
+  if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
