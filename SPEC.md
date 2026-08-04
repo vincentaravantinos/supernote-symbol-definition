@@ -431,9 +431,15 @@ from **(Re)Define Symbol**.
 
 - **REQ-090**: Symbols are scoped to a single `.note` file: a symbol
   defined in one note is only listed and usable inside that note.
-- **REQ-091**: v1 symbol content is **handwritten strokes only**;
-  pictures, text boxes and geometry in a Define selection are ignored
-  (with a notice).
+- **REQ-091**: v1 symbol content is **handwritten strokes only** —
+  pictures, text boxes, and geometry are never part of a symbol's
+  identifying ink.
+- **REQ-140**: If a Define selection contains only non-stroke elements
+  (no handwritten strokes at all), the operation is refused, telling the
+  user to lasso handwriting instead.
+- **REQ-141**: If a Define selection mixes handwritten strokes with a
+  non-stroke element, the operation is refused outright — telling the
+  user why — instead of proceeding using only the strokes.
 - Deleting a definition or one of its references by hand (eraser,
   lasso-delete) cannot be intercepted by the plugin. If a definition is
   deleted this way, its remaining references become orphaned (see

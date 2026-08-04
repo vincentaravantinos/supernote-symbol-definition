@@ -10,13 +10,12 @@
 | [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                          |
 | [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                      |
-| [B-045](BUGS/B-045.md)  | Bug  | Pending | "No orphaned references found." result message doesn't appear                           |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
-| [B-056](BUGS/B-056.md)  | Bug  | Pending | Orphan report's marking pass shows only page-level progress, not per-reference (REQ-104) |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
+| [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                       |
 | [CR-030](CRS/CR-030.md) | CR   | Logged  | Report generation's per-reference progress text should name which reference           |
 
 ---
@@ -71,3 +70,6 @@
 | [CR-028](CRS/CR-028.md) | CR   | Done   | Live-repair a reference's stale navigation target at tap time, not just on scan             |
 | [CR-029](CRS/CR-029.md) | CR   | Done   | Add lateral spacing between a symbol's ink and its ≝ marker                                 |
 | [B-052](BUGS/B-052.md)  | Bug  | Fixed  | A tap intercepted by native UI (app switch) is treated as "definition missing"              |
+| [B-045](BUGS/B-045.md)  | Bug  | Fixed  | "No orphaned references found." result message doesn't appear                               |
+| [B-057](BUGS/B-057.md)  | Bug  | Fixed  | Defining a symbol from a text-box selection freezes the plugin (TC-012)                     |
+| [CR-032](CRS/CR-032.md) | CR   | Done   | Reject (not silently ignore) a Define selection mixing strokes with a non-stroke element    |

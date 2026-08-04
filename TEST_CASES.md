@@ -19,10 +19,10 @@ steps:
 expected:
   - The ink has a ≝ marker at its right edge, vertically centered.
   - The ink is underlined (no navigation on tap).
-  - The symbol appears in the "Refer to Symbol" picker with a preview
-    matching what you wrote.
+  - The symbol appears in the "Refer to Symbol" picker with a preview matching
+    what you wrote.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -52,7 +52,7 @@ expected:
     underlined (no ≝ marker).
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -76,15 +76,14 @@ steps:
   - Observe arrival on the definition's page.
   - Tap anywhere on the screen.
 expected:
-  - Arrival on the definition's page is followed by a temporary
-    "spotlight" — the rest of the screen dims, leaving only the
-    definition's own area clear with a thin outline — visible without
-    any further action.
-  - That tap dismisses the highlight instead of reaching the note
-    underneath (e.g. it doesn't turn the page, select ink, or leave a
-    mark) — the note becomes interactable again immediately after.
+  - Arrival on the definition's page is followed by a temporary "spotlight" —
+    the rest of the screen dims, leaving only the definition's own area clear
+    with a thin outline — visible without any further action.
+  - That tap dismisses the highlight instead of reaching the note underneath
+    (e.g. it doesn't turn the page, select ink, or leave a mark) — the note
+    becomes interactable again immediately after.
 last_result:
-  date: 2026-08-02
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -119,7 +118,7 @@ expected:
   - The reference on the other page also now shows the new ink, underlined to
     match its new size.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -150,7 +149,7 @@ expected:
   - The marker and underline are resized to match the combined ink.
   - The reference on the other page shows the same combined ink.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -174,19 +173,25 @@ traces_to:
 steps:
   - Define a symbol, use it as a reference on another page.
   - Erase the definition ink by hand (do not use (Re)Define Symbol).
-  - Navigate to the reference's page via swipe only, then tap somewhere
-    that misses the reference's own ink.
+  - Navigate to the reference's page via swipe only, then tap somewhere that
+    misses the reference's own ink.
   - Finger-tap directly on the reference's own ink.
   - Tap it again.
 expected:
-  - No warning appears after the swipe or the miss-tap (step 3) —
-    nothing on the page is marked yet.
-  - After tapping the reference's own ink (step 4), a ⚠ marker appears
-    next to it.
+  - No warning appears after the swipe or the miss-tap (step 3) — nothing on the
+    page is marked yet.
+  - After tapping the reference's own ink (step 4), a ⚠ marker appears next to
+    it.
   - Repeating the tap (step 5) does not add a second ⚠ marker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -209,15 +214,13 @@ traces_to:
 steps:
   - Create at least one orphaned reference (as in TC-006) on a page you are not
     currently viewing.
-  - From any page, press "Find Orphans" and watch for the "Working…"
-    indicator.
+  - From any page, press "Find Orphans" and watch for the "Working…" indicator.
   - Visit the orphan's page directly (without using the report).
   - Run "Find Orphans" again.
   - Inspect the report page's left edge against the device's own left-side
     toolbar chrome.
 expected:
-  - '"Working…" appears immediately on step 2, not partway through or not at all
-    (see BUGS/B-022.md if this ever regresses).'
+  - '"Working…" appears immediately on step 2, not partway through or not at all.'
   - A report page appears at the very end of the note, grouped by symbol with an
     ink preview per group.
   - Each orphan has a tappable, page-labeled entry; tapping an entry navigates
@@ -228,7 +231,7 @@ expected:
   - Row content (preview, text, links) is not obscured by or overlapping the
     device's toolbar.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -261,7 +264,7 @@ expected:
   - The stale report page is removed entirely (not just cleared to blank) — the
     note's page count decreases by one, and no report page remains.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -285,7 +288,7 @@ expected:
   - The report ends with a "+N more group(s) — resolve some and re-run" note
     instead of overflowing onto a second page.
 last_result:
-  date: 2026-07-31
+  date: 2026-08-03
   checks:
     - status: pass
       note: null
@@ -300,25 +303,23 @@ last_result:
 ```yaml
 id: TC-010
 title: Persistence across restart
-traces_to: [REQ-080]
+traces_to:
+  - REQ-080
 steps:
-  - >-
-    Define a symbol, use it as a reference.
-  - >-
-    Power off the device (or force-stop the note app/plugin host).
-  - >-
-    Power back on, reopen the note.
-  - >-
-    Press "Refer to Symbol" and "Go to definition" on the reference.
+  - Define a symbol, use it as a reference.
+  - Power off the device (or force-stop the note app/plugin host).
+  - Power back on, reopen the note.
+  - Press "Refer to Symbol" and "Go to definition" on the reference.
 expected:
-  - >-
-    The picker still lists the symbol.
-  - >-
-    Tapping the reference still navigates to the correct definition
-    page.
+  - The picker still lists the symbol.
+  - Tapping the reference still navigates to the correct definition page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -328,45 +329,49 @@ last_result:
 ```yaml
 id: TC-011
 title: Symbol scoped to a single note
-traces_to: [REQ-090]
+traces_to:
+  - REQ-090
 steps:
-  - >-
-    Define a symbol in note A.
-  - >-
-    Open a different note, B, and press "Refer to Symbol".
+  - Define a symbol in note A.
+  - Open a different note, B, and press "Refer to Symbol".
 expected:
-  - >-
-    The symbol defined in note A does not appear in note B's picker.
+  - The symbol defined in note A does not appear in note B's picker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
 
-### TC-012 — Non-stroke content ignored on Define
+### TC-012 — Non-stroke-only and mixed Define selections are both refused
 
 ```yaml
 id: TC-012
-title: Non-stroke content ignored on Define
-traces_to: [REQ-091]
+title: Non-stroke-only and mixed Define selections are both refused
+traces_to: [REQ-091, REQ-140, REQ-141]
 steps:
   - >-
-    Lasso a selection containing handwritten strokes plus a non-stroke
-    element (e.g. a picture or text box, if easily available) alongside
-    plain handwriting.
+    Lasso a selection containing only a non-stroke element (e.g. a text
+    box), no handwritten strokes at all. Press "(Re)Define Symbol".
   - >-
-    Press "(Re)Define Symbol".
+    Lasso a selection containing handwritten strokes plus a non-stroke
+    element together. Press "(Re)Define Symbol".
 expected:
   - >-
-    Only the handwritten strokes become the definition.
+    Step 1: refused with a message asking to lasso handwriting instead —
+    nothing is defined.
   - >-
-    The non-stroke element is ignored.
-  - >-
-    The user is shown a notice that it was skipped.
+    Step 2: refused outright with a message explaining the mix — nothing
+    is defined, the strokes are not used on their own.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -377,7 +382,6 @@ last_result:
 id: TC-013
 title: Survives a page insert/delete elsewhere in the note
 traces_to: [REQ-092]
-known_limitation: Currently unmet — known v1 limitation, BUGS/B-013.md
 steps:
   - >-
     Define a symbol on some page, and use it as a reference on a later
@@ -391,9 +395,7 @@ expected:
   - >-
     The symbol is still listed.
   - >-
-    The reference still navigates to the definition correctly. Known to
-    currently fail (B-013) — record the actual failure mode observed, if
-    any, in this check's note.
+    The reference still navigates to the definition correctly.
 last_result:
   date: null
   checks: null
@@ -422,8 +424,7 @@ expected:
   - >-
     The report lists two independent orphaned references, not one —
     each with its own entry, not merged with the other's count or
-    preview. (CR-006: supersedes the old B-035 behavior, which merged
-    them.)
+    preview.
 last_result:
   date: null
   checks: null
@@ -449,9 +450,7 @@ expected:
   - >-
     Only the tapped reference gets a ⚠ marker, positioned next to that
     specific instance's own ink — the other, not-yet-tapped references
-    to the same symbol remain unmarked (REQ-051). (B-034: previously,
-    before per-instance precision existed at all, all references to the
-    same symbol shared a single marker spanning all of them.)
+    to the same symbol remain unmarked (REQ-051).
 last_result:
   date: null
   checks: null
@@ -493,11 +492,11 @@ last_result:
 
 ---
 
-### TC-017 — Dismissing a result/busy message with the pen leaves no stray ink (B-036)
+### TC-017 — Dismissing a result/busy message with the pen leaves no stray ink
 
 ```yaml
 id: TC-017
-title: Dismissing a result/busy message with the pen leaves no stray ink (B-036)
+title: Dismissing a result/busy message with the pen leaves no stray ink
 traces_to:
   - REQ-103
   - "B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)"
@@ -540,6 +539,7 @@ title: Reference navigation stays correct after its definition moves (CR-015)
 traces_to:
   - REQ-101
   - REQ-102
+  - REQ-093
 steps:
   - Define a symbol, use it as a reference on a different page.
   - On the definition's page, lasso the definition and cut it, then
@@ -583,11 +583,11 @@ last_result:
 
 ---
 
-### TC-020 — Recovers when a definition's page index ends up past the note's page count (B-051)
+### TC-020 — Recovers when a definition's page index ends up past the note's page count
 
 ```yaml
 id: TC-020
-title: Recovers when a definition's page index ends up past the note's page count (B-051)
+title: Recovers when a definition's page index ends up past the note's page count
 traces_to:
   - REQ-080
 steps:
@@ -976,7 +976,7 @@ last_result:
 
 ---
 
-### TC-034 — Tap-on-def stays correct right after create/redefine/recovery, and after a hand-move (B-054, REQ-109)
+### TC-034 — Tap-on-def stays correct right after create/redefine/recovery, and after a hand-move
 
 ```yaml
 id: TC-034
@@ -997,8 +997,7 @@ steps:
     former position.
 expected:
   - In cases 1-3, the spotlight fires immediately on the new ink — not
-    silently doing nothing (B-054 — a per-page hit-test cache wasn't
-    being refreshed after these writes).
+    silently doing nothing.
   - In case 4, after the triggering operation runs once, tapping the
     new position shows the spotlight and tapping the former position
     no longer does.
@@ -1017,7 +1016,7 @@ last_result:
 
 ---
 
-### TC-035 — An intercepted tap does nothing observable; a confirmed deletion is still reported correctly either way (B-052, REQ-054/REQ-120/REQ-121)
+### TC-035 — An intercepted tap does nothing observable; a confirmed deletion is still reported correctly either way
 
 ```yaml
 id: TC-035
@@ -1099,4 +1098,258 @@ last_result:
       note: null
     - status: pass
       note: null
+```
+
+---
+
+### TC-037 — A result message right after a busy operation always appears and never leaves the plugin stuck
+
+```yaml
+id: TC-037
+title: A result message right after a busy operation always appears and never leaves the plugin stuck
+traces_to:
+  - "B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin behavior)"
+  - "B-045 (no REQ — same reason)"
+steps:
+  - >-
+    Lasso a text-box-only selection and press "(Re)Define Symbol"
+    several times in quick succession (fast back-to-back, minimal pause
+    between presses).
+  - >-
+    Press "Refer to Symbol" on a note with no defined symbols, several
+    times in quick succession.
+  - >-
+    Press "Find Orphans" on a note with zero orphans, several times in
+    quick succession.
+expected:
+  - >-
+    Every attempt in all three steps shows its result message fully
+    rendered, with a visible OK button you can tap to dismiss it.
+  - >-
+    After each dismissal, drawing/note interaction works normally —
+    never left stuck or unresponsive.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-038 — Find Orphans' marking pass names which reference, not just the page (CR-030)
+
+```yaml
+id: TC-038
+title: Find Orphans' marking pass names which reference, not just the page
+traces_to:
+  - REQ-104
+steps:
+  - >-
+    Create at least two orphaned references on the same page (and,
+    ideally, orphans on at least one other page too).
+  - >-
+    Press "Find Orphans" and watch the "Working…" indicator during the
+    marking pass (after the report itself is generated).
+expected:
+  - >-
+    The indicator reads "Marking orphan N of M on page X of Y" —
+    naming which reference on the page, not just "Marking orphans
+    (page X of Y)".
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-039 — Find Usages generates a report of every reference to a symbol
+
+```yaml
+id: TC-039
+title: Find Usages generates a report of every reference to a symbol
+traces_to:
+  - REQ-070
+  - REQ-031
+  - REQ-071
+  - REQ-072
+  - REQ-073
+  - REQ-074
+  - REQ-075
+  - REQ-078
+steps:
+  - >-
+    Define a symbol and insert 3+ references to it across different
+    pages, including at least one page you haven't visited since.
+  - >-
+    Lasso the symbol's definition (including its ≝ marker) and press
+    "Find Usages"; watch for the "Working…" indicator during the scan.
+  - >-
+    Tap one of the report's entries.
+  - >-
+    Go back, lasso the same definition again, press "Find Usages" again.
+  - >-
+    Define a second, different symbol and run "Find Usages" on it.
+  - >-
+    Copy-paste the first symbol's definition to create a duplicate (two
+    physical copies sharing one identity), then lasso either copy's
+    marker and press "Find Usages".
+expected:
+  - >-
+    "Working…" appears during the scan; a report page appears at the
+    end of the note, starting with an ink preview of the symbol's own
+    definition, followed by one tappable entry per usage, each labeled
+    with its page number.
+  - >-
+    Tapping an entry navigates to that reference's page, like a normal
+    reference.
+  - >-
+    The second run on the same symbol (step 4) replaces the previous
+    report page rather than adding another.
+  - >-
+    Running it for the second symbol (step 5) also replaces the first
+    symbol's report page — there is at most one usages-report page at a
+    time, even across different symbols.
+  - >-
+    Step 6 (duplicated definition) is refused with the same "more than
+    one definition" message "(Re)Define Symbol" gives for this
+    situation — no report generated.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-040 — Find Usages with zero usages, and page-cap with many usages
+
+```yaml
+id: TC-040
+title: Find Usages with zero usages, and page-cap with many usages
+traces_to:
+  - REQ-076
+  - REQ-077
+steps:
+  - >-
+    Define a symbol with no references to it anywhere, and press "Find
+    Usages" on it.
+  - >-
+    With an existing usages-report page from a prior run, define a
+    symbol and reference it enough times (or reuse step 1's symbol) that
+    references still exist somewhere, then re-run "Find Usages" on a
+    symbol with zero usages again.
+  - >-
+    Define a symbol and reference it enough times that the usages list
+    cannot all fit legibly on one report page, then run "Find Usages".
+expected:
+  - >-
+    Step 1: the report says "No usages found for this symbol." instead
+    of showing an empty page.
+  - >-
+    Step 2: if a previous usages-report page existed, it is removed
+    entirely (not left behind) when the new zero-usages result replaces
+    it.
+  - >-
+    Step 3: the report shows as many usages as fit, then says "+N more
+    usage(s) — not shown" instead of growing unbounded or spilling onto
+    additional pages.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-041 — Recover an orphaned symbol from one of its own references
+
+```yaml
+id: TC-041
+title: Recover an orphaned symbol from one of its own references
+traces_to:
+  - REQ-094
+  - REQ-095
+  - REQ-096
+  - REQ-097
+  - REQ-098
+  - REQ-099
+steps:
+  - >-
+    Define two symbols, A and B, each referenced on at least one other
+    page; erase both definitions by hand so all their references become
+    orphaned (leave at least one reference to each unmarked — don't tap
+    it first).
+  - >-
+    Lasso a selection containing orphaned references to both A and B
+    together, press "(Re)Define Symbol".
+  - >-
+    Lasso a reference to a symbol that still has a live definition (not
+    actually orphaned) and press "(Re)Define Symbol".
+  - >-
+    Lasso a single orphaned reference to A and press "(Re)Define
+    Symbol"; decline the confirmation dialog.
+  - >-
+    Repeat step 4 on the same reference, this time confirm.
+  - >-
+    Check A's other reference(s) elsewhere in the note, including any
+    already ⚠-marked and any not yet tapped.
+expected:
+  - >-
+    Step 2 is refused with a message asking to select references to
+    only one symbol at a time — nothing created.
+  - >-
+    Step 3 creates/changes nothing — the user is told this is a
+    reference, not something "(Re)Define Symbol" can act on directly,
+    and pointed at tapping it to jump to its definition instead.
+  - >-
+    Step 4 (decline): nothing changes.
+  - >-
+    Step 5 (confirm): a new definition for A is created from a copy of
+    the lassoed reference's own ink, centered on the page — no new
+    ink needed from the user.
+  - >-
+    Step 6: every reference to A — including the one used as the
+    recovery source, and any others (already ⚠-marked or not) — stops
+    being orphaned; existing ⚠ markers are removed.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-042 — First use on a note with pre-existing tags but no plugin record (REQ-100)
+
+```yaml
+id: TC-042
+title: First use on a note with pre-existing tags but no plugin record
+traces_to:
+  - REQ-100
+steps:
+  - >-
+    Define a symbol and insert at least one reference to it in note A;
+    confirm it works normally (picker shows it, tap navigates).
+  - >-
+    Duplicate note A's underlying `.note` file directly (device file
+    manager / any copy method other than Supernote's own "duplicate
+    note" feature) to produce note B containing the same tagged ink but
+    no corresponding entry in the plugin's own storage.
+  - >-
+    Open note B and press "Refer to Symbol" (or any other plugin
+    operation).
+  - >-
+    Perform a second plugin operation on note B.
+expected:
+  - >-
+    On the first operation (step 3), the plugin detects it has no
+    record for note B, scans its content, finds the existing
+    definition(s) and reference(s), restores them, and tells the user
+    how many symbols were recovered — instead of treating the note as
+    having no symbols.
+  - >-
+    The symbol appears correctly in the picker and its reference still
+    navigates to the definition normally afterward.
+  - >-
+    The second operation (step 4) does not repeat the "recovered N
+    symbols" message — the check only runs once per note.
+last_result:
+  date: null
+  checks: null
 ```

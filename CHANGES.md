@@ -43,6 +43,10 @@
   always reported correctly either way; the message just no longer
   claims "you've been taken to where it used to be" if navigation
   didn't actually land there.
+- Lassoing a text box (or other non-stroke element) together with
+  handwriting and pressing "(Re)Define Symbol" is now refused outright,
+  same as a selection with no handwriting at all — instead of silently
+  proceeding using only the strokes.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including
@@ -184,6 +188,15 @@
   already existed, now called out for users.
 
 ### Bug fixes
+- **B-057/B-045**: Fixed a class of stuck plugin state where a result
+  message (e.g. after defining from an all-non-stroke selection, or
+  "Find Orphans" with none found) could fail to appear and leave the
+  note unable to receive pen input at all, recoverable only by
+  deactivating and reactivating the plugin. Root cause: the plugin
+  closed its own view and immediately reopened it to show the message —
+  a close-then-reopen that could race the native side's own, slower
+  attach/detach handling. Fixed by never closing and reopening the view
+  for this — the message now reuses the already-open view directly.
 - **B-051**: A symbol whose definition's page index ends up beyond the
   note's total page count (e.g. after deleting pages elsewhere in the
   note) no longer gets stuck reporting "definition not found" forever.
