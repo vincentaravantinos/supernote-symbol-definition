@@ -714,18 +714,22 @@ traces_to:
   - REQ-106
 steps:
   - Define a symbol on some page.
-  - Elsewhere on the same page, write fresh ink meant to become its
-    definition content.
-  - Lasso that new ink together with the symbol's ≝ marker, press
-    "Assign Definition".
+  - Elsewhere on the same page, write fresh ink meant to become its definition
+    content.
+  - Lasso that new ink together with the symbol's ≝ marker, press "Assign
+    Definition".
   - Tap the symbol's own ink.
 expected:
   - No refusal — the new ink becomes the symbol's definition content.
-  - Tapping the symbol shows a two-window spotlight — one around its own
-    name ink, one around the newly assigned content.
+  - Tapping the symbol shows a two-window spotlight — one around its own name
+    ink, one around the newly assigned content.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -739,18 +743,22 @@ traces_to:
   - REQ-106
   - REQ-115
 steps:
-  - With a symbol that already has definition content assigned
-    (TC-024), write additional new ink near the existing content.
-  - Lasso the symbol's marker, the existing content ink, and the new
-    ink all together, press "Assign Definition".
+  - With a symbol that already has definition content assigned (TC-024), write
+    additional new ink near the existing content.
+  - Lasso the symbol's marker, the existing content ink, and the new ink all
+    together, press "Assign Definition".
   - Tap the symbol.
 expected:
-  - The new definition content includes both the reselected old
-    content and the new ink — nothing discarded.
+  - The new definition content includes both the reselected old content and the
+    new ink — nothing discarded.
   - The spotlight's content window covers the combined ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -767,11 +775,13 @@ steps:
   - Lasso a selection that includes both A's and B's ≝ markers.
   - Press "Assign Definition".
 expected:
-  - Refused with a message asking to select one symbol's marker at a
-    time. Neither symbol's definition content changes.
+  - Refused with a message asking to select one symbol's marker at a time.
+    Neither symbol's definition content changes.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -788,11 +798,13 @@ steps:
   - Lasso just its ≝ marker (no other untagged ink).
   - Press "Assign Definition".
 expected:
-  - Refused with a message asking to include the ink meant to become
-    the definition content. Nothing changes.
+  - Refused with a message asking to include the ink meant to become the
+    definition content. Nothing changes.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -807,20 +819,24 @@ traces_to:
   - REQ-119
 steps:
   - Pick a symbol with definition content assigned.
-  - Lasso just its ≝ marker (leaving out the content ink), press
-    "Assign Definition".
+  - Lasso just its ≝ marker (leaving out the content ink), press "Assign
+    Definition".
   - Decline the confirmation dialog.
   - Repeat steps 2, this time confirm.
 expected:
-  - Declining leaves the existing content untouched — tapping the
-    symbol still shows the two-window spotlight.
-  - Confirming reverts the symbol to no definition content (tapping it
-    now shows only the single name-rect window), but the content ink
-    itself remains visible on the page as ordinary strokes, not
-    deleted — it can be lassoed again for an unrelated purpose.
+  - Declining leaves the existing content untouched — tapping the symbol still
+    shows the two-window spotlight.
+  - Confirming reverts the symbol to no definition content (tapping it now shows
+    only the single name-rect window), but the content ink itself remains
+    visible on the page as ordinary strokes, not deleted — it can be lassoed
+    again for an unrelated purpose.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -833,19 +849,20 @@ title: Assign refuses on a duplicated definition
 traces_to:
   - REQ-113
 steps:
-  - Pick a defined symbol. Lasso its own ink together with its ≝
-    marker, copy it, and paste the copy elsewhere (same or different
-    page) — two physical copies now share one identity.
+  - Pick a defined symbol. Lasso its own ink together with its ≝ marker, copy
+    it, and paste the copy elsewhere (same or different page) — two physical
+    copies now share one identity.
   - Lasso either copy's ≝ marker together with some fresh ink.
   - Press "Assign Definition".
 expected:
-  - Refused with the same "more than one definition exists for this
-    symbol (pages …) — delete all but one copy first" message
-    "(Re)Define Symbol" gives for this situation (REQ-048). No
-    definition content is assigned.
+  - Refused with the same "more than one definition exists for this symbol
+    (pages …) — delete all but one copy first" message "(Re)Define Symbol" gives
+    for this situation (REQ-048). No definition content is assigned.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -860,20 +877,23 @@ traces_to:
   - REQ-117
 steps:
   - Pick a symbol with definition content assigned.
-  - Redefine the symbol's own name ink (erase-first or extend
-    workflow) without touching the content ink.
-  - Separately, redefine it again, this time deliberately sweeping the
-    content ink into the redefine selection along with the marker and
-    new name ink.
+  - Redefine the symbol's own name ink (erase-first or extend workflow) without
+    touching the content ink.
+  - Separately, redefine it again, this time deliberately sweeping the content
+    ink into the redefine selection along with the marker and new name ink.
 expected:
-  - After the first redefine, the definition content is unaffected
-    (spotlight still shows both windows, content unchanged).
-  - After the second redefine, the content ink swept into the
-    selection is left untouched as the symbol's content — it does not
-    become part of the new name ink.
+  - After the first redefine, the definition content is unaffected (spotlight
+    still shows both windows, content unchanged).
+  - After the second redefine, the content ink swept into the selection is left
+    untouched as the symbol's content — it does not become part of the new name
+    ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -886,16 +906,17 @@ title: Reference tap shows both the name and content spotlight windows
 traces_to:
   - REQ-108
 steps:
-  - Pick a symbol with definition content assigned, referenced on
-    another page.
+  - Pick a symbol with definition content assigned, referenced on another page.
   - Finger-tap the reference.
 expected:
-  - Navigates to the definition's page; the spotlight shows two
-    separate clear windows — one around the name ink, one around the
-    assigned content — not merged into a single combined area.
+  - Navigates to the definition's page; the spotlight shows two separate clear
+    windows — one around the name ink, one around the assigned content — not
+    merged into a single combined area.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -909,16 +930,19 @@ traces_to:
   - REQ-109
   - REQ-110
 steps:
-  - Tap a symbol's own name ink directly (not a reference to it) —
-    once for a symbol that has definition content assigned, once for
-    one that doesn't.
+  - Tap a symbol's own name ink directly (not a reference to it) — once for a
+    symbol that has definition content assigned, once for one that doesn't.
 expected:
   - The spotlight appears immediately, without navigating anywhere.
-  - With content assigned — two windows (name + content). Without —
-    only the single name-rect window, no second, empty window.
+  - With content assigned — two windows (name + content). Without — only the
+    single name-rect window, no second, empty window.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-04
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -931,18 +955,22 @@ title: Orphan recovery does not carry over previously assigned definition conten
 traces_to:
   - REQ-114
 steps:
-  - Pick a symbol with definition content assigned (confirm via the
-    two-window spotlight).
-  - Erase the symbol's own ink and ≝ marker by hand, leaving the
-    content ink untouched — its references become orphaned.
-  - Lasso one of the now-orphaned references and press "(Re)Define
-    Symbol", confirm the recovery prompt.
-  - Tap the recovered symbol's own ink.
+  - Define a symbol with content assigned on one page (confirm via the
+    two-window spotlight), then use it as a reference on a different page.
+  - Erase the symbol's own ink and ≝ marker by hand on the definition's page,
+    leaving the content ink untouched — the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Symbol", confirm the
+    recovery prompt — this recreates the definition on the reference's page,
+    a different page than the old content.
+  - Cut the newly recovered definition's ink and paste it onto the same page
+    as the old, untouched content ink.
+  - Tap the reference.
 expected:
-  - The symbol's own ink is recreated and its references stop being
-    orphaned.
-  - Tapping it shows only the single name-rect spotlight — the old
-    definition content is not carried over to the recovered symbol.
+  - The symbol's own ink is recreated and the reference stops being orphaned.
+  - After navigating to the recovered (and relocated) definition, only the
+    single name-rect spotlight shows — the old definition content is not
+    carried over to the recovered symbol, even though it now shares a page
+    with it.
 last_result:
   date: null
   checks: null

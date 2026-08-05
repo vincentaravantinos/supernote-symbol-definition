@@ -47,6 +47,18 @@
   handwriting and pressing "(Re)Define Symbol" is now refused outright,
   same as a selection with no handwriting at all — instead of silently
   proceeding using only the strokes.
+- Fixed: recovering an orphaned symbol whose old definition content was
+  left on a different page than the reference used to recover it could
+  leave that old content invisibly attached to the recovered symbol —
+  it would only resurface later (e.g. showing up in the two-window
+  spotlight) if the definition ink ever ended up back on that same
+  page. Recovery now clears old content wherever it actually is, not
+  just on the page recovery happened from.
+- Fixed: after the plugin repaired a reference whose definition had
+  moved to a different page, tapping that same reference again kept
+  showing the same "repaired" message forever instead of actually
+  navigating — the repair itself worked, but the plugin kept checking
+  its own outdated memory of where the definition used to be.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including

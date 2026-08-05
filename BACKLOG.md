@@ -12,6 +12,7 @@
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                      |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
+| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it) |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
@@ -32,6 +33,8 @@
 | [B-035](BUGS/B-035.md)  | Bug  | Fixed  | Orphan report undercounts a symbol's references; preview looks wrong (working as designed) |
 | [B-036](BUGS/B-036.md)  | Bug  | Fixed  | Pen tap on a native dialog's OK button leaves a stray ink mark                             |
 | [B-037](BUGS/B-037.md)  | Bug  | Fixed  | Define/Rename's result message doesn't appear on success (working as designed, not a bug)  |
+| [B-061](BUGS/B-061.md)  | Bug  | Fixed  | Recovered orphan symbol — old definition content could carry over if left on a different page |
+| [B-062](BUGS/B-062.md)  | Bug  | Fixed  | "Definition moved" repair message looped forever on every tap instead of fixing navigation |
 | [CR-003](CRS/CR-003.md) | CR   | Done   | Remove the stale orphan report page when no orphans remain                                 |
 | [CR-005](CRS/CR-005.md) | CR   | Done   | Prefix the busy indicator with the plugin name                                             |
 | [CR-006](CRS/CR-006.md) | CR   | Done   | Disambiguate copy-pasted references instead of merging them                                |
