@@ -31,10 +31,10 @@ export async function generateUsagesReport(filePath: string, symbolId: string): 
   // guess which copy is authoritative.
   const dupPages = duplicateDefs.get(symbolId);
   if (dupPages) {
-    return `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before generating a usages report.`;
+    return `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before generating a usages report.`;
   }
   const sym = table.symbols.find(s => s.id === symbolId);
-  if (!sym) return 'Symbol not found — it may have been deleted.';
+  if (!sym) return 'Term not found — it may have been deleted.';
 
   const oldPage = await findReportPage(filePath, 'usagesReport');
 
@@ -51,9 +51,9 @@ export async function generateUsagesReport(filePath: string, symbolId: string): 
         return 'Timed out removing the previous report page.';
       }
       await PluginCommAPI.reloadFile();
-      return 'No usages found for this symbol. Previous report removed.';
+      return 'No usages found for this term. Previous report removed.';
     }
-    return 'No usages found for this symbol.';
+    return 'No usages found for this term.';
   }
 
   // Page numbers above were captured before any removal below — adjust here

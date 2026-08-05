@@ -84,7 +84,7 @@ function cleanupOrphanedPicker(): void {
 
 // ---- selection helpers ------------------------------------------------------
 
-// True if the lasso contains any SD_REF strokes (and no def strokes).
+// True if the lasso contains any TD_REF strokes (and no def strokes).
 function isGoToSelection(elements: any[]): boolean {
   let hasDef = false, hasRef = false;
   for (const el of elements) {
@@ -97,8 +97,8 @@ function isGoToSelection(elements: any[]): boolean {
 }
 
 // Return the symbolId of any ink already tagged as belonging to an existing
-// symbol — its SD_DEF/SD_DEFM own ink, its SD_DEFCONTENT definition content
-// (CR-025), or its ≜ marker (a TEXT element tagged SD_DEFMARK) — found in
+// symbol — its TD_DEF/TD_DEFM own ink, its TD_DEFCONTENT definition content
+// (CR-025), or its ≝ marker (a TEXT element tagged TD_DEFMARK) — found in
 // the lasso, or null if none is present. REQ-040: any of these identifies
 // "this selection concerns symbol X" so the user doesn't need to think
 // about precisely which part of a symbol they lassoed.
@@ -321,8 +321,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               // REQ-131/132/133: repaired, not orphaned — tell the user
               // to tap again instead of claiming the definition is gone.
               const message = landed
-                ? "This symbol's definition has moved and the reference has been repaired — you were taken to where it used to be. Tap it again to go to the right page."
-                : "This symbol's definition has moved — the reference has been repaired. Tap it again to go to the right page.";
+                ? "This term has moved and the reference has been repaired — you were taken to where it used to be. Tap it again to go to the right page."
+                : "This term has moved — the reference has been repaired. Tap it again to go to the right page.";
               // B-057: view has been open since this function's own
               // showPluginView() call earlier, never closed since — skip
               // showResultMessage's own reopen.
@@ -338,8 +338,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
                 .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
               const message = landed
-                ? "This symbol's definition no longer exists — you've been taken to the page it used to be on."
-                : "This symbol's definition no longer exists.";
+                ? "This term no longer exists — you've been taken to the page it used to be on."
+                : "This term no longer exists.";
               await showResultMessage(message, true);
               return;
             }
@@ -404,20 +404,20 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           const refSymbolIds = findRefSymbolIds(elements);
           if (refSymbolIds.length > 1) {
             // REQ-094
-            resultMessage = 'Lasso references to only one symbol at a time to recover an orphaned definition.';
+            resultMessage = 'Lasso references to only one term at a time to recover an orphaned term.';
           } else {
             const [refSymbolId] = refSymbolIds;
             const {table: refTable} = await ensureHealthy(filePath);
             if (refTable.symbols.find(s => s.id === refSymbolId)) {
               // REQ-095: still a live symbol — nothing to recover here.
-              resultMessage = 'This is a reference, not a definition — tap it with your finger to jump to its definition instead.';
+              resultMessage = 'This is a reference, not a term — tap it with your finger to jump to the term instead.';
             } else {
               // REQ-096: orphaned — confirm before creating anything. Show
               // the view now so the confirm dialog is actually visible (it
               // stays open for the busy overlay below too if confirmed —
               // no close/reopen needed in between).
               try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-              const confirmed = await showConfirm('This action will create a new definition of that symbol next to this reference.', 'Create definition');
+              const confirmed = await showConfirm('This action will recreate that term next to this reference.', 'Create term');
               if (confirmed) {
                 showBusy();
                 const sourceStrokes = elements.filter(el => {
@@ -463,7 +463,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             // this selection is a genuine conflict — a dead id no longer
             // counts (REQ-142).
             if (liveRawIds.length > 1) {
-              resultMessage = 'Lasso one symbol\'s ink at a time to redefine it.';
+              resultMessage = 'Lasso one term\'s ink at a time to redefine it.';
               proceed = false;
             } else if (liveRawIds.length === 1) {
               [symbolId] = liveRawIds;
@@ -487,9 +487,9 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
               });
               if (contentStrokes.length === 0) {
                 resultMessage =
-                  `You pressed ${BTN_DEFINE_NAME} on an already-defined symbol. This lets you rename it, ` +
+                  `You pressed ${BTN_DEFINE_NAME} on an already-defined term. This lets you rename it, ` +
                   'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
-                  'the ≜ marker and try again.';
+                  'the ≝ marker and try again.';
                 proceed = false;
               }
               // No confirmation dialog — the underline + ≝ marker (and the
@@ -519,7 +519,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
               // wrong corrupts both copies).
               const dupPages = duplicateDefs.get(symbolId);
               if (dupPages) {
-                resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before redefining.`;
+                resultMessage = `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before redefining.`;
               } else {
                 resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable!);
               }
@@ -553,7 +553,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
       } else if (buttonId === BTN_USAGES_ID) {
         const symbolId = findDefSymbolId(elements);
         if (!symbolId) {
-          resultMessage = 'Lasso a symbol\'s definition (including its ≝ marker) and try again.';
+          resultMessage = 'Lasso a term\'s own ink (including its ≝ marker) and try again.';
         } else {
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
@@ -562,7 +562,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
       } else if (buttonId === BTN_ASSIGN_ID) {
         const rawIds = findDefSymbolIds(elements);
         if (rawIds.length === 0) {
-          resultMessage = 'Lasso a symbol\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
+          resultMessage = 'Lasso a term\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
         } else {
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
@@ -577,10 +577,10 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           if (liveRawIds.length === 0) {
             // REQ-142: every tagged id in the selection is dead — no
             // different than a selection with no marker at all.
-            resultMessage = 'Lasso a symbol\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
+            resultMessage = 'Lasso a term\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
           } else if (liveRawIds.length > 1) {
             // REQ-111
-            resultMessage = 'Lasso one symbol\'s marker at a time to assign its definition content.';
+            resultMessage = 'Lasso one term\'s marker at a time to assign its definition.';
           } else {
             const [symbolId] = liveRawIds;
             // REQ-105/REQ-115: anything lassoed that isn't the symbol's own
@@ -603,15 +603,15 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             const dupPages = duplicateDefs.get(symbolId);
             if (dupPages) {
               // REQ-113 — same message style as REQ-048's redefine refusal.
-              resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before assigning a definition.`;
+              resultMessage = `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before assigning a definition.`;
             } else if (contentStrokes.length === 0) {
               const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
               if (existingContent.length === 0) {
                 // REQ-112
-                resultMessage = 'Lasso some ink to become the definition content, alongside the ≝ marker.';
+                resultMessage = 'Lasso some ink to become the definition, alongside the ≝ marker.';
               } else {
                 // REQ-116
-                const confirmed = await showConfirm('This will unassign the definition content for that symbol.', 'OK');
+                const confirmed = await showConfirm('This will unassign the definition for that term.', 'OK');
                 if (confirmed) {
                   showBusy();
                   resultMessage = await assignDefinitionAction(filePath, page, symbolId, []);

@@ -1,4 +1,4 @@
-package com.symbol_definition;
+package com.termdefinition;
 
 import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;

@@ -35,7 +35,7 @@ export async function recoverOrphanAction(
   }
   const group = groups.find(g => g.symbolId === symbolId);
   if (!group) {
-    return 'No orphaned references found for this symbol — it may already have been resolved.';
+    return 'No orphaned references found for this term — it may already have been resolved.';
   }
 
   // 2. Serialize the source ink.
@@ -86,7 +86,7 @@ export async function recoverOrphanAction(
     const el = await buildStroke(validStrokes[i], page, userData, emrDelta, pageSize);
     if (el) newDefEls.push(el);
   }
-  if (newDefEls.length === 0) return 'Failed to build new definition strokes.';
+  if (newDefEls.length === 0) return 'Failed to build new term strokes.';
 
   const newPlacedBbox = bbox ? {
     minX: bbox.minX + emrDelta.x, minY: bbox.minY + emrDelta.y,
@@ -105,7 +105,7 @@ export async function recoverOrphanAction(
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newDefEls);
   if (!insRes?.success) {
     console.error(`${LOG} recoverOrphanAction: insertElements(def) failed`, insRes);
-    return 'Failed to insert new definition strokes.';
+    return 'Failed to insert new term strokes.';
   }
 
   // REQ-114: strip (never delete — same principle as REQ-119) any stale
@@ -124,7 +124,7 @@ export async function recoverOrphanAction(
     const untagRes: any = await PluginFileAPI.modifyElements(filePath, contentPage, els);
     if (!untagRes?.success) {
       console.error(`${LOG} recoverOrphanAction: modifyElements (untag stale content) failed page=${contentPage}`, untagRes);
-      return 'Failed to clear stale definition content.';
+      return 'Failed to clear stale definition.';
     }
   }
 

@@ -36,7 +36,7 @@ export async function renameAction(
   // 1. Look up the symbol.
   const table = preloadedTable ?? await getOrCreateTable(filePath);
   const sym = table.symbols.find(s => s.id === symbolId);
-  if (!sym) return 'Symbol not found — it may have been deleted.';
+  if (!sym) return 'Term not found — it may have been deleted.';
   const defPage = sym.defPage;
 
   // 2. Get def page size.
@@ -61,7 +61,7 @@ export async function renameAction(
   const oldMarkTagged = allOldTagged.filter(t => t.tag.kind === 'defmark');
   const oldLineTagged = allOldTagged.filter(t => t.tag.kind === 'defline');
   if (oldDefTagged.length === 0 && oldMarkTagged.length === 0) {
-    return `Definition not found on page ${defPage + 1} — it may have been deleted.`;
+    return `Term not found on page ${defPage + 1} — it may have been deleted.`;
   }
   const oldDefSerialized = (
     await Promise.all(oldDefTagged.map(te => serializeStroke(te.el)))
@@ -112,9 +112,9 @@ export async function renameAction(
     const el = await buildStroke(validNew[i], defPage, userData, emrDelta, defPageSize);
     if (el) newDefEls.push(el);
   }
-  if (newDefEls.length === 0) return 'Failed to build new definition strokes.';
+  if (newDefEls.length === 0) return 'Failed to build new term strokes.';
 
-  // 8b. Build new ≜ marker and batch it into the same insertElements call.
+  // 8b. Build new ≝ marker and batch it into the same insertElements call.
   const newPlacedBbox = newBboxOnDef ? {
     minX: newBboxOnDef.minX + emrDelta.x, minY: newBboxOnDef.minY + emrDelta.y,
     maxX: newBboxOnDef.maxX + emrDelta.x, maxY: newBboxOnDef.maxY + emrDelta.y,
@@ -137,7 +137,7 @@ export async function renameAction(
   const insRes: any = await PluginFileAPI.insertElements(filePath, defPage, newDefEls);
   if (!insRes?.success) {
     console.error(`${LOG} renameAction: insertElements(def) failed`, insRes);
-    return 'Failed to insert new definition strokes.';
+    return 'Failed to insert new term strokes.';
   }
 
   // 10. Delete old def strokes, old marker, old underline, and the raw new strokes.
@@ -223,7 +223,7 @@ async function updateRefsOnPage(
 
   // B. One getElements for the whole page, reused to resolve every ref's
   // own old strokes + old stroke-link (B-024: the link has no tag
-  // connecting it to specific strokes other than SD_REFLINK itself, so
+  // connecting it to specific strokes other than TD_REFLINK itself, so
   // it must be found now, before anything is mutated).
   const refPageRes: any = await getElements(filePath, refPage);
   const refPageEls: any[] = refPageRes?.success ? (refPageRes.result ?? []) : [];

@@ -304,7 +304,7 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     }
 
     if (needsOwnNote) {
-      const text = `+${group.refs.length - fittableRows} more reference(s) for this symbol — resolve some and re-run`;
+      const text = `+${group.refs.length - fittableRows} more reference(s) for this term — resolve some and re-run`;
       const ownNoteEl = await buildTruncationEl(reportPage, pageSize, text, y);
       if (ownNoteEl) elements.push(ownNoteEl);
       y += REPORT_ROW_HEIGHT;

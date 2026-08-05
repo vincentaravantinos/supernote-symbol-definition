@@ -1,5 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PointUtils} from 'sn-plugin-lib';
-import {LOG, ELEMENT_TYPES, TAG_DEF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
+import {LOG, ELEMENT_TYPES, TAG_DEF, TAG_REF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize} from '../model/types';
 import {parseTag, buildWarnTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
@@ -154,7 +154,7 @@ export async function markOrphanInstance(
     const numSet = new Set(strokeNumInPages);
     strokes = elements.filter(el => numSet.has(el?.numInPage));
   } else {
-    const prefix = `SD_REF:${symbolId}:${refId}`;
+    const prefix = `${TAG_REF}${symbolId}:${refId}`;
     strokes = elements.filter(el => typeof el?.userData === 'string' && el.userData.startsWith(prefix));
   }
   if (strokes.length === 0) return;

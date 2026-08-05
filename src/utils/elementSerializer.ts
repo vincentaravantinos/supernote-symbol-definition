@@ -107,7 +107,7 @@ export async function buildDefMarkEl(
 }
 
 // Create a purely-visual underline (GEO_polygon line, no navigation) below
-// a definition's bounding box (F-011) — tagged SD_DEFLINE:<id> so it can be
+// a definition's bounding box (F-011) — tagged TD_DEFLINE:<id> so it can be
 // found and replaced on redefine, the same way the ≝ marker already is.
 export async function buildDefLineEl(
   symbolId: string,

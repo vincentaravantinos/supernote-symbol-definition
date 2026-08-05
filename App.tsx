@@ -62,7 +62,7 @@ export default function App(): React.JSX.Element | null {
     return (
       <View style={styles.backdrop}>
         <View style={styles.busyCard}>
-          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.sub}>{message || 'Working…'}</Text>
         </View>
       </View>
@@ -75,7 +75,7 @@ export default function App(): React.JSX.Element | null {
     return (
       <View style={styles.backdrop}>
         <View style={styles.busyCard}>
-          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.sub}>{message}</Text>
         </View>
       </View>
@@ -86,7 +86,7 @@ export default function App(): React.JSX.Element | null {
     return (
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.messageText}>{message}</Text>
           <TouchableOpacity style={styles.cancelBtn} onPress={() => dismissMessage()}>
             <Text style={styles.cancelText}>OK</Text>
@@ -100,7 +100,7 @@ export default function App(): React.JSX.Element | null {
     return (
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Symbol Definition</Text>
+          <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.messageText}>{message}</Text>
           <TouchableOpacity style={styles.confirmBtn} onPress={() => resolveConfirm(true)}>
             <Text style={styles.confirmText}>{confirmLabel}</Text>
@@ -117,7 +117,7 @@ export default function App(): React.JSX.Element | null {
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
-        <Text style={styles.title}>Insert symbol</Text>
+        <Text style={styles.title}>Insert term</Text>
         <ScrollView style={styles.list}>
           {symbols.map((sym, i) => (
             <TouchableOpacity
@@ -132,7 +132,7 @@ export default function App(): React.JSX.Element | null {
                 />
               ) : (
                 <Text style={styles.rowText}>
-                  {'Symbol ' + (i + 1) + '  ·  page ' + (sym.defPage + 1)}
+                  {'Term ' + (i + 1) + '  ·  page ' + (sym.defPage + 1)}
                 </Text>
               )}
             </TouchableOpacity>

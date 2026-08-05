@@ -17,7 +17,7 @@ export async function useSymbolAction(
   // 1. Load table and offer picker. CR-007: use the caller's already-loaded
   // table (e.g. from ensureHealthy) instead of re-reading it here.
   const table = preloadedTable ?? await getOrCreateTable(filePath);
-  if (table.symbols.length === 0) return 'No symbols defined yet.';
+  if (table.symbols.length === 0) return 'No terms defined yet.';
 
   const selectedId = await openPicker(table.symbols);
   if (!selectedId) return null; // cancelled
@@ -26,20 +26,20 @@ export async function useSymbolAction(
   showBusy();
 
   const sym = table.symbols.find(s => s.id === selectedId);
-  if (!sym) return 'Symbol not found.';
+  if (!sym) return 'Term not found.';
 
   // 2. Read definition strokes fresh from the def page.
   const defTagged = await resolveSymbolElementsOnPage(
     filePath, sym.defPage, sym.id, ['def', 'defm'],
   );
   if (defTagged.length === 0) {
-    return `Definition not found on page ${sym.defPage + 1} — it may have been deleted.`;
+    return `Term not found on page ${sym.defPage + 1} — it may have been deleted.`;
   }
 
   // 3. Serialize definition strokes.
   const serialized = await Promise.all(defTagged.map(te => serializeStroke(te.el)));
   const defStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  if (defStrokes.length === 0) return 'Failed to read definition stroke data.';
+  if (defStrokes.length === 0) return 'Failed to read term stroke data.';
 
   // 4. Get current page dimensions for EMR placement.
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, currentPage);
@@ -66,7 +66,7 @@ export async function useSymbolAction(
   // 6. Save before mutating.
   await PluginNoteAPI.saveCurrentNote();
 
-  // 7. Build reference stroke elements tagged SD_REF:<id>:<refId>.
+  // 7. Build reference stroke elements tagged TD_REF:<id>:<refId>.
   const refId = makeRefId();
   const refTag = buildRefTag(sym.id, refId);
   const refEls: any[] = [];

@@ -23,7 +23,7 @@ export async function defineAction(
   if (strokes.length === 0) return 'No strokes in selection — please lasso handwriting.';
   // REQ-141: a mixed selection is refused outright, not silently reduced
   // to just the strokes.
-  if (skipped > 0) return `Lasso only handwriting to define a symbol — ${skipped} non-stroke element(s) were also selected.`;
+  if (skipped > 0) return `Lasso only handwriting to define a term — ${skipped} non-stroke element(s) were also selected.`;
 
   const id = makeSymbolId();
 
@@ -68,7 +68,7 @@ export async function defineAction(
   }
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
-  // 6b. Build ≜ marker and batch it into the same insertElements call.
+  // 6b. Build ≝ marker and batch it into the same insertElements call.
   const pageMaxX  = PointUtils.getRealMaxX(pageSize);
   const pageMaxY  = PointUtils.getRealMaxY(pageSize);
   const emrBbox   = strokesBoundingBoxEMR(validStrokes, pageSize);
@@ -86,7 +86,7 @@ export async function defineAction(
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
   if (!insRes?.success) {
     console.error(`${LOG} defineAction: insertElements failed`, insRes);
-    return 'Failed to insert definition strokes.';
+    return 'Failed to insert term strokes.';
   }
 
   // 8. Delete originals.

@@ -12,7 +12,7 @@ export interface SymbolRecord {
   previewPath?: string; // absolute path to the lasso-preview PNG, if captured
 }
 
-// Full symbol table, stored as SD_TABLE: + JSON in a text element on page 0.
+// Full symbol table, stored as TD_TABLE: + JSON in a text element on page 0.
 export interface SymbolTable {
   v: number;
   symbols: SymbolRecord[];

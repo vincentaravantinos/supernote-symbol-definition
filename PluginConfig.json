@@ -1,11 +1,11 @@
 {
-  "name": "SymbolDefinition",
-  "desc": "Define, reference, and rename named symbols across your notes",
+  "name": "TermDefinition",
+  "desc": "Define, reference, and rename terms across your notes",
   "iconPath": "assets/icon.png",
   "versionName": "0.1.0",
   "versionCode": "1",
-  "pluginID": "com.supernote.plugin.symboldefinition",
-  "pluginKey": "SymbolDefinition",
+  "pluginID": "com.supernote.plugin.termdefinition",
+  "pluginKey": "TermDefinition",
   "jsMainPath": "index",
   "supportTypes": ["NOTE"]
 }

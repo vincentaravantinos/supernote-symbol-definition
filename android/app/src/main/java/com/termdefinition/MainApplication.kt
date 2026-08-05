@@ -1,4 +1,4 @@
-package com.symbol_definition
+package com.termdefinition
 
 import android.app.Application
 import com.facebook.react.PackageList

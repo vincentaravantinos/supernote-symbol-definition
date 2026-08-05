@@ -34,7 +34,7 @@ export async function assignDefinitionAction(
 ): Promise<string | null> {
   const table = await getOrCreateTable(filePath);
   const sym = table.symbols.find(s => s.id === symbolId);
-  if (!sym) return 'Symbol not found — it may have been deleted.';
+  if (!sym) return 'Term not found — it may have been deleted.';
 
   const oldContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
 
@@ -58,14 +58,14 @@ export async function assignDefinitionAction(
     const el = await buildStroke(s, page, buildDefContentTag(symbolId), {x: 0, y: 0}, pageSize);
     if (el) newEls.push(el);
   }
-  if (validStrokes.length > 0 && newEls.length === 0) return 'Failed to build definition content strokes.';
+  if (validStrokes.length > 0 && newEls.length === 0) return 'Failed to build definition strokes.';
 
   if (newEls.length > 0) {
     // Insert new before delete (crash-safe ordering, same as defineAction).
     const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
     if (!insRes?.success) {
       console.error(`${LOG} assignDefinitionAction: insertElements failed`, insRes);
-      return 'Failed to insert definition content strokes.';
+      return 'Failed to insert definition strokes.';
     }
   }
 
@@ -81,7 +81,7 @@ export async function assignDefinitionAction(
     const retagRes: any = await PluginFileAPI.modifyElements(filePath, page, discardedOldContent.map(t => t.el));
     if (!retagRes?.success) {
       console.error(`${LOG} assignDefinitionAction: modifyElements (untag old content) failed`, retagRes);
-      return 'Failed to update definition content strokes.';
+      return 'Failed to update definition strokes.';
     }
   }
 

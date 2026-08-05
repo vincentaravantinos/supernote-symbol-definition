@@ -1,4 +1,4 @@
-package com.symbol_definition;
+package com.termdefinition;
 
 import com.facebook.react.ReactPackage;
 import com.facebook.react.bridge.NativeModule;

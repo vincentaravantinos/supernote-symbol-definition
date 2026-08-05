@@ -5,7 +5,7 @@ import {buildRefLinkTag} from './tags';
 // Build a stroke-link element (category=1, solid underline, tap-to-jump) whose
 // controlTrailNums are the numInPage values of the ref strokes it covers.
 // Must be inserted AFTER the ref strokes exist and their numInPage are known.
-// Tagged SD_REFLINK:<symbolId>:<refId> so it can be found and replaced later
+// Tagged TD_REFLINK:<symbolId>:<refId> so it can be found and replaced later
 // (e.g. on rename) without guessing via controlTrailNums (B-024).
 export async function buildStrokeLinkEl(
   filePath: string,

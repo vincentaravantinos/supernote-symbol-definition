@@ -161,7 +161,7 @@ function getElements(filePath: string, page: number) {
   return PluginFileAPI.getElements(page, filePath) as Promise<any>;
 }
 
-// Scan a page's SD_REF strokes and populate the cache. Called automatically
+// Scan a page's TD_REF strokes and populate the cache. Called automatically
 // on the first ACTION_DOWN on a previously-unseen page.
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
   if (_loaded.has(page)) return;

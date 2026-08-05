@@ -1,5 +1,5 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
-import {LOG, SCHEMA_V} from '../constants';
+import {LOG, SCHEMA_V, TAG_DEF, TAG_DEFMARK, TAG_REF} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
 import {parseTag, buildRefTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
@@ -91,7 +91,7 @@ export async function removeRef(
 
 // ---- self-heal --------------------------------------------------------------
 
-// Scan all pages for SD_DEF / SD_REF strokes and reconstruct a SymbolTable
+// Scan all pages for TD_DEF / TD_REF strokes and reconstruct a SymbolTable
 // from the distributed tags. Used when the storage file is missing or has no
 // entry for this note (e.g. first use after reinstall, or note shared from
 // another device). Stops after STREAK_LIMIT consecutive empty pages.
@@ -165,7 +165,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const defTagPagesById = new Map<string, number[]>();
   let reportPage: number | null = null;
 
-  // Parses one page's elements for SD_* tags, mutating the maps above.
+  // Parses one page's elements for TD_* tags, mutating the maps above.
   // Shared by both scan strategies below (B-041) so the tag-parsing logic
   // isn't duplicated.
   function processPage(page: number, elements: any[]): boolean {
@@ -316,7 +316,7 @@ export async function findOrphanedReferences(
   const {pendingRefs, reflinksByTag, reportPage, defContentPagesById, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => {
-      // B-042: pendingRefs dedupes by refId (one SD_REF stroke sighting
+      // B-042: pendingRefs dedupes by refId (one TD_REF stroke sighting
       // per id), but a copy-pasted, not-yet-disambiguated duplicate
       // carries the identical refId on every copy — collapsing N
       // physical copies into one entry. reflinksByTag has one entry per
@@ -654,7 +654,7 @@ export async function healTable(
 
   for (const sym of table.symbols) {
     let defPage = sym.defPage;
-    // The ≝ marker alone (SD_DEFMARK) also counts as proof the definition
+    // The ≝ marker alone (TD_DEFMARK) also counts as proof the definition
     // is intentionally still there — the erase-first redefine workflow
     // (SPEC.md) leaves only the marker on the page while the old ink is
     // erased and new ink is being written, and that must not read as
@@ -663,7 +663,7 @@ export async function healTable(
     const defPageEls = await getPageElements(defPage);
     let defFound = defPageEls.some(el =>
       typeof el?.userData === 'string' &&
-      (el.userData.startsWith(`SD_DEF:${sym.id}`) || el.userData.startsWith(`SD_DEFMARK:${sym.id}`)));
+      (el.userData.startsWith(`${TAG_DEF}${sym.id}`) || el.userData.startsWith(`${TAG_DEFMARK}${sym.id}`)));
     let rescanned: SymbolRecord | undefined;
 
     // A failed direct read of the symbol's own, unmoved defPage is
@@ -718,7 +718,7 @@ export async function healTable(
     for (const ref of sym.refs) {
       let refPage = ref.page;
       let pageEls: any[] = await getPageElements(refPage);
-      const refPrefix = `SD_REF:${sym.id}:${ref.refId}`;
+      const refPrefix = `${TAG_REF}${sym.id}:${ref.refId}`;
       let refFound = pageEls.some(el => typeof el?.userData === 'string' && el.userData.startsWith(refPrefix));
 
       // Same inconclusive-fetch short-circuit as the def-check above: a
