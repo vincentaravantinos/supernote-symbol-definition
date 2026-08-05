@@ -59,6 +59,13 @@
   showing the same "repaired" message forever instead of actually
   navigating — the repair itself worked, but the plugin kept checking
   its own outdated memory of where the definition used to be.
+- If a symbol is deleted (its own ink and ≝ marker erased by hand) but
+  ink it used to own — its old name ink, marker, or assigned definition
+  content — is still on the page, that leftover ink no longer counts as
+  belonging to it. It can now be lassoed to define a brand-new symbol,
+  redefine a different symbol, or be assigned as content to a different
+  symbol, exactly like any other ordinary handwriting — instead of the
+  plugin still treating it as tied to the deleted symbol and refusing.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including

@@ -165,11 +165,12 @@ was, then lasso the ≝ marker together with the new ink.
 
 **Outcome**:
 - **REQ-040**: The plugin tells "define" from "redefine" apart by whether
-  the lassoed selection contains ink already tagged as belonging to an
-  existing symbol — its ≝ marker, its own name ink, or its assigned
-  definition content (CR-025). If any of these is present, the selection
-  is treated as a redefinition of that symbol; if not, the selection is a
-  fresh definition (see "Define symbol" above).
+  the lassoed selection contains ink tagged as belonging to a symbol that
+  still has a live definition somewhere in the note (REQ-142) — its ≝
+  marker, its own name ink, or its assigned definition content (CR-025).
+  If any of these is present, the selection is treated as a redefinition
+  of that symbol; if not, the selection is a fresh definition (see
+  "Define symbol" above).
 - **REQ-118**: If the lassoed selection contains ink already tagged as
   belonging to more than one distinct symbol, redefining is refused with
   a message asking the user to lasso one symbol's ink at a time — instead
@@ -440,6 +441,13 @@ from **(Re)Define Symbol**.
 - **REQ-141**: If a Define selection mixes handwritten strokes with a
   non-stroke element, the operation is refused outright — telling the
   user why — instead of proceeding using only the strokes.
+- **REQ-142**: Ink that used to be a symbol's own name ink, ≝ marker, or
+  assigned definition content stops counting as belonging to that symbol,
+  for Define/Redefine/Assign Definition purposes, once that symbol no
+  longer has a live definition anywhere in the note. From that point on
+  it is treated exactly like ordinary, untagged handwriting — it can be
+  lassoed to define a brand-new symbol, redefine a different symbol, or
+  be assigned as definition content to a different symbol.
 - Deleting a definition or one of its references by hand (eraser,
   lasso-delete) cannot be intercepted by the plugin. If a definition is
   deleted this way, its remaining references become orphaned (see

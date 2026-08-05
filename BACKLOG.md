@@ -80,3 +80,4 @@
 | [CR-032](CRS/CR-032.md) | CR   | Done   | Reject (not silently ignore) a Define selection mixing strokes with a non-stroke element    |
 | [B-058](BUGS/B-058.md)  | Bug  | Not a bug | Progress indicator undercounts total pages ("page N of M" caps below real page count)    |
 | [B-059](BUGS/B-059.md)  | Bug  | Fixed  | run-tests.js skips ahead/entirely when a TC's recorded checks count doesn't match expected  |
+| [CR-035](CRS/CR-035.md) | CR   | Done   | Stop treating a deleted symbol's leftover definition content as still belonging to it   |

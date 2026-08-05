@@ -1019,3 +1019,36 @@ page. REQ-031 was amended to carve out this specific fallback scan as an
 exception to "going to a definition is fast, no indicator" — REQ-104's
 existing per-page progress text applies to it via `scanTags`'s own
 `updateBusyText` calls, no separate wiring needed.
+
+---
+
+## 2026-08-05 — CR-035/REQ-142: liveness checked at use-time, not proactively cleaned up
+
+**Decision**: a dead symbol's leftover name ink, ≝ marker, or definition
+content stops counting as "belonging to it" only at the moment it's
+lassoed for `(Re)Define Symbol` or `Assign Definition` — determined by
+resequencing each handler's existing table-healing call to run *before*
+it branches on a raw tag match, instead of after. No new background
+mutation was added; a dead tag is left dangling on disk until it's
+actually reused.
+
+**Alternatives rejected**:
+- *Proactively strip a dead symbol's stale tags during the routine
+  self-heal scan*: rejected — today's self-heal only repairs structural
+  inconsistencies actually needed for correctness (duplicate defs, stale
+  hit-rects); opportunistically rewriting tags nobody asked to touch yet
+  is a bigger, less predictable blast radius for no benefit, since
+  nothing surfaces/reports orphaned content today anyway.
+
+**Consequence**: `(Re)Define Symbol`'s table fetch (`index.ts`) is now
+unconditionally forced (`forceFullScan: true`) whenever the lasso
+touches any def-ish tag, live or dead — previously it was only forced
+once already known to be a genuine redefine. This adds one forced scan
+to the specific edge case of lassoing already-dead-tagged ink (rare);
+the common paths (untagged fresh define, genuine live redefine) pay
+exactly the same cost as before, just resequenced earlier.
+`defineAction` (REQ-140/141) has its own independent gate that only
+accepts strokes tagged `unknown` and is unaware of liveness — callers
+that decide a tag is dead must neutralize it (or drop a dangling dead
+marker) before calling `defineAction`, rather than `defineAction` itself
+special-casing liveness.

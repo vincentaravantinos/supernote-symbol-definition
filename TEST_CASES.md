@@ -960,20 +960,23 @@ steps:
   - Erase the symbol's own ink and ≝ marker by hand on the definition's page,
     leaving the content ink untouched — the reference becomes orphaned.
   - Lasso the orphaned reference and press "(Re)Define Symbol", confirm the
-    recovery prompt — this recreates the definition on the reference's page,
-    a different page than the old content.
-  - Cut the newly recovered definition's ink and paste it onto the same page
-    as the old, untouched content ink.
+    recovery prompt — this recreates the definition on the reference's page, a
+    different page than the old content.
+  - Cut the newly recovered definition's ink and paste it onto the same page as
+    the old, untouched content ink.
   - Tap the reference.
 expected:
   - The symbol's own ink is recreated and the reference stops being orphaned.
   - After navigating to the recovered (and relocated) definition, only the
-    single name-rect spotlight shows — the old definition content is not
-    carried over to the recovered symbol, even though it now shares a page
-    with it.
+    single name-rect spotlight shows — the old definition content is not carried
+    over to the recovered symbol, even though it now shares a page with it.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -982,34 +985,42 @@ last_result:
 
 ```yaml
 id: TC-034
-title: Tap-on-def stays correct right after create/redefine/recovery, and after a hand-move
+title: Tap-on-def stays correct right after create/redefine/recovery, and after
+  a hand-move
 traces_to:
   - REQ-109
 steps:
-  - On a page you've already interacted with (e.g. tapped something
-    else on it first), lasso plain handwriting and press "(Re)Define
-    Symbol" to create a fresh symbol. Immediately tap its own new ink.
-  - On an already-viewed page, redefine an existing symbol (lasso its
-    marker + new ink). Immediately tap its own new ink.
+  - On a page you've already interacted with (e.g. tapped something else on it
+    first), lasso plain handwriting and press "(Re)Define Symbol" to create a
+    fresh symbol. Immediately tap its own new ink.
+  - On an already-viewed page, redefine an existing symbol (lasso its marker +
+    new ink). Immediately tap its own new ink.
   - Recover an orphaned symbol (lasso one of its orphaned references,
     "(Re)Define Symbol", confirm). Immediately tap its recreated ink.
-  - Move a symbol's own ink by hand to a new position or page. Trigger
-    any one of Redefine (on an existing symbol)/Assign Definition/Find
-    Usages once (for anything). Tap the ink's new position, then its
-    former position.
+  - Move a symbol's own ink by hand to a new position or page. Trigger any one
+    of Redefine (on an existing symbol)/Assign Definition/Find Usages once (for
+    anything). Tap the ink's new position, then its former position.
 expected:
-  - Case 1 (fresh define) — the spotlight fires immediately on the new
-    ink, not silently doing nothing.
-  - Case 2 (redefine) — the spotlight fires immediately on the new ink,
+  - Case 1 (fresh define) — the spotlight fires immediately on the new ink, not
+    silently doing nothing.
+  - Case 2 (redefine) — the spotlight fires immediately on the new ink, not
+    silently doing nothing.
+  - Case 3 (orphan recovery) — the spotlight fires immediately on the new ink,
     not silently doing nothing.
-  - Case 3 (orphan recovery) — the spotlight fires immediately on the
-    new ink, not silently doing nothing.
-  - Case 4 (hand-moved ink) — after the triggering operation runs once,
-    tapping the new position shows the spotlight and tapping the former
-    position no longer does.
+  - Case 4 (hand-moved ink) — after the triggering operation runs once, tapping
+    the new position shows the spotlight and tapping the former position no
+    longer does.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1018,30 +1029,33 @@ last_result:
 
 ```yaml
 id: TC-035
-title: An intercepted tap does nothing observable; a confirmed deletion is still reported correctly either way
+title: An intercepted tap does nothing observable; a confirmed deletion is still
+  reported correctly either way
 traces_to:
   - REQ-054
   - REQ-120
   - REQ-121
 steps:
-  - Baseline (unchanged case) — tap a reference whose definition was
-    erased by hand. Confirm the existing exact message and orphan
-    marking still happen (REQ-053/054).
+  - Baseline (unchanged case) — tap a reference whose definition was erased by
+    hand. Confirm the existing exact message and orphan marking still happen
+    (REQ-053/054).
   - Best-effort/observational (the genuine trigger — a tap physically
-    overlapping a native UI element that steals focus, e.g. opening
-    Settings — isn't reliably reproducible on demand) — if this happens
-    while tapping a perfectly valid reference, confirm no orphan
-    marker is added and no error message appears (REQ-121) — return to
-    the note and the reference should look untouched.
+    overlapping a native UI element that steals focus, e.g. opening Settings —
+    isn't reliably reproducible on demand) — if this happens while tapping a
+    perfectly valid reference, confirm no orphan marker is added and no error
+    message appears (REQ-121) — return to the note and the reference should look
+    untouched.
 expected:
-  - Step 1 (the unchanged case) behaves identically to before this fix
-    — message says "...you've been taken to the page it used to be
-    on.", and the reference is marked orphaned.
-  - Step 2 (the intercepted case) produces silence — no marker, no
-    message, no corruption of a valid reference's state.
+  - Step 1 (the unchanged case) behaves identically to before this fix — message
+    says "...you've been taken to the page it used to be on.", and the reference
+    is marked orphaned.
+  - Step 2 (the intercepted case) produces silence — no marker, no message, no
+    corruption of a valid reference's state.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1335,6 +1349,33 @@ expected:
   - >-
     The second operation (step 4) does not repeat the "recovered N
     symbols" message — the check only runs once per note.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-043 — Leftover ink from a deleted symbol is treated as ordinary handwriting (REQ-142)
+
+```yaml
+id: TC-043
+title: Leftover ink from a deleted symbol is treated as ordinary handwriting
+traces_to:
+  - REQ-142
+  - REQ-040
+steps:
+  - Define a symbol and assign it definition content (confirm via the
+    two-window spotlight). Erase the symbol's own name ink and ≝ marker
+    by hand, leaving the content ink in place.
+  - Lasso just that leftover content ink and press "(Re)Define Symbol".
+  - Repeat step 1 for a second, separate symbol to get a second piece of
+    leftover content ink. Lasso it together with a different, still-live
+    symbol's ≝ marker and some fresh ink, and press "Assign Definition".
+expected:
+  - Step 2 creates a brand-new symbol from the leftover ink — no refusal.
+  - Step 3 accepts the leftover ink as part of the live symbol's new
+    definition content — neither refused nor silently dropped.
 last_result:
   date: null
   checks: null
