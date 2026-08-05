@@ -41,9 +41,8 @@ defined in the file.
 - **REQ-020**: The picker shows a visual preview of each defined term's
   ink. The user taps one to insert it.
 - **REQ-021**: A copy of the term's own ink is inserted
-  centered on the current page, already selected (lassoed) so it can be
-  dragged into place immediately, without needing to select it manually
-  first.
+  centered on the current page (the user can still lasso-drag it to
+  place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the term's page. References do not carry a ≝ annotation.
 - **REQ-023**: A reference created any other way than pressing "New
@@ -275,9 +274,7 @@ No new ink is needed.
   copy of the lassoed reference's own ink, instead of requiring the
   user to draw anything new.
 - **REQ-098**: The recreated term is placed centered on the page, the
-  same placement rule a freshly inserted reference uses (REQ-021) —
-  already selected (lassoed) too, together with its ≝ marker and
-  underline, ready to be dragged into place as one unit.
+  same placement rule a freshly inserted reference uses (REQ-021).
 - **REQ-099**: Every reference to that term — including the one used
   as the source — stops being orphaned: its ⚠ marker is removed, since
   the term exists again.

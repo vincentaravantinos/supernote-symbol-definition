@@ -1161,3 +1161,41 @@ a real migration story for layers (2) and (3) that this pass didn't
 have to build. `SDFileStorage`/`SDFileStorageModule`/`SDFileStoragePackage`
 remain permanently named after the old identity unless a future change
 specifically takes on the JS↔Native lockstep-rename risk.
+
+---
+
+## 2026-08-05 — B-067: CR-037's auto-lasso reverted, not just re-scoped
+
+**Decision**: CR-037 (the auto-lasso decision immediately above) is
+fully reverted, in both files, rather than kept with tighter
+conditions. Confirmed via live A/B testing (toggle the auto-lasso off,
+then on, then off again, rebuilding each time) that leaving a lasso
+open — even as an operation's genuine last action, the condition
+CR-037's own decision required — breaks native's own subsequent
+tap-navigation on the element left inside it. The "further writes
+unaffected" testing done for CR-037 only checked *plugin-driven*
+writes; it never checked native's own tap handling, which turned out
+to be the actual risk.
+
+**Alternatives rejected**:
+- *Keep the auto-lasso but explicitly commit it (`setLassoBoxState(2)`)
+  right after showing it*: this would likely avoid the desync, but
+  also defeats CR-037's entire purpose — a lasso that closes itself
+  immediately isn't "pre-selected for the user," it's just a flash.
+  Not worth the complexity for a feature that can no longer do what it
+  was for.
+- *Keep it only in `recoverOrphanAction.ts`, since that path wasn't
+  independently confirmed broken*: rejected as too risky given
+  `SDK_DOC.md`'s desync warning reads as host-wide bookkeeping, not
+  scoped to the specific lassoed elements — `recoverOrphanAction`'s
+  auto-lasso sits on the same page as the reference it just relinked.
+  Reverted precautionarily; confirmed working after the revert, but
+  never independently confirmed *broken* before it, so this one's
+  actual risk level remains slightly less certain than
+  `useSymbolAction`'s.
+
+**Consequence**: `SDK_DOC.md` corrected — the "confirmed safe as last
+action" claim added for CR-037 was wrong and has been replaced with
+this finding. No known way currently exists to get CR-037's convenience
+without this risk; re-attempting it would need an actual fix for the
+underlying host-desync, not just a different call-site policy.

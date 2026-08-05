@@ -46,15 +46,18 @@ traces_to:
 steps:
   - With at least one symbol already defined, go to a different page.
   - Press "New Symbol Reference", pick the symbol from the picker.
-  - Without lassoing it yourself, drag the inserted copy into place.
+  - Lasso-drag the inserted copy into place.
 expected:
   - A copy of the definition's ink appears at a fixed insertion point,
-    underlined (no ≝ marker), already selected/lassoed — draggable right
-    away with no manual selection step.
+    underlined (no ≝ marker).
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-03
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---

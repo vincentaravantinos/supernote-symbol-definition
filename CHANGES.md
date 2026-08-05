@@ -18,15 +18,13 @@
   "Define/Rename Symbol" → "(Re)Define Symbol" → "(Re)Define Term",
   "Assign Definition to Symbol" → "Assign Definition" (unchanged by
   the terminology rename — it already meant the same thing).
-- A newly inserted reference, or a definition recreated by recovering
-  an orphaned symbol, now arrives already selected — ready to drag into
-  place right away, no need to lasso it yourself first. For a recovered
-  definition, its ≝ marker and underline are included in that same
-  selection too.
 - "Find Usages"' progress text now names each usage in turn ("Adding
   usage N of M…") while the report is being built, instead of sitting
   on the last "Scanning page…" message from the earlier scan step —
   same treatment "Find Orphans" already had.
+- Fixed: a freshly inserted reference could sometimes never navigate
+  when tapped ("Working…" flashes, nothing happens) until the plugin
+  was deactivated and reactivated.
 - Fixed: one "haven't selected any new name" message referred to the
   wrong marker glyph (≜ instead of the actual ≝ marker) — cosmetic
   typo, no behavior affected.

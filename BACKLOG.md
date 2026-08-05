@@ -26,6 +26,8 @@
 | [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
 | [CR-038](CRS/CR-038.md) | CR   | Logged  | Manual "refresh plugin knowledge" toolbar button                                       |
 
+Reference links: increase the width field of Link element by a notch
+
 ---
 
 ## Closed
@@ -86,6 +88,7 @@
 | [B-058](BUGS/B-058.md)  | Bug  | Not a bug | Progress indicator undercounts total pages ("page N of M" caps below real page count)    |
 | [B-059](BUGS/B-059.md)  | Bug  | Fixed  | run-tests.js skips ahead/entirely when a TC's recorded checks count doesn't match expected  |
 | [CR-035](CRS/CR-035.md) | CR   | Done   | Stop treating a deleted symbol's leftover definition content as still belonging to it   |
-| [CR-037](CRS/CR-037.md) | CR   | Done   | Auto-lasso a plugin-inserted element right after insertion                             |
+| [CR-037](CRS/CR-037.md) | CR   | Reverted | Auto-lasso a plugin-inserted element right after insertion (broke native tap-navigation, see B-067) |
+| [B-067](BUGS/B-067.md)  | Bug  | Fixed  | CR-037's auto-lasso broke native tap-navigation on the element left selected               |
 | [CR-039](CRS/CR-039.md) | CR   | Done   | Find Usages' progress text should detail per-reference progress, not just page-scan progress |
 | [CR-036](CRS/CR-036.md) | CR   | Done   | Rename "symbol"/"definition content" terminology to "term"/"definition" throughout      |
