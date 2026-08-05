@@ -184,45 +184,6 @@ export async function recoverOrphanAction(
   // 10. Final reload.
   await PluginCommAPI.reloadFile();
 
-  // CR-037: convenience — lasso the recovered definition so it's
-  // immediately ready to drag/reposition, no manual selection needed.
-  // Deliberately the very last action (see useSymbolAction.ts's own
-  // CR-037 comment for the SDK_DOC.md reasoning) — nothing mutates the
-  // note after this. Union with the marker's and underline's own final
-  // geometry (not re-derived offset math) so the lasso covers all three,
-  // not just the def ink itself — padded a little since lasso selection
-  // is fully-inside-only (SDK_DOC.md) and the underline is a zero-height
-  // line that would otherwise sit exactly on the rect's edge.
-  if (newScreenRect) {
-    let lassoRect = {...newScreenRect};
-    const markRect = markEl?.textBox?.textRect;
-    if (markRect) {
-      lassoRect = {
-        left: Math.min(lassoRect.left, markRect.left),
-        top: Math.min(lassoRect.top, markRect.top),
-        right: Math.max(lassoRect.right, markRect.right),
-        bottom: Math.max(lassoRect.bottom, markRect.bottom),
-      };
-    }
-    const linePoints = lineEl?.geometry?.points;
-    if (linePoints?.length) {
-      const xs = linePoints.map((p: any) => p.x);
-      const ys = linePoints.map((p: any) => p.y);
-      lassoRect = {
-        left: Math.min(lassoRect.left, ...xs),
-        top: Math.min(lassoRect.top, ...ys),
-        right: Math.max(lassoRect.right, ...xs),
-        bottom: Math.max(lassoRect.bottom, ...ys),
-      };
-    }
-    const pad = 10;
-    lassoRect = {
-      left: lassoRect.left - pad, top: lassoRect.top - pad,
-      right: lassoRect.right + pad, bottom: lassoRect.bottom + pad,
-    };
-    try { await PluginCommAPI.lassoElements(lassoRect); } catch {}
-  }
-
   console.log(`${LOG} recoverOrphanAction: recovered id=${symbolId} defPage=${page} refs=${group.refs.length}`);
   return null;
 }
