@@ -41,8 +41,9 @@ defined in the file.
 - **REQ-020**: The picker shows a visual preview of each defined symbol's
   ink. The user taps one to insert it.
 - **REQ-021**: A copy of the symbol's definition strokes is inserted
-  centered on the current page (the user can still lasso-drag it to
-  place it as desired).
+  centered on the current page, already selected (lassoed) so it can be
+  dragged into place immediately, without needing to select it manually
+  first.
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the definition's page. References do not carry a ≝ annotation.
 - **REQ-023**: A reference created any other way than pressing "Use
@@ -276,7 +277,9 @@ No new ink is needed.
   copy of the lassoed reference's own ink, instead of requiring the
   user to draw anything new.
 - **REQ-098**: The new definition is placed centered on the page, the
-  same placement rule a freshly inserted reference uses (REQ-021).
+  same placement rule a freshly inserted reference uses (REQ-021) —
+  already selected (lassoed) too, together with its ≝ marker and
+  underline, ready to be dragged into place as one unit.
 - **REQ-099**: Every reference to that symbol — including the one used
   as the source — stops being orphaned: its ⚠ marker is removed, since
   it now points to a real definition again.

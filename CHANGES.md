@@ -6,6 +6,11 @@
 - Renamed buttons: "Use Symbol" → "Refer to Symbol", "Generate Orphan
   Report" → "Find Orphans", "Define/Rename Symbol" → "(Re)Define
   Symbol", "Assign Definition to Symbol" → "Assign Definition".
+- A newly inserted reference, or a definition recreated by recovering
+  an orphaned symbol, now arrives already selected — ready to drag into
+  place right away, no need to lasso it yourself first. For a recovered
+  definition, its ≝ marker and underline are included in that same
+  selection too.
 - New: a symbol's own ink (its name, used to identify and reference it)
   and its "definition content" — separate ink explaining what the
   symbol actually means — are now two distinct things. Lasso new ink

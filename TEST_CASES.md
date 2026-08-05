@@ -46,18 +46,15 @@ traces_to:
 steps:
   - With at least one symbol already defined, go to a different page.
   - Press "New Symbol Reference", pick the symbol from the picker.
-  - Lasso-drag the inserted copy into place.
+  - Without lassoing it yourself, drag the inserted copy into place.
 expected:
   - A copy of the definition's ink appears at a fixed insertion point,
-    underlined (no ≝ marker).
+    underlined (no ≝ marker), already selected/lassoed — draggable right
+    away with no manual selection step.
   - After dragging it into place, it stays underlined at its new position.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -1303,7 +1300,9 @@ expected:
   - >-
     Step 5 (confirm): a new definition for A is created from a copy of
     the lassoed reference's own ink, centered on the page — no new
-    ink needed from the user.
+    ink needed from the user. It arrives already selected/lassoed
+    together with its ≝ marker and underline as one unit, draggable
+    into place right away with no manual selection step.
   - >-
     Step 6: every reference to A — including the one used as the
     recovery source, and any others (already ⚠-marked or not) — stops

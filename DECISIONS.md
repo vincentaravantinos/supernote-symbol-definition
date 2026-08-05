@@ -1087,3 +1087,28 @@ producing the identical end symptom via two view-transition cycles
 landing close together in time even when strictly sequential, not
 concurrent (split out to B-065, likely SDK-level timing, not a JS
 state-guard gap).
+
+---
+
+## 2026-08-05 — CR-037: auto-lasso only as each operation's absolute last action
+
+**Decision**: `useSymbolAction.ts` and `recoverOrphanAction.ts` each end
+with a `lassoElements(rect)` call left open (no `setLassoBoxState(2)`)
+so the newly inserted/recovered ink is pre-selected for the user — and
+this call is placed strictly after every other write in that function,
+with nothing mutating the note afterward.
+
+**Alternatives rejected**:
+- *Lasso right after inserting, then continue with later writes (relink,
+  table update) while it's open*: rejected outright — `SDK_DOC.md`
+  documents that leaving a lasso open without committing it
+  (`setLassoBoxState(2)`) desyncs the host's element list from the
+  note, silently no-opping further writes until the note app restarts.
+  Confirmed with the user this risk is only acceptable when nothing
+  writes afterward — placement had to be the true last action, not
+  just "after the main insert."
+
+**Consequence**: any future change to either function must preserve
+this ordering — the auto-lasso call must stay the last thing that
+touches the note, and no new write should be added after it without
+first reconsidering this constraint.
