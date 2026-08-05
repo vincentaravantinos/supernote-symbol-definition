@@ -16,6 +16,7 @@
 | [B-063](BUGS/B-063.md)  | Bug  | Pending | Ink stays disabled after dismissing a spotlight while a different app was in the foreground |
 | [B-064](BUGS/B-064.md)  | Bug  | Parked  | A tap-triggered spotlight can clobber an open picker/dialog, wedging ink permanently |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
+| [B-066](BUGS/B-066.md)  | Bug  | Pending | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
