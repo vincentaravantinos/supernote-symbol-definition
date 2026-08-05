@@ -9,7 +9,8 @@ import {defineAction} from './logic/defineAction';
 import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {assignDefinitionAction} from './logic/assignDefinitionAction';
-import {ensureHealthy, resolveMovedDefinition} from './logic/symbolTable';
+import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
+import {SymbolTable} from './model/types';
 import {resolveSymbolElementsOnPage} from './logic/resolve';
 import {showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
@@ -419,57 +420,88 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             }
           }
         } else {
-          const symbolId = findDefSymbolId(elements);
+          // REQ-142: determine every symbol id this selection's tags point
+          // at, then (if any) heal/scan before deciding define vs redefine —
+          // a tag whose symbol is actually gone must not be treated as
+          // "belongs to an existing symbol" (REQ-040), so liveness has to be
+          // known before this decision, not just before the write.
+          const rawIds = findDefSymbolIds(elements);
+          let symbolId: string | null = null;
+          let healedTable: SymbolTable | null = null;
+          let duplicateDefs: Map<string, number[]> = new Map();
           let proceed = true;
           let contentStrokes: any[] = [];
+          let liveIds: Set<string> = new Set();
 
-          // REQ-118 (B-053): findDefSymbolId only returns the first symbol
-          // it happens to find — check separately whether the selection
-          // actually spans more than one distinct symbol before proceeding,
-          // instead of silently merging ink from multiple symbols together.
-          if (symbolId && findDefSymbolIds(elements).length > 1) {
-            resultMessage = 'Lasso one symbol\'s ink at a time to redefine it.';
-            proceed = false;
-          } else if (symbolId) {
-            // Redefine: every stroke in the selection is the new name ink,
-            // tagged or not — a subset of old tagged strokes means "keep
-            // only this part"; untagged strokes are fresh ink; both can be
-            // mixed. REQ-117: except the symbol's own definition content
-            // (CR-025) — if swept in, it's left untouched, not converted
-            // into name ink.
-            contentStrokes = elements.filter(el => el?.type === ELEMENT_TYPES.STROKE && parseTag(el?.userData).kind !== 'defcontent');
-            if (contentStrokes.length === 0) {
-              resultMessage =
-                `You pressed ${BTN_DEFINE_NAME} on an already-defined symbol. This lets you rename it, ` +
-                'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
-                'the ≜ marker and try again.';
+          if (rawIds.length > 0) {
+            // Show busy view immediately so the user gets feedback before the scan below.
+            showBusy();
+            try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+            // B-046: force the full disambiguating scan whenever the
+            // selection touches any def-ish tag — needed both to catch a
+            // cross-page copy-pasted duplicate before collecting refs to
+            // rewrite, and (REQ-142) to know reliably which of these ids,
+            // if any, still have a live definition. Resequenced earlier than
+            // before so a dead tag can't short-circuit ahead of it.
+            const healthy = await ensureHealthy(filePath, {forceFullScan: true});
+            healedTable = healthy.table;
+            duplicateDefs = healthy.duplicateDefs;
+            liveIds = liveSymbolIds(healedTable);
+            const liveRawIds = rawIds.filter(id => liveIds.has(id));
+
+            // REQ-118 (B-053): more than one *still-live* symbol touched by
+            // this selection is a genuine conflict — a dead id no longer
+            // counts (REQ-142).
+            if (liveRawIds.length > 1) {
+              resultMessage = 'Lasso one symbol\'s ink at a time to redefine it.';
               proceed = false;
+            } else if (liveRawIds.length === 1) {
+              [symbolId] = liveRawIds;
+              // B-054 extension: this scan already re-read every page's tags
+              // fresh — piggyback on that cost to clear stale hit-rects
+              // note-wide (catches ink moved by hand, cheap since it's just
+              // in-memory Map/Set deletes).
+              invalidateAllLoadedPages();
+              // Redefine: every stroke in the selection is the new name ink,
+              // tagged or not — a subset of old tagged strokes means "keep
+              // only this part"; untagged strokes are fresh ink; both can be
+              // mixed. REQ-117: except the symbol's own definition content
+              // (CR-025) — if swept in, it's left untouched, not converted
+              // into name ink. REQ-142: a defcontent tag for a *different*,
+              // now-dead symbol doesn't count — that ink is ordinary now and
+              // does become part of the new name ink.
+              contentStrokes = elements.filter(el => {
+                if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+                const tag = parseTag(el?.userData);
+                return !(tag.kind === 'defcontent' && tag.id === symbolId);
+              });
+              if (contentStrokes.length === 0) {
+                resultMessage =
+                  `You pressed ${BTN_DEFINE_NAME} on an already-defined symbol. This lets you rename it, ` +
+                  'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
+                  'the ≜ marker and try again.';
+                proceed = false;
+              }
+              // No confirmation dialog — the underline + ≝ marker (and the
+              // button name itself) already make it
+              // clear this redefines existing content. An earlier version
+              // asked for confirmation here; dropped as redundant, and it
+              // also sidesteps a pen/EMR-vs-touch quirk where tapping a
+              // native dialog's buttons with the pen left a stray mark on
+              // the page underneath (B-026, DECISIONS.md 2026-07-22).
             }
-            // No confirmation dialog — the underline + ≝ marker (and the
-            // button name itself) already make it
-            // clear this redefines existing content. An earlier version
-            // asked for confirmation here; dropped as redundant, and it
-            // also sidesteps a pen/EMR-vs-touch quirk where tapping a
-            // native dialog's buttons with the pen left a stray mark on
-            // the page underneath (B-026, DECISIONS.md 2026-07-22).
+            // else: every tagged id in the selection is dead (REQ-142) —
+            // symbolId stays null and this falls through to a fresh define
+            // below, exactly like an untagged selection.
           }
 
           if (proceed) {
-            // Show busy view immediately so the user gets feedback before ensureHealthy/the action.
-            showBusy();
-            try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-            // B-046: force the full disambiguating scan on redefine specifically
-            // (symbolId truthy) — a cross-page copy-pasted duplicate must be
-            // caught before collecting refs to rewrite, not left to opportunistic
-            // timing. Fresh Define (no symbolId) has nothing to redefine, so it
-            // keeps the cheap default.
-            const {table: healedTable, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: !!symbolId});
-            // B-054 extension: this scan already re-read every page's tags
-            // fresh — piggyback on that cost to clear stale hit-rects
-            // note-wide (catches ink moved by hand, cheap since it's just
-            // in-memory Map/Set deletes).
-            if (symbolId) invalidateAllLoadedPages();
-
+            if (!viewShown) {
+              // Plain fresh define (no tags at all) skipped the scan above,
+              // so busy/view haven't been shown yet.
+              showBusy();
+              try { await PluginManager.showPluginView(); viewShown = true; } catch {}
+            }
             if (symbolId) {
               // B-048/REQ-048: more than one physical definition for this
               // symbol is a genuine conflict — refuse rather than guess
@@ -479,10 +511,32 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
               if (dupPages) {
                 resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before redefining.`;
               } else {
-                resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable);
+                resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable!);
               }
             } else {
-              resultMessage = await defineAction(filePath, page, elements);
+              // REQ-142: defineAction (REQ-140/141) only accepts truly
+              // untagged strokes and refuses outright on anything else — it
+              // has no notion of liveness. A dead tag found above must be
+              // neutralized here (on strokes) or dropped (a lone dead ≝
+              // marker, which never becomes part of any definition's ink
+              // anyway) before calling it, or it would wrongly refuse ink
+              // this operation just decided counts as ordinary.
+              for (const el of elements) {
+                if (el?.type === ELEMENT_TYPES.STROKE) {
+                  const tag = parseTag(el?.userData);
+                  if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && !liveIds.has(tag.id)) {
+                    el.userData = '';
+                  }
+                }
+              }
+              const freshElements = elements.filter(el => {
+                if (el?.type === ELEMENT_TYPES.TEXT) {
+                  const tag = parseTag(el?.userData);
+                  if (tag.kind === 'defmark' && !liveIds.has(tag.id)) return false;
+                }
+                return true;
+              });
+              resultMessage = await defineAction(filePath, page, freshElements);
             }
           }
         }
@@ -496,49 +550,66 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
           resultMessage = await generateUsagesReport(filePath, symbolId);
         }
       } else if (buttonId === BTN_ASSIGN_ID) {
-        const defSymbolIds = findDefSymbolIds(elements);
-        if (defSymbolIds.length === 0) {
+        const rawIds = findDefSymbolIds(elements);
+        if (rawIds.length === 0) {
           resultMessage = 'Lasso a symbol\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
-        } else if (defSymbolIds.length > 1) {
-          // REQ-111
-          resultMessage = 'Lasso one symbol\'s marker at a time to assign its definition content.';
         } else {
-          const [symbolId] = defSymbolIds;
-          // REQ-105/REQ-115: anything lassoed that isn't the symbol's own
-          // name ink counts as content — fresh ink or previously-assigned
-          // content the user re-selected, in full or in part. The symbol's
-          // own def/defm ink is excluded even if swept into the selection.
-          const contentStrokes = elements.filter(el => {
-            if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-            const tag = parseTag(el?.userData);
-            return tag.kind === 'unknown' || (tag.kind === 'defcontent' && tag.id === symbolId);
-          });
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
           // Same rationale as redefine (B-046): force the full disambiguating
-          // scan so a duplicate definition is caught before assigning content.
-          const {duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
-          // B-054 extension: same rationale as the redefine call site above.
-          invalidateAllLoadedPages();
-          const dupPages = duplicateDefs.get(symbolId);
-          if (dupPages) {
-            // REQ-113 — same message style as REQ-048's redefine refusal.
-            resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before assigning a definition.`;
-          } else if (contentStrokes.length === 0) {
-            const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
-            if (existingContent.length === 0) {
-              // REQ-112
-              resultMessage = 'Lasso some ink to become the definition content, alongside the ≝ marker.';
-            } else {
-              // REQ-116
-              const confirmed = await showConfirm('This will unassign the definition content for that symbol.', 'OK');
-              if (confirmed) {
-                showBusy();
-                resultMessage = await assignDefinitionAction(filePath, page, symbolId, []);
-              }
-            }
+          // scan so a duplicate definition is caught before assigning
+          // content — also (REQ-142) needed to know which of these tagged
+          // ids, if any, still have a live definition.
+          const {table: healedTable, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
+          const liveIds = liveSymbolIds(healedTable);
+          const liveRawIds = rawIds.filter(id => liveIds.has(id));
+
+          if (liveRawIds.length === 0) {
+            // REQ-142: every tagged id in the selection is dead — no
+            // different than a selection with no marker at all.
+            resultMessage = 'Lasso a symbol\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
+          } else if (liveRawIds.length > 1) {
+            // REQ-111
+            resultMessage = 'Lasso one symbol\'s marker at a time to assign its definition content.';
           } else {
-            resultMessage = await assignDefinitionAction(filePath, page, symbolId, contentStrokes);
+            const [symbolId] = liveRawIds;
+            // REQ-105/REQ-115: anything lassoed that isn't the symbol's own
+            // name ink counts as content — fresh ink, previously-assigned
+            // content the user re-selected, or (REQ-142) ink left behind by
+            // a different, now-dead symbol. The live symbol's own def/defm
+            // ink is excluded even if swept into the selection.
+            const contentStrokes = elements.filter(el => {
+              if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+              const tag = parseTag(el?.userData);
+              if (tag.kind === 'unknown') return true;
+              if (tag.kind === 'defcontent' && tag.id === symbolId) return true;
+              if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && tag.id !== symbolId) {
+                return !liveIds.has(tag.id);
+              }
+              return false;
+            });
+            // B-054 extension: same rationale as the redefine call site above.
+            invalidateAllLoadedPages();
+            const dupPages = duplicateDefs.get(symbolId);
+            if (dupPages) {
+              // REQ-113 — same message style as REQ-048's redefine refusal.
+              resultMessage = `This symbol has more than one definition (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before assigning a definition.`;
+            } else if (contentStrokes.length === 0) {
+              const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
+              if (existingContent.length === 0) {
+                // REQ-112
+                resultMessage = 'Lasso some ink to become the definition content, alongside the ≝ marker.';
+              } else {
+                // REQ-116
+                const confirmed = await showConfirm('This will unassign the definition content for that symbol.', 'OK');
+                if (confirmed) {
+                  showBusy();
+                  resultMessage = await assignDefinitionAction(filePath, page, symbolId, []);
+                }
+              }
+            } else {
+              resultMessage = await assignDefinitionAction(filePath, page, symbolId, contentStrokes);
+            }
           }
         }
       }

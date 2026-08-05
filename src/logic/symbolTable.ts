@@ -378,6 +378,14 @@ export async function findReportPage(
 //   mid-session deletion go unnoticed for the rest of the session).
 //   Stage 2 (a full-note scan) still only triggers when something has
 //   actually moved.
+// REQ-142: the set of symbol ids the table currently considers live — used
+// to tell a real tag match (still-existing symbol) apart from a stale one
+// (the symbol's own def/defm ink is gone), so callers can treat the latter
+// as ordinary, untagged ink instead of refusing/excluding it.
+export function liveSymbolIds(table: SymbolTable): Set<string> {
+  return new Set(table.symbols.map(s => s.id));
+}
+
 export async function ensureHealthy(
   filePath: string,
   opts?: {forceFullScan?: boolean},
