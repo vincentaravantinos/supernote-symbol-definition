@@ -29,7 +29,7 @@ export async function recoverOrphanAction(
 ): Promise<string | null> {
   // 1. Fail fast, before mutating anything: confirm this symbol is still
   // genuinely orphaned and get its full, authoritative reference list.
-  const {groups, inconclusive} = await findOrphanedReferences(filePath);
+  const {groups, inconclusive, defContentPagesById} = await findOrphanedReferences(filePath);
   if (inconclusive) {
     return 'Could not scan the note reliably right now — please try again.';
   }
@@ -43,15 +43,19 @@ export async function recoverOrphanAction(
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read reference stroke data.';
 
-  // REQ-114: this symbol's old definition content, if any, must not carry
-  // over to the recreated symbol. resolveSymbolElementsOnPage matches
-  // defcontent purely by symbolId with no liveness check, so if the
-  // recovery page happens to still hold content strokes tagged for this
-  // id (e.g. content and definition lived on the same page), they'd
-  // otherwise resurface as this recovery's content. Read before any
+  // REQ-114 (B-061): this symbol's old definition content, if any, must not
+  // carry over to the recreated symbol — wherever it physically is, not
+  // just on this recovery page (the old definition could have lived on a
+  // different page entirely, left behind with its content tag intact).
+  // defContentPagesById comes from the same note-wide scan
+  // findOrphanedReferences just did — no extra I/O for the lookup itself.
+  // The recovery page's own content, if any, is read here — before any
   // mutation on this page, same ordering as assignDefinitionAction's own
-  // old-content lookup.
-  const staleContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
+  // old-content lookup. Other pages aren't touched by anything else in this
+  // function, so they're read fresh later, right before being stripped.
+  const staleContentLocations = defContentPagesById.get(symbolId) ?? [];
+  const otherStaleContentPages = [...new Set(staleContentLocations.map(l => l.page))].filter(p => p !== page);
+  const staleContentOnRecoveryPage = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
 
   // 3. Center placement, same math as useSymbolAction's fresh-reference
   // placement (REQ-098/CR-013).
@@ -105,13 +109,21 @@ export async function recoverOrphanAction(
   }
 
   // REQ-114: strip (never delete — same principle as REQ-119) any stale
-  // definition content found in step 2, so it doesn't resurface as this
-  // recovery's content.
-  if (staleContent.length > 0) {
-    for (const t of staleContent) t.el.userData = '';
-    const untagRes: any = await PluginFileAPI.modifyElements(filePath, page, staleContent.map(t => t.el));
+  // definition content, so it doesn't resurface as this recovery's content
+  // — B-061: note-wide, not just this recovery page.
+  const staleContentGroups: Array<{contentPage: number; els: any[]}> = [
+    {contentPage: page, els: staleContentOnRecoveryPage.map(t => t.el)},
+  ];
+  for (const contentPage of otherStaleContentPages) {
+    const tagged = await resolveSymbolElementsOnPage(filePath, contentPage, symbolId, ['defcontent']);
+    staleContentGroups.push({contentPage, els: tagged.map(t => t.el)});
+  }
+  for (const {contentPage, els} of staleContentGroups) {
+    if (els.length === 0) continue;
+    for (const el of els) el.userData = '';
+    const untagRes: any = await PluginFileAPI.modifyElements(filePath, contentPage, els);
     if (!untagRes?.success) {
-      console.error(`${LOG} recoverOrphanAction: modifyElements (untag stale content) failed`, untagRes);
+      console.error(`${LOG} recoverOrphanAction: modifyElements (untag stale content) failed page=${contentPage}`, untagRes);
       return 'Failed to clear stale definition content.';
     }
   }

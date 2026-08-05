@@ -1,7 +1,7 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
 import {LOG, SCHEMA_V} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
-import {parseTag, buildRefTag, buildRefLinkTag, makeRefId} from '../utils/tags';
+import {parseTag, buildRefTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
@@ -135,6 +135,13 @@ interface ScanResult {
   // (CR-006): the reflink's own controlTrailNums unambiguously owns its
   // strokes, so no spatial guessing is needed to tell instances apart.
   reflinksByTag: Map<string, Array<{page: number; numInPage: number}>>;
+  // Every 'defcontent'-tagged element sighted anywhere in the note, keyed
+  // by symbolId (B-061) — lets a caller find/strip stale content left
+  // behind on a page other than wherever it's currently operating (e.g.
+  // recoverOrphanAction's REQ-114 cleanup, which used to only check the
+  // recovery page and missed content left on the old, now-deleted
+  // definition's own page).
+  defContentPagesById: Map<string, Array<{page: number; numInPage: number}>>;
   // Every page where a 'def'-kind (not 'defm'/'defmark') anchor stroke was
   // seen for a given symbol id (B-048) — exactly one such stroke exists per
   // physical definition instance, so more than one page here means the
@@ -154,6 +161,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
   const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
+  const defContentPagesById = new Map<string, Array<{page: number; numInPage: number}>>();
   const defTagPagesById = new Map<string, number[]>();
   let reportPage: number | null = null;
 
@@ -212,6 +220,11 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
       } else if (tag.kind === 'report') {
         foundTag = true;
         reportPage = page;
+      } else if (tag.kind === 'defcontent') {
+        foundTag = true;
+        const entries = defContentPagesById.get(tag.id) ?? [];
+        entries.push({page, numInPage: el.numInPage});
+        defContentPagesById.set(tag.id, entries);
       } else if (tag.kind === 'defm' || tag.kind === 'table' || tag.kind === 'hl') {
         foundTag = true;
       }
@@ -265,7 +278,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
     }
   }
 
-  return {symbolMap, pendingRefs, reportPage, reflinksByTag, defTagPagesById, stoppedDueToFailure};
+  return {symbolMap, pendingRefs, reportPage, reflinksByTag, defContentPagesById, defTagPagesById, stoppedDueToFailure};
 }
 
 // B-048: reduce a scan's per-page def-tag sightings to just the symbol ids
@@ -294,8 +307,13 @@ async function buildTableFromScan(filePath: string): Promise<{table: SymbolTable
 // scan pass, so callers don't need a second full-note scan to locate it.
 export async function findOrphanedReferences(
   filePath: string,
-): Promise<{groups: OrphanGroup[]; reportPage: number | null; inconclusive: boolean}> {
-  const {pendingRefs, reflinksByTag, reportPage, stoppedDueToFailure} = await scanTags(filePath);
+): Promise<{
+  groups: OrphanGroup[];
+  reportPage: number | null;
+  inconclusive: boolean;
+  defContentPagesById: Map<string, Array<{page: number; numInPage: number}>>;
+}> {
+  const {pendingRefs, reflinksByTag, reportPage, defContentPagesById, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => {
       // B-042: pendingRefs dedupes by refId (one SD_REF stroke sighting
@@ -318,7 +336,7 @@ export async function findOrphanedReferences(
     })
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
   console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}, inconclusive=${stoppedDueToFailure}`);
-  return {groups, reportPage, inconclusive: stoppedDueToFailure};
+  return {groups, reportPage, inconclusive: stoppedDueToFailure, defContentPagesById};
 }
 
 // Locate a generated report page by its title tag, without the rest of
@@ -418,6 +436,7 @@ async function disambiguateDuplicateRef(
   page: number,
   linkNumInPage: number,
   elements: any[],
+  defPage: number,
 ): Promise<RefLocation | null> {
   const linkEl = elements.find(el => el.numInPage === linkNumInPage);
   const controlNums: number[] | undefined = linkEl?.link?.controlTrailNums;
@@ -433,10 +452,21 @@ async function disambiguateDuplicateRef(
     return null;
   }
 
-  linkEl.userData = buildRefLinkTag(symbolId, newRefId);
-  const linkModRes: any = await PluginFileAPI.modifyElements(filePath, page, [linkEl]);
-  if (!linkModRes?.success) {
-    console.error(`${LOG} disambiguateDuplicateRef: link modifyElements failed for ${symbolId} on page=${page}`, linkModRes);
+  // B-060: rebuild the link rather than relabeling it in place — a
+  // copy-pasted duplicate's controlTrailNums-derived geometry isn't
+  // trustworthy (native's copy-paste doesn't reliably relocate it), and
+  // modifyElements is only proven here for userData edits, not link
+  // geometry (same reasoning as repairMovedDefinitionLink above).
+  const delRes: any = await PluginFileAPI.deleteElements(filePath, page, [linkEl.numInPage]);
+  if (!delRes?.success) {
+    console.error(`${LOG} disambiguateDuplicateRef: link delete failed for ${symbolId} on page=${page}`, delRes);
+    return null;
+  }
+  const newLinkEl = await buildStrokeLinkEl(filePath, page, defPage, controlNums, symbolId, newRefId);
+  if (!newLinkEl) return null;
+  const insRes: any = await PluginFileAPI.insertElements(filePath, page, [newLinkEl]);
+  if (!insRes?.success) {
+    console.error(`${LOG} disambiguateDuplicateRef: link insert failed for ${symbolId} on page=${page}`, insRes);
     return null;
   }
 
@@ -751,7 +781,7 @@ export async function healTable(
       for (const extra of toDisambiguate) {
         const dupPageEls = await getPageElements(extra.page);
         touchedPages.add(extra.page);
-        const newRef = await disambiguateDuplicateRef(filePath, sym.id, extra.page, extra.numInPage, dupPageEls);
+        const newRef = await disambiguateDuplicateRef(filePath, sym.id, extra.page, extra.numInPage, dupPageEls, defPage);
         if (newRef) {
           newRefsToAdd.push(newRef);
           changed = true;

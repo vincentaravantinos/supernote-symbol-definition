@@ -257,7 +257,9 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     // ran concurrently in the meantime. Confirmed no regression without it.
     try {
       await PluginManager.showPluginView();
-    } catch {}
+    } catch (e) {
+      console.log(`${LOG} onMotionUp: showPluginView threw`, e);
+    }
     // B-052: `landed` replaces the old unconditional-true `navOk` — it
     // reflects whether navigateToDefinition's poll actually confirmed
     // arrival, instead of assuming success whenever nothing threw.
@@ -300,6 +302,11 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
             releaseBusy(repairToken);
 
             if (resolution.status === 'moved') {
+              // B-062: the reference's own cached defPage (refRectCache) is
+              // now stale — without this, the next tap keeps reading the
+              // old value and re-triggers this same "repair" forever, even
+              // though the link/table are already correctly fixed.
+              invalidatePage(page);
               // REQ-131/132/133: repaired, not orphaned — tell the user
               // to tap again instead of claiming the definition is gone.
               const message = landed
