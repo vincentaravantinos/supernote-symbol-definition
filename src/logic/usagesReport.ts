@@ -10,6 +10,7 @@ import {buildUsagesReportTag} from '../utils/tags';
 import {ensureHealthy, findReportPage} from './symbolTable';
 import {buildTitleEl, buildGroupPreviewEls, buildRowLinkEl, buildTruncationEl} from './orphanReport';
 import {invalidateAllLoadedPages} from './refRectCache';
+import {updateBusyText} from './pickerBridge';
 
 // Generates (or replaces) the usages-report page for one symbol: a real page
 // appended to the note, with an ink preview of the symbol's own definition
@@ -114,6 +115,7 @@ export async function generateUsagesReport(filePath: string, symbolId: string): 
 
   for (let i = 0; i < fittableRows; i++) {
     const ref = group.refs[i];
+    updateBusyText(`Adding usage ${i + 1} of ${group.refs.length}…`);
     const label = `Ref ${i + 1}/${group.refs.length} · page ${ref.page + 1}`;
     const rowEl = await buildRowLinkEl(filePath, reportPage, pageSize, label, ref.page, y);
     if (rowEl) elements.push(rowEl);
