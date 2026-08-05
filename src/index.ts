@@ -13,7 +13,7 @@ import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symb
 import {SymbolTable} from './model/types';
 import {resolveSymbolElementsOnPage} from './logic/resolve';
 import {showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
-import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, dismissHighlightIfShowing} from './logic/highlightManager';
+import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
@@ -201,6 +201,16 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     return;
   }
 
+  // B-064: a picker/message/confirm/highlight is genuinely open, awaiting
+  // a tap of its own, even though isBusy() reads false (deliberately
+  // released while awaiting input, REQ-034-style). Letting a tap that
+  // also lands on a definition/reference proceed here would clobber that
+  // pending state's view — abandoning its promise mid-interaction, which
+  // desyncs React Native's own touch-gesture responder (confirmed via
+  // logcat: "Got DOWN touch before receiving UP or CANCEL from last
+  // gesture"). Defer to whatever's already pending instead.
+  if (isAwaitingInput()) return;
+
   await ensurePageLoaded(filePath, page);
 
   const hit = hitTest(page, x, y);
@@ -359,7 +369,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
+  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
@@ -645,7 +655,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
 export async function handleSidebarButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
+  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
@@ -705,7 +715,7 @@ export async function handleSidebarButton(): Promise<void> {
 
 export async function handleInspectOrphansButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  dismissHighlightIfShowing(); // CR-018: don't let a lingering highlight block/interfere (REQ-034)
+  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);

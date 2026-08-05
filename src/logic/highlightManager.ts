@@ -5,7 +5,7 @@ import {PageSize} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
 import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, sweepHLOnPage} from './resolve';
 import {emrBboxToScreenRect} from './refRectCache';
-import {showHighlight, dismissHighlight, setIdle} from './pickerBridge';
+import {showHighlight, cancelPending, setIdle} from './pickerBridge';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
@@ -156,7 +156,7 @@ export async function navigateToDefinition(filePath: string, defPage: number): P
 }
 
 // Shows the highlight overlay and awaits its dismissal (tap anywhere, or
-// preemption via dismissHighlightIfShowing()). Only closes the plugin view
+// preemption via preemptPending()). Only closes the plugin view
 // itself if nothing has preempted it since — a preempting operation owns its
 // own view lifecycle (same race class as B-032/B-039).
 //
@@ -217,9 +217,16 @@ export async function showSymbolSpotlightAndAwaitDismiss(
 }
 
 // Called from toolbar button handlers (alongside cleanupOrphanedPicker) so a
-// lingering highlight doesn't block or interfere with a newly started
-// operation (REQ-034).
-export function dismissHighlightIfShowing(): void {
+// pending picker/message/confirm/highlight doesn't block or interfere with a
+// newly started operation (REQ-034, generalized beyond just the highlight
+// case — B-064: a button press must preempt whatever's pending the same way
+// a tap must defer to it, or the clobber this guards against just happens
+// the other way around instead). The generation bump is highlightManager's
+// own guard (separate from pickerBridge's state) so a highlight's superseded
+// cleanup can't race the newly-started operation (same class as B-039);
+// cancelPending() is a strict superset of the old dismissHighlight() call —
+// it resolves the highlight too, alongside the other three pending states.
+export function preemptPending(): void {
   _hlGeneration++;
-  dismissHighlight();
+  cancelPending();
 }
