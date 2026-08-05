@@ -1052,3 +1052,38 @@ accepts strokes tagged `unknown` and is unaware of liveness — callers
 that decide a tag is dead must neutralize it (or drop a dangling dead
 marker) before calling `defineAction`, rather than `defineAction` itself
 special-casing liveness.
+
+---
+
+## 2026-08-05 — B-064: generalize the highlight-preemption guard to all four awaiting-input states, both directions
+
+**Decision**: `pickerBridge.ts`'s `isAwaitingInput()` (already tracking
+whether a picker, message, confirm dialog, or highlight is pending) is
+now consulted from *both* directions of a potential clash, not just
+one. `onMotionUp` (`index.ts`) bails early if anything is pending,
+before its tap-driven reactions can show and clobber it. Symmetrically,
+`highlightManager.ts`'s `dismissHighlightIfShowing` — previously only
+ever resolving a pending *highlight* — was renamed `preemptPending` and
+now calls `cancelPending()` (a strict superset, already resolving all
+four pending states), so a deliberate new button press correctly
+preempts a genuinely-open picker/message/confirm too, not just a
+lingering highlight. The function's own `_hlGeneration` bump (its
+separate guard against a superseded highlight's cleanup racing a newer
+operation, same class as B-039) was kept unchanged underneath the
+broadened call.
+
+**Alternatives rejected**:
+- *Fix only the tap-driven direction (`onMotionUp`)*: this was the
+  originally diagnosed mechanism, but checking the reverse direction
+  found `dismissHighlightIfShowing` had the identical gap for
+  button-driven preemption — fixing one side and not the other would
+  have left a symmetric bug in place.
+
+**Consequence**: this closes the specific concurrent-clobber mechanism
+B-064 was opened for (confirmed via logcat: no longer produces the
+same clash). It does **not** close the broader symptom (ink getting
+permanently stuck) — a *different*, harder mechanism was found
+producing the identical end symptom via two view-transition cycles
+landing close together in time even when strictly sequential, not
+concurrent (split out to B-065, likely SDK-level timing, not a JS
+state-guard gap).

@@ -13,6 +13,9 @@
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
 | [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it) |
+| [B-063](BUGS/B-063.md)  | Bug  | Pending | Ink stays disabled after dismissing a spotlight while a different app was in the foreground |
+| [B-064](BUGS/B-064.md)  | Bug  | Parked  | A tap-triggered spotlight can clobber an open picker/dialog, wedging ink permanently |
+| [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
 | [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
@@ -20,6 +23,11 @@
 | [CR-030](CRS/CR-030.md) | CR   | Analyzed | Report generation's per-reference progress text should name which reference          |
 | [CR-033](CRS/CR-033.md) | CR   | Logged  | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
 | [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
+
+Add to backlog:
+- Got aware that all the terminology in the plugin revolves around 'symbols' but actually all the concepts are not just about maths. One could equally want to use this to define simply new concepts in prosa. So we could find a more neutral wording that 'Symbol definition'. Maybe just 'definition'? Not sure how that would spread across the UI.
+- Lasso automatically an inserted element from the plugin after insertion (reference or recreated definition) for convenience for the user
+- Having a toolbar button to let the user 'refresh' the plugin knowledge, ex. fixing clickable areas after moving definitions, or repairing links/tables. So that the user can trigger that manually in case things are acting. 
 
 ---
 

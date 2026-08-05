@@ -66,6 +66,16 @@
   redefine a different symbol, or be assigned as content to a different
   symbol, exactly like any other ordinary handwriting — instead of the
   plugin still treating it as tied to the deleted symbol and refusing.
+- Fixed: a tap that happened to land on both a plugin button (e.g.
+  "New Symbol Reference") and a symbol's own ink underneath it could
+  fire both at once, with the tap-triggered spotlight silently
+  replacing the button's own still-open dialog (the picker, a result
+  message, or a confirm prompt) — abandoning it and occasionally
+  leaving ink unable to be drawn afterward. A tap now steps aside
+  whenever the plugin is already waiting on the user for something
+  else, and pressing a different button now always cleanly dismisses
+  whatever was pending instead of only ever doing that for a lingering
+  highlight.
 - The "Working…" indicator now shows real progress ("Scanning page N
   of M…", "Updating references (page N of K)…", etc.) instead of a
   static message for an operation's whole duration — including
