@@ -23,11 +23,9 @@
 | [CR-030](CRS/CR-030.md) | CR   | Analyzed | Report generation's per-reference progress text should name which reference          |
 | [CR-033](CRS/CR-033.md) | CR   | Logged  | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
 | [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
-
-Add to backlog:
-- Got aware that all the terminology in the plugin revolves around 'symbols' but actually all the concepts are not just about maths. One could equally want to use this to define simply new concepts in prosa. So we could find a more neutral wording that 'Symbol definition'. Maybe just 'definition'? Not sure how that would spread across the UI.
-- Lasso automatically an inserted element from the plugin after insertion (reference or recreated definition) for convenience for the user
-- Having a toolbar button to let the user 'refresh' the plugin knowledge, ex. fixing clickable areas after moving definitions, or repairing links/tables. So that the user can trigger that manually in case things are acting. 
+| [CR-036](CRS/CR-036.md) | CR   | Logged  | Consider more neutral terminology than "Symbol definition" (not maths-specific)        |
+| [CR-037](CRS/CR-037.md) | CR   | Logged  | Auto-lasso a plugin-inserted element right after insertion                             |
+| [CR-038](CRS/CR-038.md) | CR   | Logged  | Manual "refresh plugin knowledge" toolbar button                                       |
 
 ---
 
