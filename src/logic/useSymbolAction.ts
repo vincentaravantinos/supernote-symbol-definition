@@ -116,6 +116,14 @@ export async function useSymbolAction(
       screenLeft: screenRect.left, screenTop: screenRect.top,
       screenRight: screenRect.right, screenBottom: screenRect.bottom,
     });
+
+    // CR-037: convenience — lasso the newly inserted reference so it's
+    // immediately ready to drag/reposition, no manual selection needed.
+    // Deliberately the very last action: SDK_DOC.md warns that leaving a
+    // lasso open without setLassoBoxState(2) desyncs the host's element
+    // list for any *further* write — safe here only because nothing
+    // mutates the note after this.
+    try { await PluginCommAPI.lassoElements(screenRect); } catch {}
   }
 
   // [B-027] Tagged for correlation with the parked native-crash investigation
