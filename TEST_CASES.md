@@ -1039,12 +1039,12 @@ steps:
   - Baseline (unchanged case) — tap a reference whose definition was erased by
     hand. Confirm the existing exact message and orphan marking still happen
     (REQ-053/054).
-  - Best-effort/observational (the genuine trigger — a tap physically
-    overlapping a native UI element that steals focus, e.g. opening Settings —
-    isn't reliably reproducible on demand) — if this happens while tapping a
-    perfectly valid reference, confirm no orphan marker is added and no error
-    message appears (REQ-121) — return to the note and the reference should look
-    untouched.
+  - This case can't be triggered on demand, so just watch for it
+    opportunistically — if a tap on a perfectly valid reference happens to
+    also hit some other native UI and switches away from the note (e.g.
+    it opens Settings), check what happened to that reference once you
+    return — no orphan marker should have been added and no error
+    message should have appeared (REQ-121).
 expected:
   - Step 1 (the unchanged case) behaves identically to before this fix — message
     says "...you've been taken to the page it used to be on.", and the reference
