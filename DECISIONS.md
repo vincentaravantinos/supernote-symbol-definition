@@ -1112,3 +1112,52 @@ with nothing mutating the note afterward.
 this ordering — the auto-lasso call must stay the last thing that
 touches the note, and no new write should be added after it without
 first reconsidering this constraint.
+
+---
+
+## 2026-08-05 — CR-036: how far the symbol→term rename actually reaches
+
+**Decision**: the rename touches four distinct layers, each renamed
+independently after checking what was actually safe: (1) user-facing
+strings (buttons/messages/SPEC.md) — always in scope; (2) the note's
+own tag format (`SD_*` → `TD_*` prefixes in `constants.ts`) — in scope
+*because the plugin was never released*, so no note in the wild carries
+the old prefixes; (3) the SDK-level `pluginID`
+(`com.supernote.plugin.symboldefinition` → `...termdefinition`) — in
+scope for the same reason, confirmed this makes it a fresh install, not
+an update, for anyone who'd installed the prior build; (4) the native
+Android package (`com.symbol_definition` → `com.termdefinition`,
+`build.gradle`'s `namespace`/`applicationId`, 4 Kotlin/Java source
+files moved and their `package` declarations updated) — confirmed
+separately from (3), since it's a materially different risk (a mistake
+here breaks the Android build itself, not just a label).
+
+**Deliberately NOT renamed**: the native `SDFileStorageModule`/
+`SDFileStoragePackage` Java class names, and the native module's own
+registered name (`"SDFileStorage"`, read via `NativeModules.SDFileStorage`
+in `src/utils/fileStorage.ts`). This is a live JS↔Native bridge contract
+— renaming it means changing both sides in lockstep with no compiler
+safety net catching a mismatch (a wrong string on either side fails
+silently at runtime, breaking all symbol-table read/write). Narrower
+and riskier than the four layers above for no user-visible benefit,
+since this name is never shown to anyone. `MainActivity.kt`'s
+`getMainComponentName()` string was updated to `"term_definition"` for
+consistency, but this already didn't match `app.json`'s `name` before
+this change either (`"SymbolDefinition"` vs `"symbol_definition"`) —
+apparently dead/unused for how Supernote's plugin host actually loads
+the JS bundle, so not treated as load-bearing.
+
+**Alternatives rejected**:
+- *Rename everything including the native module bridge name*: rejected
+  per above — real breakage risk, zero user-facing benefit.
+- *Leave the tag prefix/pluginID/Android package alone, UI-only rename*:
+  this was the original, more conservative scope — escalated after the
+  user pointed out the plugin was never released, so the usual
+  migration/compatibility concerns motivating that caution don't apply
+  yet, and later (post-release) this door closes.
+
+**Consequence**: any future rename attempted *after* release would need
+a real migration story for layers (2) and (3) that this pass didn't
+have to build. `SDFileStorage`/`SDFileStorageModule`/`SDFileStoragePackage`
+remain permanently named after the old identity unless a future change
+specifically takes on the JS↔Native lockstep-rename risk.

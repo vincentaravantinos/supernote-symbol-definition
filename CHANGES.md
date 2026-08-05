@@ -3,14 +3,33 @@
 ## Unreleased
 
 ### Improvements
-- Renamed buttons: "Use Symbol" → "Refer to Symbol", "Generate Orphan
-  Report" → "Find Orphans", "Define/Rename Symbol" → "(Re)Define
-  Symbol", "Assign Definition to Symbol" → "Assign Definition".
+- The plugin is renamed from "Symbol Definition" to "Term Definition" —
+  "symbol" is replaced by "term" everywhere (button names, messages,
+  the plugin's own name in Settings), since the underlying idea works
+  just as well for a word or phrase defined in plain prose as for a
+  maths/code symbol. What used to be called a symbol's "definition
+  content" is now just called its "definition" — the term itself is
+  what used to be called the "definition." Behavior is unchanged, only
+  the wording. Because the plugin's own identity changed, this needs a
+  **fresh install**, not an update — uninstall the old "Symbol
+  Definition" plugin first if you have it, then install this one.
+- Renamed buttons: "Use Symbol" → "Refer to Symbol" → "New Term
+  Reference", "Generate Orphan Report" → "Find Orphans",
+  "Define/Rename Symbol" → "(Re)Define Symbol" → "(Re)Define Term",
+  "Assign Definition to Symbol" → "Assign Definition" (unchanged by
+  the terminology rename — it already meant the same thing).
 - A newly inserted reference, or a definition recreated by recovering
   an orphaned symbol, now arrives already selected — ready to drag into
   place right away, no need to lasso it yourself first. For a recovered
   definition, its ≝ marker and underline are included in that same
   selection too.
+- "Find Usages"' progress text now names each usage in turn ("Adding
+  usage N of M…") while the report is being built, instead of sitting
+  on the last "Scanning page…" message from the earlier scan step —
+  same treatment "Find Orphans" already had.
+- Fixed: one "haven't selected any new name" message referred to the
+  wrong marker glyph (≜ instead of the actual ≝ marker) — cosmetic
+  typo, no behavior affected.
 - New: a symbol's own ink (its name, used to identify and reference it)
   and its "definition content" — separate ink explaining what the
   symbol actually means — are now two distinct things. Lasso new ink

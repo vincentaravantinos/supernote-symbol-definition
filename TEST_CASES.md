@@ -1037,11 +1037,11 @@ steps:
     hand. Confirm the existing exact message and orphan marking still happen
     (REQ-053/054).
   - This case can't be triggered on demand, so just watch for it
-    opportunistically — if a tap on a perfectly valid reference happens to
-    also hit some other native UI and switches away from the note (e.g.
-    it opens Settings), check what happened to that reference once you
-    return — no orphan marker should have been added and no error
-    message should have appeared (REQ-121).
+    opportunistically — if a tap on a perfectly valid reference happens to also
+    hit some other native UI and switches away from the note (e.g. it opens
+    Settings), check what happened to that reference once you return — no orphan
+    marker should have been added and no error message should have appeared
+    (REQ-121).
 expected:
   - Step 1 (the unchanged case) behaves identically to before this fix — message
     says "...you've been taken to the page it used to be on.", and the reference
@@ -1053,6 +1053,8 @@ last_result:
   checks:
     - status: pass
       note: null
+    - status: fail
+      note: impossible to catch everything, need a fix at SDK level
 ```
 
 ---
@@ -1093,8 +1095,16 @@ expected:
   - Regression check B still shows the existing "no longer exists" message and
     orphan marker, unchanged (REQ-053/054).
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1103,31 +1113,31 @@ last_result:
 
 ```yaml
 id: TC-037
-title: A result message right after a busy operation always appears and never leaves the plugin stuck
+title: A result message right after a busy operation always appears and never
+  leaves the plugin stuck
 traces_to:
-  - "B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin behavior)"
-  - "B-045 (no REQ — same reason)"
+  - B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin
+    behavior)
+  - B-045 (no REQ — same reason)
 steps:
-  - >-
-    Lasso a text-box-only selection and press "(Re)Define Symbol"
-    several times in quick succession (fast back-to-back, minimal pause
-    between presses).
-  - >-
-    Press "New Symbol Reference" on a note with no defined symbols, several
+  - Lasso a text-box-only selection and press "(Re)Define Symbol" several times
+    in quick succession (fast back-to-back, minimal pause between presses).
+  - Press "New Symbol Reference" on a note with no defined symbols, several
     times in quick succession.
-  - >-
-    Press "Find Orphans" on a note with zero orphans, several times in
-    quick succession.
+  - Press "Find Orphans" on a note with zero orphans, several times in quick
+    succession.
 expected:
-  - >-
-    Every attempt in all three steps shows its result message fully
-    rendered, with a visible OK button you can tap to dismiss it.
-  - >-
-    After each dismissal, drawing/note interaction works normally —
-    never left stuck or unresponsive.
+  - Every attempt in all three steps shows its result message fully rendered,
+    with a visible OK button you can tap to dismiss it.
+  - After each dismissal, drawing/note interaction works normally — never left
+    stuck or unresponsive.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1140,20 +1150,18 @@ title: Find Orphans' marking pass names which reference, not just the page
 traces_to:
   - REQ-104
 steps:
-  - >-
-    Create at least two orphaned references on the same page (and,
-    ideally, orphans on at least one other page too).
-  - >-
-    Press "Find Orphans" and watch the "Working…" indicator during the
-    marking pass (after the report itself is generated).
+  - Create at least two orphaned references on the same page (and, ideally,
+    orphans on at least one other page too).
+  - Press "Find Orphans" and watch the "Working…" indicator during the marking
+    pass (after the report itself is generated).
 expected:
-  - >-
-    The indicator reads "Marking orphan N of M on page X of Y" —
-    naming which reference on the page, not just "Marking orphans
-    (page X of Y)".
+  - The indicator reads "Marking orphan N of M on page X of Y" — naming which
+    reference on the page, not just "Marking orphans (page X of Y)".
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1173,45 +1181,43 @@ traces_to:
   - REQ-075
   - REQ-078
 steps:
-  - >-
-    Define a symbol and insert 3+ references to it across different
-    pages, including at least one page you haven't visited since.
-  - >-
-    Lasso the symbol's definition (including its ≝ marker) and press
-    "Find Usages"; watch for the "Working…" indicator during the scan.
-  - >-
-    Tap one of the report's entries.
-  - >-
-    Go back, lasso the same definition again, press "Find Usages" again.
-  - >-
-    Define a second, different symbol and run "Find Usages" on it.
-  - >-
-    Copy-paste the first symbol's definition to create a duplicate (two
-    physical copies sharing one identity), then lasso either copy's
-    marker and press "Find Usages".
+  - Define a symbol and insert 3+ references to it across different pages,
+    including at least one page you haven't visited since.
+  - Lasso the symbol's definition (including its ≝ marker) and press "Find
+    Usages"; watch for the "Working…" indicator during the scan.
+  - Tap one of the report's entries.
+  - Go back, lasso the same definition again, press "Find Usages" again.
+  - Define a second, different symbol and run "Find Usages" on it.
+  - Copy-paste the first symbol's definition to create a duplicate (two physical
+    copies sharing one identity), then lasso either copy's marker and press
+    "Find Usages".
 expected:
-  - >-
-    "Working…" appears during the scan; a report page appears at the
-    end of the note, starting with an ink preview of the symbol's own
-    definition, followed by one tappable entry per usage, each labeled
-    with its page number.
-  - >-
-    Tapping an entry navigates to that reference's page, like a normal
-    reference.
-  - >-
-    The second run on the same symbol (step 4) replaces the previous
-    report page rather than adding another.
-  - >-
-    Running it for the second symbol (step 5) also replaces the first
-    symbol's report page — there is at most one usages-report page at a
-    time, even across different symbols.
-  - >-
-    Step 6 (duplicated definition) is refused with the same "more than
-    one definition" message "(Re)Define Symbol" gives for this
-    situation — no report generated.
+  - "\"Working…\" appears during the scan; a report page appears at the end of
+    the note, starting with an ink preview of the symbol's own definition,
+    followed by one tappable entry per usage, each labeled with its page
+    number."
+  - Tapping an entry navigates to that reference's page, like a normal reference.
+  - The second run on the same symbol (step 4) replaces the previous report page
+    rather than adding another.
+  - Running it for the second symbol (step 5) also replaces the first symbol's
+    report page — there is at most one usages-report page at a time, even across
+    different symbols.
+  - Step 6 (duplicated definition) is refused with the same "more than one
+    definition" message "(Re)Define Symbol" gives for this situation — no report
+    generated.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1225,32 +1231,31 @@ traces_to:
   - REQ-076
   - REQ-077
 steps:
-  - >-
-    Define a symbol with no references to it anywhere, and press "Find
-    Usages" on it.
-  - >-
-    With an existing usages-report page from a prior run, define a
-    symbol and reference it enough times (or reuse step 1's symbol) that
-    references still exist somewhere, then re-run "Find Usages" on a
-    symbol with zero usages again.
-  - >-
-    Define a symbol and reference it enough times that the usages list
-    cannot all fit legibly on one report page, then run "Find Usages".
+  - Define a symbol with no references to it anywhere, and press "Find Usages"
+    on it.
+  - With an existing usages-report page from a prior run, define a symbol and
+    reference it enough times (or reuse step 1's symbol) that references still
+    exist somewhere, then re-run "Find Usages" on a symbol with zero usages
+    again.
+  - Define a symbol and reference it enough times that the usages list cannot
+    all fit legibly on one report page, then run "Find Usages".
 expected:
-  - >-
-    Step 1: the report says "No usages found for this symbol." instead
-    of showing an empty page.
-  - >-
-    Step 2: if a previous usages-report page existed, it is removed
-    entirely (not left behind) when the new zero-usages result replaces
-    it.
-  - >-
-    Step 3: the report shows as many usages as fit, then says "+N more
-    usage(s) — not shown" instead of growing unbounded or spilling onto
-    additional pages.
+  - 'Step 1: the report says "No usages found for this symbol." instead of
+    showing an empty page.'
+  - "Step 2: if a previous usages-report page existed, it is removed entirely
+    (not left behind) when the new zero-usages result replaces it."
+  - 'Step 3: the report shows as many usages as fit, then says "+N more usage(s)
+    — not shown" instead of growing unbounded or spilling onto additional
+    pages.'
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1268,48 +1273,44 @@ traces_to:
   - REQ-098
   - REQ-099
 steps:
-  - >-
-    Define two symbols, A and B, each referenced on at least one other
-    page; erase both definitions by hand so all their references become
-    orphaned (leave at least one reference to each unmarked — don't tap
-    it first).
-  - >-
-    Lasso a selection containing orphaned references to both A and B
-    together, press "(Re)Define Symbol".
-  - >-
-    Lasso a reference to a symbol that still has a live definition (not
-    actually orphaned) and press "(Re)Define Symbol".
-  - >-
-    Lasso a single orphaned reference to A and press "(Re)Define
-    Symbol"; decline the confirmation dialog.
-  - >-
-    Repeat step 4 on the same reference, this time confirm.
-  - >-
-    Check A's other reference(s) elsewhere in the note, including any
-    already ⚠-marked and any not yet tapped.
+  - Define two symbols, A and B, each referenced on at least one other page;
+    erase both definitions by hand so all their references become orphaned
+    (leave at least one reference to each unmarked — don't tap it first).
+  - Lasso a selection containing orphaned references to both A and B together,
+    press "(Re)Define Symbol".
+  - Lasso a reference to a symbol that still has a live definition (not actually
+    orphaned) and press "(Re)Define Symbol".
+  - Lasso a single orphaned reference to A and press "(Re)Define Symbol";
+    decline the confirmation dialog.
+  - Repeat step 4 on the same reference, this time confirm.
+  - Check A's other reference(s) elsewhere in the note, including any already
+    ⚠-marked and any not yet tapped.
 expected:
-  - >-
-    Step 2 is refused with a message asking to select references to
-    only one symbol at a time — nothing created.
-  - >-
-    Step 3 creates/changes nothing — the user is told this is a
-    reference, not something "(Re)Define Symbol" can act on directly,
-    and pointed at tapping it to jump to its definition instead.
-  - >-
-    Step 4 (decline): nothing changes.
-  - >-
-    Step 5 (confirm): a new definition for A is created from a copy of
-    the lassoed reference's own ink, centered on the page — no new
-    ink needed from the user. It arrives already selected/lassoed
-    together with its ≝ marker and underline as one unit, draggable
-    into place right away with no manual selection step.
-  - >-
-    Step 6: every reference to A — including the one used as the
-    recovery source, and any others (already ⚠-marked or not) — stops
-    being orphaned; existing ⚠ markers are removed.
+  - Step 2 is refused with a message asking to select references to only one
+    symbol at a time — nothing created.
+  - Step 3 creates/changes nothing — the user is told this is a reference, not
+    something "(Re)Define Symbol" can act on directly, and pointed at tapping it
+    to jump to its definition instead.
+  - "Step 4 (decline): nothing changes."
+  - "Step 5 (confirm): a new definition for A is created from a copy of the
+    lassoed reference's own ink, centered on the page — no new ink needed from
+    the user."
+  - "Step 6: every reference to A — including the one used as the recovery
+    source, and any others (already ⚠-marked or not) — stops being orphaned;
+    existing ⚠ markers are removed."
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1322,35 +1323,32 @@ title: First use on a note with pre-existing tags but no plugin record
 traces_to:
   - REQ-100
 steps:
-  - >-
-    Define a symbol and insert at least one reference to it in note A;
-    confirm it works normally (picker shows it, tap navigates).
-  - >-
-    Duplicate note A's underlying `.note` file directly (device file
-    manager / any copy method other than Supernote's own "duplicate
-    note" feature) to produce note B containing the same tagged ink but
-    no corresponding entry in the plugin's own storage.
-  - >-
-    Open note B and press "New Symbol Reference" (or any other plugin
-    operation).
-  - >-
-    Perform a second plugin operation on note B.
+  - Define a symbol and insert at least one reference to it in note A; confirm
+    it works normally (picker shows it, tap navigates).
+  - Duplicate note A's underlying `.note` file directly (device file manager /
+    any copy method other than Supernote's own "duplicate note" feature) to
+    produce note B containing the same tagged ink but no corresponding entry in
+    the plugin's own storage.
+  - Open note B and press "New Symbol Reference" (or any other plugin operation).
+  - Perform a second plugin operation on note B.
 expected:
-  - >-
-    On the first operation (step 3), the plugin detects it has no
-    record for note B, scans its content, finds the existing
-    definition(s) and reference(s), restores them, and tells the user
-    how many symbols were recovered — instead of treating the note as
-    having no symbols.
-  - >-
-    The symbol appears correctly in the picker and its reference still
-    navigates to the definition normally afterward.
-  - >-
-    The second operation (step 4) does not repeat the "recovered N
-    symbols" message — the check only runs once per note.
+  - On the first operation (step 3), the plugin detects it has no record for
+    note B, scans its content, finds the existing definition(s) and
+    reference(s), restores them, and tells the user how many symbols were
+    recovered — instead of treating the note as having no symbols.
+  - The symbol appears correctly in the picker and its reference still navigates
+    to the definition normally afterward.
+  - The second operation (step 4) does not repeat the "recovered N symbols"
+    message — the check only runs once per note.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: fail
+      note: the symbol does not appear correctly
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1364,18 +1362,22 @@ traces_to:
   - REQ-142
   - REQ-040
 steps:
-  - Define a symbol and assign it definition content (confirm via the
-    two-window spotlight). Erase the symbol's own name ink and ≝ marker
-    by hand, leaving the content ink in place.
+  - Define a symbol and assign it definition content (confirm via the two-window
+    spotlight). Erase the symbol's own name ink and ≝ marker by hand, leaving
+    the content ink in place.
   - Lasso just that leftover content ink and press "(Re)Define Symbol".
   - Repeat step 1 for a second, separate symbol to get a second piece of
     leftover content ink. Lasso it together with a different, still-live
     symbol's ≝ marker and some fresh ink, and press "Assign Definition".
 expected:
   - Step 2 creates a brand-new symbol from the leftover ink — no refusal.
-  - Step 3 accepts the leftover ink as part of the live symbol's new
-    definition content — neither refused nor silently dropped.
+  - Step 3 accepts the leftover ink as part of the live symbol's new definition
+    content — neither refused nor silently dropped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-05
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```

@@ -24,7 +24,6 @@
 | [CR-030](CRS/CR-030.md) | CR   | Analyzed | Report generation's per-reference progress text should name which reference          |
 | [CR-033](CRS/CR-033.md) | CR   | Logged  | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
 | [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
-| [CR-036](CRS/CR-036.md) | CR   | Logged  | Consider more neutral terminology than "Symbol definition" (not maths-specific)        |
 | [CR-038](CRS/CR-038.md) | CR   | Logged  | Manual "refresh plugin knowledge" toolbar button                                       |
 
 ---
@@ -88,3 +87,5 @@
 | [B-059](BUGS/B-059.md)  | Bug  | Fixed  | run-tests.js skips ahead/entirely when a TC's recorded checks count doesn't match expected  |
 | [CR-035](CRS/CR-035.md) | CR   | Done   | Stop treating a deleted symbol's leftover definition content as still belonging to it   |
 | [CR-037](CRS/CR-037.md) | CR   | Done   | Auto-lasso a plugin-inserted element right after insertion                             |
+| [CR-039](CRS/CR-039.md) | CR   | Done   | Find Usages' progress text should detail per-reference progress, not just page-scan progress |
+| [CR-036](CRS/CR-036.md) | CR   | Done   | Rename "symbol"/"definition content" terminology to "term"/"definition" throughout      |
