@@ -92,3 +92,4 @@ Reference links: increase the width field of Link element by a notch
 | [B-067](BUGS/B-067.md)  | Bug  | Fixed  | CR-037's auto-lasso broke native tap-navigation on the element left selected               |
 | [CR-039](CRS/CR-039.md) | CR   | Done   | Find Usages' progress text should detail per-reference progress, not just page-scan progress |
 | [CR-036](CRS/CR-036.md) | CR   | Done   | Rename "symbol"/"definition content" terminology to "term"/"definition" throughout      |
+| [CR-040](CRS/CR-040.md) | CR   | Not pursued | Widen reference underlines a little (SDK ignores Link width for category=1)        |
