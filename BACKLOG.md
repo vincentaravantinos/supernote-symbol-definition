@@ -13,7 +13,7 @@
 | [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it)                  |
 | [B-063](BUGS/B-063.md)  | Bug  | Parked  | Ink stays disabled after dismissing a spotlight while a different app was in the foreground (closePluginView ruled out) |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
-| [B-066](BUGS/B-066.md)  | Bug  | Pending | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
+| [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                                               |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 
