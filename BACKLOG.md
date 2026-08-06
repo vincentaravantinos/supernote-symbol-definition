@@ -5,7 +5,7 @@
 | ID                      | Type | Status  | Summary                                                                                                          |
 |-------------------------|------|---------|------------------------------------------------------------------------------------------------------------------|
 | [B-015](BUGS/B-015.md)  | Bug  | Parked  | Orphan report false-positive orphans (streak-limit hypothesis weakened by non-repro, symptom 2 already fixed)    |
-| [B-027](BUGS/B-027.md)  | Bug  | Pending | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                                              |
+| [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) — 8 recurrences, generic native-side defect, mitigated not eliminated   |
 | [B-031](BUGS/B-031.md)  | Bug  | Parked  | Symbol preview sometimes crops a border stroke (native lasso capture, no plugin-side lever)                      |
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                                               |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)                                      |
