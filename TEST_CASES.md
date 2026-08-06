@@ -43,21 +43,23 @@ traces_to:
   - REQ-020
   - REQ-021
   - REQ-022
+  - "CR-041 (no REQ — underline width is a visual/implementation detail,
+    not user-facing plugin behavior)"
 steps:
   - With at least one symbol already defined, go to a different page.
   - Press "New Symbol Reference", pick the symbol from the picker.
   - Lasso-drag the inserted copy into place.
+  - Hand-erase the inserted reference's visible ink completely.
 expected:
   - A copy of the definition's ink appears at a fixed insertion point,
-    underlined (no ≝ marker).
+    underlined (no ≝ marker) — the underline visibly extends a little
+    past the ink's own edge, not tight against it.
   - After dragging it into place, it stays underlined at its new position.
+  - Erasing leaves nothing behind — no stray marks, no leftover
+    elements at that spot.
 last_result:
-  date: 2026-08-03
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---

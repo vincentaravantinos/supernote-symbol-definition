@@ -28,6 +28,10 @@
 - Fixed: one "haven't selected any new name" message referred to the
   wrong marker glyph (≜ instead of the actual ≝ marker) — cosmetic
   typo, no behavior affected.
+- A newly inserted reference's underline is a little wider now — it
+  looked slightly too tight before. Only applies to freshly inserted
+  references for now; one that later gets renamed reverts to the
+  tighter width.
 - New: a symbol's own ink (its name, used to identify and reference it)
   and its "definition content" — separate ink explaining what the
   symbol actually means — are now two distinct things. Lasso new ink

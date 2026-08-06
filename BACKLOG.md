@@ -26,8 +26,6 @@
 | [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
 | [CR-038](CRS/CR-038.md) | CR   | Logged  | Manual "refresh plugin knowledge" toolbar button                                       |
 
-Reference links: increase the width field of Link element by a notch
-
 ---
 
 ## Closed
@@ -93,3 +91,4 @@ Reference links: increase the width field of Link element by a notch
 | [CR-039](CRS/CR-039.md) | CR   | Done   | Find Usages' progress text should detail per-reference progress, not just page-scan progress |
 | [CR-036](CRS/CR-036.md) | CR   | Done   | Rename "symbol"/"definition content" terminology to "term"/"definition" throughout      |
 | [CR-040](CRS/CR-040.md) | CR   | Not pursued | Widen reference underlines a little (SDK ignores Link width for category=1)        |
+| [CR-041](CRS/CR-041.md) | CR   | Done   | Widen reference underlines via an extra invisible padding stroke in controlTrailNums |

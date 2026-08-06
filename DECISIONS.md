@@ -1199,3 +1199,53 @@ action" claim added for CR-037 was wrong and has been replaced with
 this finding. No known way currently exists to get CR-037's convenience
 without this risk; re-attempting it would need an actual fix for the
 underlying host-desync, not just a different call-site policy.
+
+---
+
+## 2026-08-06 — CR-041: widen a stroke Link's rendered width via an extra covered stroke
+
+**Decision**: `useSymbolAction.ts` inserts one extra, near-invisible dot
+stroke — tagged the same as the reference (`TD_REF`) — positioned just
+past the reference ink's own corner, before building the reference's
+Link. Since `SDK_DOC.md` already established that a stroke Link
+(`category=1`) ignores any rect/width passed directly and recomputes
+its own bounding box from `controlTrailNums`'s covered strokes, making
+the covered strokes' own bounding box bigger is the only lever
+available — done by adding a stroke whose position, not visibility,
+does the work.
+
+**Two non-obvious findings, confirmed on-device, added to
+`SDK_DOC.md`**:
+- A pure-white (`0xFF`) stroke is **silently dropped** from an
+  `insertElements` batch — the call still reports `success: true` for
+  the whole batch, but the white element specifically is simply absent
+  on the next read. No error, no partial-failure signal. `0xFE`
+  (lightest non-white) used instead — confirmed to both survive and be
+  imperceptible in practice.
+- EMR's X/Y axes are **swapped** relative to screen X/Y, not just
+  scaled — already documented in `SDK_DOC.md`'s conversion formulas,
+  but easy to get backwards in practice: two consecutive attempts at
+  "extend rightward" moved the point in the wrong direction (further
+  down, not right) before the swap was applied correctly. Final
+  position was then dialed in visually, on-device, over several
+  iterations — not purely derived from the formulas alone.
+
+**Alternatives rejected**:
+- *CR-040 (bump `Link.width` directly)*: already known dead on arrival
+  — the SDK ignores it outright for `category=1`, per `SDK_DOC.md`.
+- *A separate, purely-visual underline element (like `buildDefLineEl`)*:
+  considered while scoping CR-040's rejection, not pursued once this
+  approach was confirmed simpler — no new element type, no new
+  redefine-time rebuild logic (the padding dot travels for free
+  wherever "this reference's own ink" is resolved by tag).
+
+**Consequence**: only wired into `useSymbolAction.ts` (fresh reference
+insertion) — deliberately **not** wired into `renameAction.ts`'s
+reference-rebuild path (redefining a symbol copies fresh ink from the
+*new* definition onto every reference, which never included this dot,
+so a redefined reference reverts to the pre-CR-041 width). Recovery and
+disambiguation should carry the dot along for free, since both resolve
+"this reference's own ink" by tag rather than rebuilding it from
+scratch — not independently verified on-device, only reasoned from
+reading their code. If reference underlines are ever seen looking
+inconsistent (some wide, some tight) after a redefine, this is why.
