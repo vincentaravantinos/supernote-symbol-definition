@@ -172,7 +172,10 @@ export async function onMotionDown(): Promise<void> {
 // By action=1 the gesture is complete and the native element list is stable.
 // If the page changed since action=0 it was a navigation gesture — skip entirely.
 export async function onMotionUp(x: number, y: number): Promise<void> {
-  if (_highlightInFlight) return;
+  if (_highlightInFlight) {
+    console.log(`${LOG} [B-070] onMotionUp: _highlightInFlight guard bailed`);
+    return;
+  }
 
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
@@ -180,7 +183,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   ]);
   const page: number     = pageRes?.success ? pageRes.result : -1;
   const filePath: string = pathRes?.success ? pathRes.result : '';
-  if (!filePath || page < 0) return;
+  if (!filePath || page < 0) {
+    console.log(`${LOG} [B-070] onMotionUp: getCurrentPageNum/getCurrentFilePath guard bailed page=${page} filePath=${filePath}`);
+    return;
+  }
 
   if (page !== _motionPage || filePath !== _motionFile) {
     console.log(`${LOG} [B-044] onMotionUp: page/file guard bailed page=${page} _motionPage=${_motionPage} fileMatch=${filePath === _motionFile}`);
@@ -209,7 +215,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   // desyncs React Native's own touch-gesture responder (confirmed via
   // logcat: "Got DOWN touch before receiving UP or CANCEL from last
   // gesture"). Defer to whatever's already pending instead.
-  if (isAwaitingInput()) return;
+  if (isAwaitingInput()) {
+    console.log(`${LOG} [B-070] onMotionUp: isAwaitingInput guard bailed`);
+    return;
+  }
 
   await ensurePageLoaded(filePath, page);
 
@@ -287,6 +296,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     }
     try {
       const outcome = await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId, landed);
+      console.log(`${LOG} [B-070] onMotionUp: showHighlightAndAwaitDismiss outcome=${outcome} landed=${landed}`);
       if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
       if (outcome === 'missing') {
         if (!isBusy()) {
@@ -354,9 +364,20 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
         }
         return;
       }
-      // 'inconclusive' or 'not-landed' (REQ-121): we can't confirm
-      // anything right now — bail silently (fall through to the
-      // cleanup below), no orphan mark, no message.
+      if (outcome === 'not-landed') {
+        // REQ-035: the term is confirmed to exist exactly where
+        // expected (computeSpotlightRects found it) — only landing
+        // itself couldn't be confirmed. Distinct from 'inconclusive'
+        // (REQ-121, existence itself unknown), which stays silent.
+        // B-070: a plain retry was tried and confirmed on-device NOT
+        // reliable enough to suggest — point at the two heavier (but
+        // actually effective) recovery options instead.
+        await showResultMessage("Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.", true);
+        return;
+      }
+      // 'inconclusive' (REQ-121): we can't confirm anything right now —
+      // bail silently (fall through to the cleanup below), no orphan
+      // mark, no message.
     } catch (e) {
       console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
     }

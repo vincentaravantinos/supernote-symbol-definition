@@ -12,12 +12,28 @@ import {showHighlight, cancelPending, setIdle} from './pickerBridge';
 // B-052: reports whether it actually landed, instead of swallowing a
 // timeout into a bare warning — callers need to know this to decide
 // whether a highlight/message can honestly reference "this page."
-async function pollForPage(targetPage: number, maxPolls = 300): Promise<boolean> {
+//
+// B-070: maxPolls dropped from 300 to 5 after 16 labeled on-device runs
+// (10 pass, 5 fail) showed a clean binary split with no middle ground —
+// every pass matched on the very first check (i=0, 6-26ms), every fail
+// never matched at all within the full 300-iteration budget. Waiting
+// longer never turned a fail into a pass; it only made the eventual
+// "gave up" outcome arrive several seconds later than necessary. This
+// does not explain *why* native's navigation sometimes never fires at
+// all — that's still open (see BUGS/B-070.md) — it only stops wasting
+// time waiting on something that was never going to arrive.
+async function pollForPage(targetPage: number, maxPolls = 5): Promise<boolean> {
+  // [B-070] unambiguous timing/outcome facts — avoids inferring this from
+  // native IPC log noise, which proved too indirect to read reliably.
+  const startedAt = Date.now();
   for (let i = 0; i < maxPolls; i++) {
     const res: any = await PluginCommAPI.getCurrentPageNum();
-    if (res?.success && res.result === targetPage) return true;
+    if (res?.success && res.result === targetPage) {
+      console.log(`${LOG} [B-070] pollForPage: succeeded at i=${i} elapsedMs=${Date.now() - startedAt} target=${targetPage}`);
+      return true;
+    }
   }
-  console.warn(`${LOG} pollForPage: gave up after ${maxPolls} polls (target=${targetPage})`);
+  console.warn(`${LOG} [B-070] pollForPage: gave up after ${maxPolls} polls elapsedMs=${Date.now() - startedAt} (target=${targetPage})`);
   return false;
 }
 
@@ -119,7 +135,10 @@ async function computeSpotlightRects(
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
   const nameResult = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize, pageMaxX, pageMaxY);
-  if (nameResult.status === 'inconclusive') return {status: 'inconclusive'};
+  if (nameResult.status === 'inconclusive') {
+    console.warn(`${LOG} [B-070] computeSpotlightRects: inconclusive (read failed) for ${symbolId} on page ${page}`);
+    return {status: 'inconclusive'};
+  }
   if (nameResult.status === 'missing') {
     console.warn(`${LOG} computeSpotlightRects: no def strokes for ${symbolId} on page ${page}`);
     return {status: 'missing'};
@@ -147,11 +166,13 @@ let _hlGeneration = 0;
 export async function navigateToDefinition(filePath: string, defPage: number): Promise<boolean> {
   console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
   const landed = await pollForPage(defPage);
+  console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
   await PluginCommAPI.reloadFile();
   // One-time cleanup of any leftover GEO highlight from before CR-018 —
   // nothing writes one going forward, so this only ever matters once per
   // page, for notes that already had a stale one from an older build.
   await sweepHLOnPage(filePath, defPage);
+  console.log(`${LOG} [B-070] navigateToDefinition: returning landed=${landed}`);
   return landed;
 }
 
