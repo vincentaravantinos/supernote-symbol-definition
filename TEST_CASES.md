@@ -1386,3 +1386,42 @@ last_result:
     - status: pass
       note: null
 ```
+
+---
+
+### TC-044 — "Repair Terms" fixes tap detection after a hand-relocated definition
+
+```yaml
+id: TC-044
+title: "Repair Terms" fixes tap detection after a hand-relocated definition
+traces_to:
+  - REQ-160
+  - REQ-161
+steps:
+  - Define a term and assign it a definition, then finger-tap the term to
+    confirm the spotlight appears.
+  - By hand (native lasso, outside the plugin), move the definition's ink
+    to a different spot, then finger-tap the term again.
+  - Press "Repair Terms" in the sidebar.
+  - Finger-tap the term again, then finger-tap the definition's old,
+    now-empty spot.
+expected:
+  - Step 1's tap shows the spotlight correctly.
+  - Step 2's tap does not show the definition window (only the term's own
+    ink, if anything) — the plugin hasn't caught up with the move yet.
+  - Step 3 shows a message confirming the recheck completed.
+  - Step 4's first tap shows the spotlight correctly, including the
+    definition at its new location. The second tap (old, empty spot)
+    does nothing.
+last_result:
+  date: null
+  checks:
+    - status: unverified
+      note: null
+    - status: unverified
+      note: null
+    - status: unverified
+      note: null
+    - status: unverified
+      note: null
+```

@@ -18,10 +18,21 @@
   "Define/Rename Symbol" → "(Re)Define Symbol" → "(Re)Define Term",
   "Assign Definition to Symbol" → "Assign Definition" (unchanged by
   the terminology rename — it already meant the same thing).
+- "Find Orphans"' progress text now names each orphaned reference in
+  turn ("Marking orphan N of M…") instead of only showing which page
+  is being scanned.
 - "Find Usages"' progress text now names each usage in turn ("Adding
   usage N of M…") while the report is being built, instead of sitting
   on the last "Scanning page…" message from the earlier scan step —
   same treatment "Find Orphans" already had.
+- Reworded the "page X of Y" progress text shown while redefining a
+  term, recovering an orphan, or marking orphans, so Y is clearly the
+  count of pages involved, not the note's total page count.
+- New: a **Repair Terms** sidebar button rechecks every term and
+  reference across the note and corrects any that have gone stale (e.g.
+  after moving ink by hand) — the same correction that otherwise only
+  happens as a side effect of other operations, now available on
+  demand.
 - Fixed: a freshly inserted reference could sometimes never navigate
   when tapped ("Working…" flashes, nothing happens) until the plugin
   was deactivated and reactivated.

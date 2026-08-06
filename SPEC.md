@@ -408,6 +408,18 @@ from **(Re)Define Term**.
   as redefining (REQ-048), instead of guessing which copy is
   authoritative.
 
+### Repair terms (manual, note-wide)
+**Trigger**: user presses the plugin's **Repair Terms** button (sidebar,
+not lasso-dependent).
+
+**Outcome**:
+- **REQ-160**: The plugin re-checks every term's and every reference's
+  current location across the whole note, correcting any that have
+  moved — the same correction that otherwise only happens as a side
+  effect of some other operation (REQ-101/102) — without requiring the
+  user to perform an unrelated operation just to trigger it.
+- **REQ-161**: A message confirms the recheck has completed.
+
 ## Persistence requirements
 
 - **REQ-080** (**Hard requirement**, as for every Supernote plugin): state

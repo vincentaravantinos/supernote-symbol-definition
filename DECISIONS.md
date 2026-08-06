@@ -1249,3 +1249,92 @@ disambiguation should carry the dot along for free, since both resolve
 scratch — not independently verified on-device, only reasoned from
 reading their code. If reference underlines are ever seen looking
 inconsistent (some wide, some tight) after a redefine, this is why.
+
+---
+
+## 2026-08-06 — CR-026 (self-heal relocated definition content) not pursued: no fix restores the spotlight
+
+**Decision**: dropped CR-026 (self-heal a term's definition content
+when its ink is hand-relocated to a different page) without
+implementing anything, after escalating to Feature and drafting
+REQ-150/151 — the requirements themselves were withdrawn once a
+structural gap surfaced at requirements approval.
+
+**Why no fix is possible, not just "not attempted yet"**: the spotlight
+shown after navigating to a term (REQ-108/109) looks up both the
+term's own ink and its assigned content on the *same* page —
+`highlightManager.ts`'s `computeSpotlightRects` calls
+`computeRectForKinds` twice with the identical `page` argument, once
+per kind. There is no independent "go look at the content's own page"
+navigation. Unlike a moved *term* (REQ-101 — fixable, because
+navigation just retargets to wherever the single term now is), content
+physically relocated to a different page than the term's own ink can
+never be shown alongside it again, no matter how accurately a stored
+location hint tracks where it went — there's nothing for that hint to
+be consulted *for*, since the plugin only ever displays one page at a
+time.
+
+**Alternatives considered**:
+- *Store a `contentPage` hint and repair it opportunistically*
+  (mirroring `defPage`'s own healing, CR-015/B-013): the originally
+  planned approach — abandoned once the above made clear the hint
+  would have no consumer that could act on it.
+- *Detect relocation and tell the user* ("this term's content isn't
+  next to it anymore"): would be observable and honest, but adds a new
+  message/behavior branch for a self-inflicted hand-edit outside the
+  plugin's own operations, decided not worth it.
+- *Detect relocation and auto-clean the stray tag*: same rejection —
+  extra mechanism for a case the plugin can't meaningfully act on
+  either way.
+
+**Consequence**: current behavior (relocated content silently behaves
+exactly like unassigned content, REQ-110) stands as the only honest
+outcome — nothing changed. `CRS/CR-026.md` closed as "Not pursued."
+
+---
+
+## 2026-08-06 — "Repair Terms" (CR-038): a forced full scan must also invalidate the tap-hit cache; its result message can't distinguish outcomes it can't measure
+
+**Decision**: `handleRepairButton` calls
+`ensureHealthy(filePath, {forceFullScan: true})` *and*
+`invalidateAllLoadedPages()` unconditionally, and always shows the same
+neutral confirmation message regardless of whether anything changed.
+
+**Two findings, both caught only by on-device validation, not code
+review (B-068, B-069)**:
+- Every prior forced-full-scan call site (Redefine, Assign Definition,
+  Find Usages) already paired the scan with
+  `invalidateAllLoadedPages()`, per the B-054 decision (2026-08-03)
+  that documented exactly this requirement — CR-038's first
+  implementation simply missed copying that second call. A forced full
+  scan that corrects the `SymbolTable` but leaves `refRectCache.ts`'s
+  screen-rect cache stale reproduces B-054's known symptom (old tap
+  location wrongly reacts, new location doesn't) with no warning,
+  because nothing type-checks "you forgot the paired call."
+- `ensureHealthy`'s `changed` flag only reflects whether the
+  `SymbolTable`'s own stored fields needed correcting — it says nothing
+  about whether the (always-run, never-diffed) cache clear actually
+  mattered. A term whose *content* moved within the same page never
+  touches `defPage` (no stored hint exists for content at all, per the
+  CR-026 entry above), so `changed` stayed false in exactly the case
+  where the cache clear was the only thing that fixed anything. A
+  result message driven by `changed` alone therefore lied in that case
+  ("nothing needed repairing" right after fixing something).
+
+**Alternatives rejected**:
+- *Keep a two-branch message, but base it on something else knowable*:
+  nothing else was available — `invalidateAllLoadedPages()` clears
+  without diffing (by design, see B-054: diffing before clearing would
+  mean doing the expensive per-tap work the cache exists to avoid).
+- *Amend `ensureHealthy` to also report whether the cache was stale*:
+  would require comparing old vs. new rects before discarding the old
+  ones — same cost objection as above, for a button whose only purpose
+  is the recheck itself.
+
+**Consequence**: `REQ-161` amended from "tells the user whether
+anything actually needed fixing" to "confirms the recheck has
+completed" — the stronger claim was never something this operation
+could honestly make. Any future button that forces a full scan should
+copy both calls (`ensureHealthy({forceFullScan: true})` +
+`invalidateAllLoadedPages()`) as a pair, and should default to a
+neutral completion message unless it has an actual diff to report.

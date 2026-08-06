@@ -2,29 +2,23 @@
 
 ## Open
 
-| ID                      | Type | Status  | Summary                                                                                 |
-|-------------------------|------|---------|-----------------------------------------------------------------------------------------|
-| [B-015](BUGS/B-015.md)  | Bug  | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed) |
-| [B-027](BUGS/B-027.md)  | Bug  | Pending | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                     |
-| [B-030](BUGS/B-030.md)  | Bug  | Pending | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)         |
-| [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                          |
-| [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                          |
-| [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                      |
-| [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)             |
-| [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity           |
-| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it) |
-| [B-063](BUGS/B-063.md)  | Bug  | Pending | Ink stays disabled after dismissing a spotlight while a different app was in the foreground |
-| [B-064](BUGS/B-064.md)  | Bug  | Parked  | A tap-triggered spotlight can clobber an open picker/dialog, wedging ink permanently |
+| ID                      | Type | Status  | Summary                                                                                                          |
+|-------------------------|------|---------|------------------------------------------------------------------------------------------------------------------|
+| [B-015](BUGS/B-015.md)  | Bug  | Pending | Orphan report false-positive orphans (streak-limit hypothesis, symptom 2 already fixed)                          |
+| [B-027](BUGS/B-027.md)  | Bug  | Pending | Native crash (std::out_of_range SIGABRT) shortly after "Use Symbol"                                              |
+| [B-030](BUGS/B-030.md)  | Bug  | Pending | "Generate Orphan Report" hangs — removeNotePage never returns (no-orphans path)                                  |
+| [B-031](BUGS/B-031.md)  | Bug  | Pending | Symbol preview sometimes crops a border stroke                                                                   |
+| [B-033](BUGS/B-033.md)  | Bug  | Pending | No ⚠ orphan warning appears on settled tap after swipe-arrival                                                   |
+| [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                                               |
+| [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)                                      |
+| [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity                                    |
+| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it)                  |
+| [B-063](BUGS/B-063.md)  | Bug  | Pending | Ink stays disabled after dismissing a spotlight while a different app was in the foreground                      |
+| [B-064](BUGS/B-064.md)  | Bug  | Parked  | A tap-triggered spotlight can clobber an open picker/dialog, wedging ink permanently                             |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
-| [B-066](BUGS/B-066.md)  | Bug  | Pending | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page |
-| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                      |
-| [CR-021](CRS/CR-021.md) | CR   | Logged  | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
-| [CR-026](CRS/CR-026.md) | CR   | Logged  | Self-heal a symbol's definition content when its ink relocates to a different page     |
-| [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                       |
-| [CR-030](CRS/CR-030.md) | CR   | Analyzed | Report generation's per-reference progress text should name which reference          |
-| [CR-033](CRS/CR-033.md) | CR   | Logged  | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
-| [CR-034](CRS/CR-034.md) | CR   | Logged  | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
-| [CR-038](CRS/CR-038.md) | CR   | Logged  | Manual "refresh plugin knowledge" toolbar button                                       |
+| [B-066](BUGS/B-066.md)  | Bug  | Pending | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
+| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                                               |
+| [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 
 ---
 
@@ -92,3 +86,11 @@
 | [CR-036](CRS/CR-036.md) | CR   | Done   | Rename "symbol"/"definition content" terminology to "term"/"definition" throughout      |
 | [CR-040](CRS/CR-040.md) | CR   | Not pursued | Widen reference underlines a little (SDK ignores Link width for category=1)        |
 | [CR-041](CRS/CR-041.md) | CR   | Done   | Widen reference underlines via an extra invisible padding stroke in controlTrailNums |
+| [B-068](BUGS/B-068.md)  | Bug  | Fixed  | "Repair Terms" (CR-038) didn't clear the stale tap-hit cache — old spot reacted, new spot didn't |
+| [B-069](BUGS/B-069.md)  | Bug  | Fixed  | "Repair Terms" could say "nothing needed repairing" even when it just fixed stale tap detection  |
+| [CR-038](CRS/CR-038.md) | CR   | Done   | "Repair Terms" — manual toolbar button to trigger a full self-heal scan on demand                 |
+| [CR-033](CRS/CR-033.md) | CR   | Done   | Rename "Refer to Symbol" button to "New Symbol Reference"                              |
+| [CR-034](CRS/CR-034.md) | CR   | Done   | Reword redefine's "page X of Y" progress text so Y's meaning is unambiguous            |
+| [CR-030](CRS/CR-030.md) | CR   | Done   | Report generation's per-reference progress text should name which reference          |
+| [CR-021](CRS/CR-021.md) | CR   | Done   | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
+| [CR-026](CRS/CR-026.md) | CR   | Not pursued | Self-heal a symbol's definition content when its ink relocates to a different page |
