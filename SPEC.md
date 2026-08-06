@@ -93,6 +93,11 @@ defined in the file.
 - **REQ-034**: If the user starts a different plugin operation instead
   of tapping to dismiss the highlight, the highlight is dismissed
   automatically before that operation proceeds.
+- **REQ-035**: If the term is confirmed to be exactly where expected
+  but navigation cannot be confirmed to have landed on its page, the
+  user is told to try repairing the plugin's tracking, or deactivating
+  and reactivating the plugin, instead of nothing happening — a plain
+  retry is not reliable enough on its own to suggest here.
 - **REQ-108**: If the term has a definition assigned ("Assign a
   definition to a term"), that definition's own area is included in the
   spotlight (REQ-032) as its own separate clear window, alongside the
