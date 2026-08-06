@@ -186,7 +186,17 @@ export async function showHighlightAndAwaitDismiss(
   await showHighlight(result.rects);
   if (_hlGeneration === myGen) {
     setIdle();
-    try { await PluginManager.closePluginView(); } catch {}
+    // B-063: dismiss-time closePluginView() may leave native's "disable
+    // drawing under this view" flag stuck if the Notes app isn't
+    // foreground when this resolves (e.g. dismissed by tapping inside a
+    // different app that the spotlight rendered on top of).
+    console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView about to call`);
+    try {
+      await PluginManager.closePluginView();
+      console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView resolved ok`);
+    } catch (e) {
+      console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView threw`, e);
+    }
   }
   return 'shown';
 }
@@ -211,7 +221,17 @@ export async function showSymbolSpotlightAndAwaitDismiss(
   await showHighlight(result.rects);
   if (_hlGeneration === myGen) {
     setIdle();
-    try { await PluginManager.closePluginView(); } catch {}
+    // B-063: see showHighlightAndAwaitDismiss's identical comment — this
+    // is the more likely path for B-063's repro (direct tap on a
+    // definition, CR-025), since that's what's positioned under the
+    // toolbar shortcut in the reported repro.
+    console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView about to call`);
+    try {
+      await PluginManager.closePluginView();
+      console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView resolved ok`);
+    } catch (e) {
+      console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView threw`, e);
+    }
   }
   return true;
 }
