@@ -389,7 +389,7 @@ export function liveSymbolIds(table: SymbolTable): Set<string> {
 export async function ensureHealthy(
   filePath: string,
   opts?: {forceFullScan?: boolean},
-): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>}> {
+): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>; changed: boolean}> {
   const existing = await readTable(filePath);
   if (existing === null) {
     const {table: rebuilt, duplicateDefs} = await buildTableFromScan(filePath); // already a full scan; opts moot here
@@ -397,9 +397,9 @@ export async function ensureHealthy(
       await writeTable(filePath, rebuilt);
       alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
     }
-    return {table: rebuilt, duplicateDefs};
+    return {table: rebuilt, duplicateDefs, changed: rebuilt.symbols.length > 0};
   }
-  const {table: healed, duplicateDefs} = await healTable(filePath, existing, opts);
+  const {table: healed, duplicateDefs, changed} = await healTable(filePath, existing, opts);
   if (healed.symbols.length === 0) {
     // Mitigation for B-038: healTable's stage-1/stage-2 checks can end up
     // concluding every symbol is gone (root cause not yet confirmed —
@@ -411,10 +411,10 @@ export async function ensureHealthy(
     if (rebuilt.symbols.length > 0) {
       await writeTable(filePath, rebuilt);
       console.warn(`${LOG} ensureHealthy: healTable found 0 symbols but a fresh rescan recovered ${rebuilt.symbols.length} — see B-038`);
-      return {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs};
+      return {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs, changed: true};
     }
   }
-  return {table: healed, duplicateDefs};
+  return {table: healed, duplicateDefs, changed};
 }
 
 // Mint a fresh identity for one duplicate reflink element found sharing a
@@ -592,7 +592,7 @@ export async function healTable(
   filePath: string,
   preloaded?: SymbolTable,
   opts?: {forceFullScan?: boolean},
-): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>}> {
+): Promise<{table: SymbolTable; duplicateDefs: Map<string, number[]>; changed: boolean}> {
   const table = preloaded ?? await getOrCreateTable(filePath);
   let changed = false;
   const survivingSymbols: SymbolRecord[] = [];
@@ -828,7 +828,7 @@ export async function healTable(
   if (changed) {
     const healed: SymbolTable = {v: SCHEMA_V, symbols: survivingSymbols};
     await writeTable(filePath, healed);
-    return {table: healed, duplicateDefs};
+    return {table: healed, duplicateDefs, changed};
   }
-  return {table, duplicateDefs};
+  return {table, duplicateDefs, changed};
 }

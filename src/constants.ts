@@ -17,6 +17,10 @@ export const BTN_USE_ID   = 204;
 export const BTN_USE_NAME = 'New Term Reference';
 export const BTN_INSPECT_ID   = 205;
 export const BTN_INSPECT_NAME = 'Find Orphans';
+// CR-038: manually triggers the same full self-heal scan other operations
+// only ever run opportunistically as a side effect.
+export const BTN_REPAIR_ID   = 206;
+export const BTN_REPAIR_NAME = 'Repair Terms';
 
 // Lasso-toolbar button (type 2), like BTN_DEFINE_ID — selection must include
 // a term's ≝ marker (CR-002).

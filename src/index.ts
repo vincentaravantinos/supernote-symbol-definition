@@ -755,3 +755,63 @@ export async function handleInspectOrphansButton(): Promise<void> {
 
   if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
+
+// ---- repair-terms sidebar button handler (CR-038) --------------------------
+
+export async function handleRepairButton(): Promise<void> {
+  cleanupOrphanedPicker(); // B-039
+  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
+  const busyToken = acquireBusy();
+  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
+  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
+  let resultMessage: string | null = null;
+  let viewShown = false;
+
+  try {
+    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
+    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
+      resultMessage = 'Cannot get current file path.'; return;
+    }
+    const filePath = filePathRes.result as string;
+
+    showBusy();
+    await PluginManager.showPluginView();
+    viewShown = true;
+
+    console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
+    // REQ-160/161: same forceFullScan pass other operations only ever run
+    // as a side effect (B-046/B-053/REQ-142) — triggered here directly,
+    // on demand, with nothing else going on.
+    await ensureHealthy(filePath, {forceFullScan: true});
+    // B-068: without this, ink moved by hand stays invisible to tap
+    // detection at its new position (and wrongly still reacts at its
+    // old one) even after this button claims to have repaired things —
+    // same invalidation the Redefine/Assign Definition branches already
+    // do after their own forced scan (DECISIONS.md 2026-08-03, B-054).
+    invalidateAllLoadedPages();
+    // B-069: deliberately one neutral message regardless of whether
+    // ensureHealthy's own table-level `changed` flag is true — that flag
+    // only reflects the SymbolTable's own stored fields, not whether the
+    // (always-run, never-diffed) cache clear above actually mattered, so
+    // it can't honestly report "nothing needed fixing" either way.
+    resultMessage = 'Term and reference tracking has been rechecked and refreshed.';
+  } catch (e) {
+    console.error(`${LOG} handleRepairButton error`, e);
+    resultMessage = 'An error occurred.';
+  } finally {
+    clearTimeout(watchdog);
+    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // a newer invocation has already taken over.
+    if (isCurrent(busyToken)) {
+      releaseBusy(busyToken);
+      setIdle();
+      // B-057: don't close now if a result message is about to reuse
+      // this same view — see handleLassoButton's identical comment.
+      if (viewShown && !resultMessage) {
+        try { await PluginManager.closePluginView(); } catch {}
+      }
+    }
+  }
+
+  if (resultMessage) await showResultMessage(resultMessage, viewShown);
+}
