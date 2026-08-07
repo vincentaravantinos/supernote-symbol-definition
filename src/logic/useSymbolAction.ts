@@ -1,7 +1,7 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SymbolTable} from '../model/types';
-import {buildRefTag, makeRefId} from '../utils/tags';
+import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
@@ -78,10 +78,11 @@ export async function useSymbolAction(
 
   // CR-041/CR-042: widen the reference's underline a little — see
   // buildRefPaddingDotEl (elementSerializer.ts) for why and how. Tagged
-  // the same as the reference (TD_REF) so it's automatically included in
-  // controlTrailNums below.
+  // TD_REFPAD, not TD_REF (B-072) — resolveRefInstanceOnPage below still
+  // picks it up for controlTrailNums, but it's excluded from anything that
+  // treats "this reference's own ink" as the term's own identity (recovery).
   if (bbox) {
-    const dotEl = await buildRefPaddingDotEl(bbox, pageMaxX, pageMaxY, pageSize, defStrokes[0], currentPage, refTag, emrDelta);
+    const dotEl = await buildRefPaddingDotEl(bbox, pageMaxX, pageMaxY, pageSize, defStrokes[0], currentPage, buildRefPadTag(sym.id, refId), emrDelta);
     if (dotEl) refEls.push(dotEl);
   }
 

@@ -1,7 +1,7 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
 import {LOG, SCHEMA_V, TAG_DEF, TAG_DEFMARK, TAG_REF} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
-import {parseTag, buildRefTag, makeRefId} from '../utils/tags';
+import {parseTag, buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
@@ -453,7 +453,14 @@ async function disambiguateDuplicateRef(
   const newRefId = makeRefId();
   const strokeEls = elements.filter(el => controlNums.includes(el.numInPage));
 
-  for (const el of strokeEls) el.userData = buildRefTag(symbolId, newRefId);
+  // B-072: preserve each stroke's own kind — a padding dot (TD_REFPAD)
+  // must stay TD_REFPAD after disambiguation, or the distinction that
+  // keeps it out of a future recovery's captured ink silently erodes on
+  // the next copy-paste.
+  for (const el of strokeEls) {
+    const wasPad = parseTag(el?.userData).kind === 'refpad';
+    el.userData = wasPad ? buildRefPadTag(symbolId, newRefId) : buildRefTag(symbolId, newRefId);
+  }
   const strokeModRes: any = await PluginFileAPI.modifyElements(filePath, page, strokeEls);
   if (!strokeModRes?.success) {
     console.error(`${LOG} disambiguateDuplicateRef: stroke modifyElements failed for ${symbolId} on page=${page}`, strokeModRes);

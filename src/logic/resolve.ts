@@ -84,7 +84,10 @@ export async function resolveSymbolElementsOnPage(
   return (await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds)).elements;
 }
 
-// Return all reference strokes for a specific refId on a page.
+// Return all reference strokes for a specific refId on a page — including
+// its TD_REFPAD padding dot (B-072), since this is used to find "this
+// reference instance's own ink" for Link controlTrailNums, which must
+// cover the dot too.
 export async function resolveRefInstanceOnPage(
   filePath: string,
   page: number,
@@ -97,7 +100,7 @@ export async function resolveRefInstanceOnPage(
   const out: TaggedElement[] = [];
   for (const el of elements) {
     const tag = parseTag(el?.userData);
-    if (tag.kind === 'ref' && tag.id === symbolId && tag.refId === refId) {
+    if ((tag.kind === 'ref' || tag.kind === 'refpad') && tag.id === symbolId && tag.refId === refId) {
       out.push({el, numInPage: el.numInPage as number, tag});
     }
   }

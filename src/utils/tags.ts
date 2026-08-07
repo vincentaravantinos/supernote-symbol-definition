@@ -1,4 +1,4 @@
-import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_TABLE, TAG_HL, TAG_WARN, TAG_REPORT, TAG_USAGES_REPORT} from '../constants';
+import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFPAD, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_TABLE, TAG_HL, TAG_WARN, TAG_REPORT, TAG_USAGES_REPORT} from '../constants';
 import {ParsedTag, SymbolTable} from '../model/types';
 // TAG_TABLE is kept for parseTag backward compatibility (legacy carrier strokes on old notes).
 
@@ -32,6 +32,10 @@ export function buildDefContentTag(id: string): string {
 
 export function buildRefTag(id: string, refId: string): string {
   return TAG_REF + id + ':' + refId;
+}
+
+export function buildRefPadTag(id: string, refId: string): string {
+  return TAG_REFPAD + id + ':' + refId;
 }
 
 export function buildRefLinkTag(id: string, refId: string): string {
@@ -89,6 +93,18 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
     const sep = rest.lastIndexOf(':');
     if (sep > 0) {
       return {kind: 'reflink', id: rest.slice(0, sep), refId: rest.slice(sep + 1)};
+    }
+    return {kind: 'unknown'};
+  }
+
+  // Checked before TAG_REF: distinct literal prefixes ('TD_REFPAD:' vs
+  // 'TD_REF:') so there's no ambiguity either way, but checking the more
+  // specific one first reads clearer.
+  if (userData.startsWith(TAG_REFPAD)) {
+    const rest = userData.slice(TAG_REFPAD.length);
+    const sep = rest.lastIndexOf(':');
+    if (sep > 0) {
+      return {kind: 'refpad', id: rest.slice(0, sep), refId: rest.slice(sep + 1)};
     }
     return {kind: 'unknown'};
   }

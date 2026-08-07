@@ -1,7 +1,7 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SerializedStroke, SymbolTable, RefLocation} from '../model/types';
-import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
+import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/tags';
 import {parseTag} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl, buildRefPaddingDotEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
@@ -242,7 +242,9 @@ async function updateRefsOnPage(
     // below makes one native createElement call per stroke per reference,
     // genuinely the finest-grained real work happening here.
     updateBusyText(`Updating reference ${refIdx} of ${refs.length} (page ${pageGroupIdx} of ${totalPageGroups} pages with references)…`);
-    const oldTagged = parsed.filter(te => te.tag.kind === 'ref' && te.tag.id === symbolId && te.tag.refId === ref.refId);
+    // B-072: broadened to 'refpad' too, or a stale padding dot from a
+    // previous CR-041/CR-042 insert would survive every redefine untouched.
+    const oldTagged = parsed.filter(te => (te.tag.kind === 'ref' || te.tag.kind === 'refpad') && te.tag.id === symbolId && te.tag.refId === ref.refId);
     if (oldTagged.length === 0) {
       console.warn(`${LOG} updateRefsOnPage: no strokes for refId=${ref.refId} page=${refPage} — skipping`);
       continue;
@@ -278,7 +280,7 @@ async function updateRefsOnPage(
     // fresh ink from the definition's own current strokes, which never
     // include a dot themselves.
     if (newBboxOnRef) {
-      const dotEl = await buildRefPaddingDotEl(newBboxOnRef, refMaxX, refMaxY, refPageSize, newDefStrokes[0], refPage, refTag, emrDelta);
+      const dotEl = await buildRefPaddingDotEl(newBboxOnRef, refMaxX, refMaxY, refPageSize, newDefStrokes[0], refPage, buildRefPadTag(symbolId, ref.refId), emrDelta);
       if (dotEl) allNewRefEls.push(dotEl);
     }
     allOldNums.push(...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage));
@@ -313,7 +315,7 @@ async function updateRefsOnPage(
   const allLinkEls: any[] = [];
   for (const info of perRef) {
     const controlNums = postParsed
-      .filter(te => te.tag.kind === 'ref' && te.tag.id === symbolId && te.tag.refId === info.refId)
+      .filter(te => (te.tag.kind === 'ref' || te.tag.kind === 'refpad') && te.tag.id === symbolId && te.tag.refId === info.refId)
       .map(te => te.numInPage);
     if (controlNums.length > 0) {
       const linkEl = await buildStrokeLinkEl(filePath, refPage, defPage, controlNums, symbolId, info.refId);

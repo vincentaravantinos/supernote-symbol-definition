@@ -58,6 +58,7 @@ export const TAG_DEF      = 'TD_DEF:';
 export const TAG_DEFM     = 'TD_DEFM:';
 export const TAG_DEFMARK  = 'TD_DEFMARK:';
 export const TAG_REF      = 'TD_REF:';
+export const TAG_REFPAD   = 'TD_REFPAD:'; // CR-041/B-072: reference-only padding dot — distinct from TAG_REF so it's excluded from "this reference's own ink" wherever that must NOT include the synthetic dot (recovery), while still resolvable alongside TAG_REF wherever it must (insert, redefine rebuild, disambiguation)
 export const TAG_REFLINK  = 'TD_REFLINK:';
 export const TAG_DEFLINE  = 'TD_DEFLINE:';
 export const TAG_DEFCONTENT = 'TD_DEFCONTENT:';
