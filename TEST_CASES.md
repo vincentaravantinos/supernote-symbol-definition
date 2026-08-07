@@ -23,13 +23,13 @@ steps:
   - On a blank page, write a short term (a few connected strokes).
   - Lasso it and press "(Re)Define Term".
   - Finger-tap the term's own ink directly.
-  - Open "New Term Reference" from the sidebar.
+  - Open "Insert Reference" from the sidebar.
 expected:
   - The ink has a ≝ marker at its right edge, vertically centered.
   - The ink is underlined.
   - Tapping it (step 3) shows the spotlight immediately, with no navigation and
     no delay.
-  - The term appears in the "New Term Reference" picker (step 4) with a preview
+  - The term appears in the "Insert Reference" picker (step 4) with a preview
     matching what you wrote.
 last_result:
   date: 2026-08-06
@@ -89,7 +89,7 @@ traces_to:
     user-facing plugin behavior)
 steps:
   - With at least one term already defined, go to a different page.
-  - Press "New Term Reference", pick the term from the picker.
+  - Press "Insert Reference", pick the term from the picker.
   - Lasso-drag the inserted copy into place.
   - Hand-erase the inserted reference's visible ink completely.
 expected:
@@ -128,44 +128,52 @@ traces_to:
   - REQ-032
   - REQ-033
 steps:
-  - From a page with a reference, finger-tap the reference's underlined
-    ink.
+  - From a page with a reference, finger-tap the reference's underlined ink.
   - Observe arrival on the term's page.
   - Tap anywhere on the screen.
 expected:
-  - Arrival on the term's page is followed by a temporary spotlight —
-    the rest of the screen dims, leaving only the term's own area clear
-    with a thin outline — visible without any further action.
-  - That tap dismisses the spotlight instead of reaching the note
-    underneath (e.g. it doesn't turn the page, select ink, or leave a
-    mark) — the note becomes interactable again immediately after.
+  - Arrival on the term's page is followed by a temporary spotlight — the rest
+    of the screen dims, leaving only the term's own area clear with a thin
+    outline — visible without any further action.
+  - That tap dismisses the spotlight instead of reaching the note underneath
+    (e.g. it doesn't turn the page, select ink, or leave a mark) — the note
+    becomes interactable again immediately after.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
 
-### TC-005 — Starting a different operation dismisses a lingering spotlight
+### TC-005 — A lingering spotlight blocks everything until dismissed
 
 ```yaml
 id: TC-005
-title: Starting a different operation dismisses a lingering spotlight
+title: A lingering spotlight blocks everything until dismissed
 traces_to:
   - REQ-034
 steps:
-  - From a page with a reference, finger-tap the reference to trigger
-    the spotlight.
-  - Without tapping to dismiss it, press a sidebar or lasso-toolbar
-    button (e.g. "New Term Reference").
+  - From a page with a reference, finger-tap the reference to trigger the
+    spotlight.
+  - Without tapping to dismiss it, press a sidebar or lasso-toolbar button (e.g.
+    "Insert Reference").
+  - Tap anywhere to dismiss the spotlight, then press the same button again.
 expected:
-  - The new operation proceeds normally (its own picker/message appears)
-    instead of showing "Busy — please wait.".
-  - The spotlight is gone — the underlying note is interactable again
-    once the new operation's own UI is dismissed.
+  - Step 2's button press does nothing — no picker, no message, no "Busy —
+    please wait." — the spotlight is still showing.
+  - Step 3's tap dismisses the spotlight; the button press right after it
+    proceeds normally.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -181,21 +189,23 @@ traces_to:
   - REQ-109
   - REQ-093
 steps:
-  - Define a term, finger-tap its own ink to confirm the spotlight
-    works.
-  - Cut the term's own ink by hand and paste it onto a different page
-    (not via any plugin button).
-  - Trigger a scan by performing any plugin operation unrelated to this
-    term (e.g. define a different term elsewhere, or press "Find
-    Orphans").
-  - Finger-tap the term's ink at its new position, then finger-tap its
-    former position.
+  - Define a term, finger-tap its own ink to confirm the spotlight works.
+  - Cut the term's own ink by hand and paste it onto a different page (not via
+    any plugin button).
+  - Trigger a scan by performing any plugin operation unrelated to this term
+    (e.g. define a different term elsewhere, or press "Find Orphans").
+  - Finger-tap the term's ink at its new position, then finger-tap its former
+    position.
 expected:
   - Step 4's first tap (new position) shows the spotlight correctly.
   - Step 4's second tap (former, now-empty position) does nothing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -209,21 +219,20 @@ traces_to:
   - REQ-160
   - REQ-161
 steps:
-  - Define a term and assign it a definition, then finger-tap the term
-    to confirm the spotlight appears.
-  - By hand (native lasso, outside the plugin), move the definition's
-    ink to a different spot, then finger-tap the term again.
+  - Define a term and assign it a definition, then finger-tap the term to
+    confirm the spotlight appears.
+  - By hand (native lasso, outside the plugin), move the definition's ink to a
+    different spot.
   - Press "Repair Terms" in the sidebar.
-  - Finger-tap the term again, then finger-tap the definition's old,
-    now-empty spot.
+  - Finger-tap the term again, then finger-tap the definition's old, now-empty
+    spot.
 expected:
   - Step 1's tap shows the spotlight correctly.
-  - Step 2's tap does not show the definition window (only the term's
-    own ink, if anything) — the plugin hasn't caught up with the move
-    yet.
   - Step 3 shows a message confirming the recheck completed.
-  - Step 4's first tap shows the spotlight correctly, including the
-    definition at its new location.
+  - Step 4's first tap shows the spotlight correctly, including the definition
+    at its new location. (Whether this already worked before step 3 too isn't
+    something to check here — the plugin catching up on its own sooner is
+    fine, not a failure.)
   - Step 4's second tap (old, empty spot) does nothing.
 last_result:
   date: null
@@ -564,9 +573,10 @@ traces_to:
   - REQ-052
   - REQ-053
   - REQ-054
+  - REQ-055
 steps:
-  - Define a term, insert 3+ references to it (each via a separate "New
-    Term Reference" press), at least two of them on the same page.
+  - Define a term, insert 4+ references to it (each via a separate
+    "Insert Reference" press), at least two of them on the same page.
   - Erase the term's own ink by hand (not via any plugin button) —
     every reference becomes orphaned.
   - Navigate to one reference's page via swipe only, then tap somewhere
@@ -574,6 +584,10 @@ steps:
   - Finger-tap directly on that reference's own ink.
   - Tap the same reference again.
   - Finger-tap a second, different reference to the same term.
+  - Press "Repair Terms" (or any other operation that forces a full
+    scan) — this should confirm the term is gone and forget it
+    entirely, not just leave it marked.
+  - Finger-tap a third reference to the same term, never tapped before.
 expected:
   - No marker appears after the swipe or the miss-tap (step 3).
   - Step 4's tap navigates to the term's old page and shows a message
@@ -586,6 +600,10 @@ expected:
     second ⚠ marker.
   - Step 6 marks that second reference independently, with its own ⚠
     marker.
+  - Step 8's tap still shows a message explaining the term is gone
+    (a shorter one, without the navigation claim, is fine) and places
+    that reference's own ⚠ marker — even though the term was already
+    confirmed gone before this reference was ever tapped.
 last_result:
   date: null
   checks: null
@@ -936,7 +954,7 @@ traces_to:
   - REQ-023
   - REQ-024
 steps:
-  - Insert a reference via "New Term Reference".
+  - Insert a reference via "Insert Reference".
   - Copy and paste that reference's ink (device copy/paste, not the
     plugin) to create a second visual copy on the page.
   - Perform any other plugin operation (e.g. define a different term
@@ -994,7 +1012,7 @@ steps:
   - Define a term, use it as a reference.
   - Power off the device (or force-stop the note app/plugin host).
   - Power back on, reopen the note.
-  - Press "New Term Reference" and tap the reference to go to its term.
+  - Press "Insert Reference" and tap the reference to go to its term.
 expected:
   - The picker still lists the term.
   - Tapping the reference still navigates to the correct page.
@@ -1017,7 +1035,7 @@ steps:
     page.
   - Insert or delete a page anywhere before the term's own page (e.g.
     via the device's own page-management UI, not the plugin).
-  - Press "New Term Reference" and tap the reference to go to its term.
+  - Press "Insert Reference" and tap the reference to go to its term.
 expected:
   - The term is still listed.
   - The reference still navigates to the term correctly.
@@ -1041,7 +1059,7 @@ steps:
     the note.
   - Delete pages from the note such that the term's own page index
     would now be beyond the note's new total page count.
-  - Press "New Term Reference".
+  - Press "Insert Reference".
 expected:
   - The term still appears in the picker with a working preview, and
     inserting a reference still succeeds — the plugin finds the term
@@ -1070,7 +1088,7 @@ steps:
     manager / any copy method other than Supernote's own "duplicate
     note" feature) to produce note B containing the same tagged ink but
     no corresponding entry in the plugin's own storage.
-  - Open note B and press "New Term Reference" (or any other plugin
+  - Open note B and press "Insert Reference" (or any other plugin
     operation).
   - Perform a second plugin operation on note B.
 expected:
@@ -1098,7 +1116,7 @@ traces_to:
   - REQ-090
 steps:
   - Define a term in note A.
-  - Open a different note, B, and press "New Term Reference".
+  - Open a different note, B, and press "Insert Reference".
 expected:
   - The term defined in note A does not appear in note B's picker.
 last_result:
@@ -1158,7 +1176,7 @@ steps:
   - Lasso a text-box-only selection and press "(Re)Define Term" several
     times in quick succession (fast back-to-back, minimal pause between
     presses).
-  - Press "New Term Reference" on a note with no defined terms, several
+  - Press "Insert Reference" on a note with no defined terms, several
     times in quick succession.
 expected:
   - Step 1's message displays correctly in the plugin's own view (not

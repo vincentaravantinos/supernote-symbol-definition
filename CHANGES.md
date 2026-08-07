@@ -14,10 +14,11 @@
   **fresh install**, not an update — uninstall the old "Symbol
   Definition" plugin first if you have it, then install this one.
 - Renamed buttons: "Use Symbol" → "Refer to Symbol" → "New Term
-  Reference", "Generate Orphan Report" → "Find Orphans",
-  "Define/Rename Symbol" → "(Re)Define Symbol" → "(Re)Define Term",
-  "Assign Definition to Symbol" → "Assign Definition" (unchanged by
-  the terminology rename — it already meant the same thing).
+  Reference" → "Insert Reference", "Generate Orphan Report" →
+  "Find Orphans", "Define/Rename Symbol" → "(Re)Define Symbol" →
+  "(Re)Define Term", "Assign Definition to Symbol" → "Assign
+  Definition" (unchanged by the terminology rename — it already meant
+  the same thing).
 - "Find Orphans"' progress text now names each orphaned reference in
   turn ("Marking orphan N of M…") instead of only showing which page
   is being scanned.
@@ -39,10 +40,22 @@
 - Fixed: one "haven't selected any new name" message referred to the
   wrong marker glyph (≜ instead of the actual ≝ marker) — cosmetic
   typo, no behavior affected.
-- A newly inserted reference's underline is a little wider now — it
-  looked slightly too tight before. Only applies to freshly inserted
-  references for now; one that later gets renamed reverts to the
-  tighter width.
+- A reference's underline is a little wider now — it looked slightly
+  too tight before. Applies whether the reference was freshly inserted
+  or survived a later redefine of its term.
+- Fixed: tapping a reference could occasionally do nothing at all —
+  no navigation, no message — for several seconds before giving up
+  silently. Now fails fast (a fraction of a second) and tells you to
+  try Repair Terms or deactivate/reactivate the plugin instead of
+  staying silent.
+- Fixed: a hung internal check could, in rare cases, leave every tap
+  and every button silently doing nothing until the plugin was
+  deactivated and reactivated.
+- Fixed: tapping an orphaned reference only ever explained why the
+  term was gone the very first time — later taps on it (or on other
+  references to the same term, once it had already been noticed once)
+  silently did nothing beyond the warning marker. Now explains every
+  time.
 - New: a symbol's own ink (its name, used to identify and reference it)
   and its "definition content" — separate ink explaining what the
   symbol actually means — are now two distinct things. Lasso new ink

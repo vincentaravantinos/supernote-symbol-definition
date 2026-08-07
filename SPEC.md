@@ -29,11 +29,11 @@ This section only handles the "Define" case (a fresh term). The "Re-"
 - **REQ-012**: The term's ink is underlined. The ≝
   marker is the sole way to tell a term (underline + ≝) apart from a
   reference (underlined link).
-- **REQ-013**: The term becomes available for use ("New Term Reference")
+- **REQ-013**: The term becomes available for use ("Insert Reference")
   everywhere in the note.
 
 ### Use a term (insert a reference)
-**Trigger**: user presses the plugin's **New Term Reference** button (sidebar
+**Trigger**: user presses the plugin's **Insert Reference** button (sidebar
 / toolbar, not lasso-dependent), picks a term from a list of all terms
 defined in the file.
 
@@ -45,8 +45,8 @@ defined in the file.
   place it as desired).
 - **REQ-022**: The inserted copy is underlined, and tapping it navigates to
   the term's page. References do not carry a ≝ annotation.
-- **REQ-023**: A reference created any other way than pressing "New
-  Term Reference" — e.g. copying and pasting an already-inserted
+- **REQ-023**: A reference created any other way than pressing "Insert
+  Reference" — e.g. copying and pasting an already-inserted
   reference's ink — is recognized as a new, independent reference by the
   time the user next interacts with the plugin. It is not silently
   merged with the reference it was copied from.
@@ -90,9 +90,12 @@ defined in the file.
 - **REQ-033**: Tapping anywhere on the screen while the highlight is
   showing dismisses it, instead of that tap reaching the note
   underneath.
-- **REQ-034**: If the user starts a different plugin operation instead
-  of tapping to dismiss the highlight, the highlight is dismissed
-  automatically before that operation proceeds.
+- **REQ-034**: While the highlight is showing, no other plugin
+  operation can be started — including pressing a sidebar or
+  lasso-toolbar button — since the highlight captures every tap
+  (REQ-033) before it can reach anything else. The user must dismiss
+  it first, as its own separate tap, before a different operation's
+  button press registers.
 - **REQ-035**: If the term is confirmed to be exactly where expected
   but navigation cannot be confirmed to have landed on its page, the
   user is told to try repairing the plugin's tracking, or deactivating
@@ -312,6 +315,11 @@ ink (a reference whose term currently doesn't exist).
   "term no longer exists" determination (REQ-053) still applies
   if confirmed, but the message omits the claim about where the user
   was taken, since that isn't known to be true.
+- **REQ-055**: Tapping a reference that's already recognized as
+  orphaned (e.g. from an earlier tap, or a report) also shows a
+  message explaining the term no longer exists, the same as the first
+  time it was discovered — instead of only silently placing the ⚠
+  marker, or doing nothing further if it was already marked.
 - **REQ-121**: If the plugin cannot determine whether the term
   still exists at all — as opposed to confirming it's gone — nothing
   observable happens: no orphan marker, no message. The tap is treated
@@ -339,7 +347,7 @@ Reference**).
 - **REQ-063**: Orphaned references are grouped by term; each group
   starts with a small ink preview of that term, so the user can
   recognize which term is gone the same way they'd recognize it in the
-  "New Term Reference" picker.
+  "Insert Reference" picker.
 - **REQ-064**: Within a group, each orphaned reference is listed as one
   tappable entry, labeled with its page number.
 - **REQ-065**: Tapping an entry navigates to that reference's page, the

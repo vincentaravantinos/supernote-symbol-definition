@@ -95,3 +95,6 @@
 | [CR-021](CRS/CR-021.md) | CR   | Done   | "Busy — please wait." notice dismisses itself instead of requiring an OK tap            |
 | [CR-026](CRS/CR-026.md) | CR   | Not pursued | Self-heal a symbol's definition content when its ink relocates to a different page |
 | [B-070](BUGS/B-070.md)  | Bug  | Fixed  | A tap right after a plugin operation closes could silently do nothing — no message, no fast fail                 |
+| [CR-042](CRS/CR-042.md) | CR   | Done   | Extend CR-041's reference-underline padding dot to the redefine/rename rebuild path                               |
+| [CR-043](CRS/CR-043.md) | CR   | Done   | Rename "New Term Reference" button to "Insert Reference"                                                          |
+| [B-071](BUGS/B-071.md)  | Bug  | Fixed  | A hung native getCurrentPageNum() call could permanently wedge every tap; orphan-tap message only showed once per symbol |
