@@ -56,12 +56,12 @@ defined in the file.
 - **REQ-025**: Opening the picker (REQ-020) takes no more than a few
   seconds for a note with a handful of defined terms.
 - **REQ-031**: A "Working…" indicator is shown for the duration of any
-  plugin operation that may take a noticeable moment before completing
-  (e.g. opening this picker, generating an orphan report) — without
-  feedback, the user cannot tell that apart from a stuck/broken plugin.
-  Fast operations (e.g. going to a term) are not expected to show
-  one — except when REQ-130's check itself runs (the term wasn't
-  where expected), which follows REQ-104 like any other scan.
+  plugin operation, including a normal tap-to-navigate — without
+  feedback, even a near-instant completion is indistinguishable from a
+  stuck/broken plugin. For a fast operation this is just a brief flash;
+  for one that takes longer (e.g. opening the picker, generating an
+  orphan report, or REQ-130's check when it runs) it stays up for the
+  duration, following REQ-104 like any other scan.
 - **REQ-103**: If the user presses a button while another operation is
   genuinely still running, a brief "Busy — please wait." notice tells
   them so and then goes away on its own — the user isn't required to

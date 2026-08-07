@@ -267,6 +267,11 @@
   already existed, now called out for users.
 
 ### Bug fixes
+- **B-073**: A narrow term's reference underline now widens visibly,
+  same as any other term's. Root cause: the padding dot's offset from
+  the term's own ink was scaled by the term's own width, so it shrank
+  toward zero for narrow terms. Fixed with a fixed offset instead,
+  dialed in on-device against both narrow and normal-width terms.
 - **B-072**: Recovering an orphaned term, then later inserting a fresh
   reference from it, no longer produces an underline that's visibly
   wider/differently placed than any other reference's. Root cause:

@@ -99,3 +99,4 @@
 | [CR-043](CRS/CR-043.md) | CR   | Done   | Rename "New Term Reference" button to "Insert Reference"                                                          |
 | [B-071](BUGS/B-071.md)  | Bug  | Fixed  | A hung native getCurrentPageNum() call could permanently wedge every tap; orphan-tap message only showed once per symbol |
 | [B-072](BUGS/B-072.md)  | Bug  | Fixed  | CR-041's padding dot lands in a visibly different spot across repeated insertions of the same term                |
+| [B-073](BUGS/B-073.md)  | Bug  | Fixed  | Reference padding dot barely widens the underline for a narrow symbol (width-scaled offset too small)           |

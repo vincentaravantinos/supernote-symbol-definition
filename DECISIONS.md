@@ -1364,3 +1364,28 @@ terms (ones that already have an extra dot baked into their own ink
 from a past recovery). Explicitly out of scope per user direction —
 this fix only stops new corruption; existing corrupted terms are left
 as-is.
+
+## 2026-08-07 — B-073: fixed (not width-scaled) padding-dot offset, dialed in on-device to 900 EMR (~106px)
+
+**Decision**: `buildRefPaddingDotEl`'s `padOffset` — how far the
+padding dot sits from the term's own ink, which is what actually
+widens the reference underline — is a fixed constant, not scaled by
+the term's own on-screen width. Scaling shrank the offset toward zero
+for narrow terms, making the widening imperceptible for them (B-073).
+
+**Alternative rejected**: keep some form of proportional scaling
+(e.g. relative to term width, or a minimum-plus-proportional hybrid).
+Rejected on the same grounds as the original bug — anything tied to
+the term's own size reintroduces the same failure mode at some size
+extreme, just moved. A fixed offset is simpler and was already the
+project's real intent (CR-041 wanted a small, roughly constant
+underline pad, not a proportional one).
+
+**Tuning, on-device (no formula derived it — same as CR-041 itself)**:
+400 (the old formula's zero-bbox fallback, never itself visually
+validated) → ~47px, too tight. 2000 → ~236px on a 74px-wide term, way
+too much. Split the difference at 900 (~106px) — confirmed good on
+both a narrow and a normal-width term. `pxToEmrY` (screen-px → EMR-Y)
+was ~8.456 on the test device/page; not assumed stable across
+devices/pages, so this constant may need revisiting if it's ever
+reported off on a different device.

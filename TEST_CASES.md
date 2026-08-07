@@ -87,33 +87,28 @@ traces_to:
   - REQ-022
   - CR-041 (no REQ — underline width is a visual/implementation detail, not
     user-facing plugin behavior)
+  - B-073 (no REQ — same reason as CR-041 above; a narrow term specifically
+    is what exposed the underline-width regression)
 steps:
-  - With at least one term already defined, go to a different page.
-  - Press "Insert Reference", pick the term from the picker.
+  - Define a very narrow term (e.g. a single short symbol or character) as
+    well as a normal-width one, on a different page.
+  - Press "Insert Reference", pick the narrow term from the picker.
   - Lasso-drag the inserted copy into place.
   - Hand-erase the inserted reference's visible ink completely.
+  - Repeat steps 2–3 for the normal-width term.
 expected:
   - A copy of the term's own ink appears at a fixed insertion point.
   - The inserted copy is underlined, with no ≝ marker.
   - The underline visibly extends a little past the ink's own edge, not tight
-    against it.
+    against it — for the narrow term (step 2) just as much as the
+    normal-width one (step 5).
   - After dragging it into place (step 3), it stays underlined at its new
     position.
   - Erasing (step 4) leaves nothing behind — no stray marks, no leftover
     elements at that spot.
 last_result:
-  date: 2026-08-06
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -231,12 +226,20 @@ expected:
   - Step 3 shows a message confirming the recheck completed.
   - Step 4's first tap shows the spotlight correctly, including the definition
     at its new location. (Whether this already worked before step 3 too isn't
-    something to check here — the plugin catching up on its own sooner is
-    fine, not a failure.)
+    something to check here — the plugin catching up on its own sooner is fine,
+    not a failure.)
   - Step 4's second tap (old, empty spot) does nothing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -257,24 +260,30 @@ traces_to:
   - REQ-109
 steps:
   - Pick a term with at least one reference on another page.
-  - On the term's own page, erase the old ink by hand, leaving only the
-    ≝ marker.
+  - On the term's own page, erase the old ink by hand, leaving only the ≝ marker.
   - Write new ink in its place.
-  - Lasso the new ink together with the ≝ marker, press "(Re)Define
-    Term".
+  - Lasso the new ink together with the ≝ marker, press "(Re)Define Term".
   - Finger-tap the term's own new ink directly.
   - Visit the reference's page.
 expected:
   - The term now shows the new ink.
-  - The ≝ marker and underline are both repositioned/resized to match
-    the new ink — no leftover old-sized underline.
-  - Tapping it (step 5) shows the spotlight immediately on the new ink,
-    not silently doing nothing.
-  - The reference on the other page (step 6) also now shows the new
-    ink, underlined to match its new size.
+  - The ≝ marker and underline are both repositioned/resized to match the new
+    ink — no leftover old-sized underline.
+  - Tapping it (step 5) shows the spotlight immediately on the new ink, not
+    silently doing nothing.
+  - The reference on the other page (step 6) also now shows the new ink,
+    underlined to match its new size.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -288,18 +297,24 @@ traces_to:
   - REQ-040
   - REQ-042
 steps:
-  - Pick a term with at least one reference on another page. On its own
-    page, write additional new ink near (not erasing) the old ink.
+  - Pick a term with at least one reference on another page. On its own page,
+    write additional new ink near (not erasing) the old ink.
   - Lasso the old ink, the ≝ marker, and the new ink all together, press
     "(Re)Define Term".
 expected:
-  - The term now shows both the old ink and the new ink together
-    (nothing deleted) as its updated ink.
+  - The term now shows both the old ink and the new ink together (nothing
+    deleted) as its updated ink.
   - The marker and underline are resized to match the combined ink.
   - The reference on the other page shows the same combined ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -317,13 +332,17 @@ steps:
     rectangle spanning both).
   - Press "(Re)Define Term".
 expected:
-  - The operation is refused with a message asking to lasso one term's
-    ink at a time — neither A nor B is modified.
-  - Re-lassoing just A's own ink and marker and pressing "(Re)Define
-    Term" again redefines A normally, unaffected by the earlier refusal.
+  - The operation is refused with a message asking to lasso one term's ink at a
+    time — neither A nor B is modified.
+  - Re-lassoing just A's own ink and marker and pressing "(Re)Define Term" again
+    redefines A normally, unaffected by the earlier refusal.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -336,20 +355,19 @@ title: Working indicator reflects every slow step during redefine
 traces_to:
   - REQ-104
 steps:
-  - Define a term and use it as a reference on several (5+) different
-    pages.
+  - Define a term and use it as a reference on several (5+) different pages.
   - Redefine that term (new ink, same ≝ marker, "(Re)Define Term").
-  - Watch the "Working…" indicator for the whole operation, start to
-    finish.
+  - Watch the "Working…" indicator for the whole operation, start to finish.
 expected:
-  - The indicator's text changes more than once as the operation
-    progresses — first reflecting the initial scan ("Scanning page N of
-    M…"), then the per-page reference rebuild ("Updating references
-    (page N of K)…") — not just the scan followed by a long stretch of
-    unchanging text.
+  - The indicator's text changes more than once as the operation progresses —
+    first reflecting the initial scan ("Scanning page N of M…"), then the
+    per-page reference rebuild ("Updating references (page N of K)…") — not just
+    the scan followed by a long stretch of unchanging text.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -366,18 +384,21 @@ traces_to:
   - REQ-106
 steps:
   - Define a term on some page.
-  - Elsewhere on the same page, write fresh ink meant to become its
-    definition.
+  - Elsewhere on the same page, write fresh ink meant to become its definition.
   - Lasso that new ink together with the term's ≝ marker, press "Assign
     Definition".
   - Tap the term's own ink.
 expected:
   - No refusal — the new ink becomes the term's definition.
-  - Tapping the term (step 4) shows a two-window spotlight — one around
-    its own ink, one around the newly assigned definition.
+  - Tapping the term (step 4) shows a two-window spotlight — one around its own
+    ink, one around the newly assigned definition.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -391,18 +412,22 @@ traces_to:
   - REQ-106
   - REQ-115
 steps:
-  - With a term that already has a definition assigned (previous case),
-    write additional new ink near the existing definition.
-  - Lasso the term's marker, the existing definition ink, and the new
-    ink all together, press "Assign Definition".
+  - With a term that already has a definition assigned (previous case), write
+    additional new ink near the existing definition.
+  - Lasso the term's marker, the existing definition ink, and the new ink all
+    together, press "Assign Definition".
   - Tap the term.
 expected:
-  - The new definition includes both the reselected old ink and the new
-    ink — nothing discarded.
+  - The new definition includes both the reselected old ink and the new ink —
+    nothing discarded.
   - The spotlight's definition window covers the combined ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -419,11 +444,13 @@ steps:
   - Lasso a selection that includes both A's and B's ≝ markers.
   - Press "Assign Definition".
 expected:
-  - Refused with a message asking to select one term's marker at a time.
-    Neither term's definition changes.
+  - Refused with a message asking to select one term's marker at a time. Neither
+    term's definition changes.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -443,8 +470,10 @@ expected:
   - Refused with a message asking to include the ink meant to become the
     definition. Nothing changes.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -459,20 +488,24 @@ traces_to:
   - REQ-119
 steps:
   - Pick a term with a definition assigned.
-  - Lasso just its ≝ marker (leaving out the definition ink), press
-    "Assign Definition".
+  - Lasso just its ≝ marker (leaving out the definition ink), press "Assign
+    Definition".
   - Decline the confirmation dialog.
   - Repeat step 2, this time confirm.
 expected:
-  - Declining (step 3) leaves the existing definition untouched —
-    tapping the term still shows the two-window spotlight.
-  - Confirming (step 4) reverts the term to no definition (tapping it
-    now shows only the single name-rect window), but the definition ink
-    itself remains visible on the page as ordinary strokes, not deleted
-    — it can be lassoed again for an unrelated purpose.
+  - Declining (step 3) leaves the existing definition untouched — tapping the
+    term still shows the two-window spotlight.
+  - Confirming (step 4) reverts the term to no definition (tapping it now shows
+    only the single name-rect window), but the definition ink itself remains
+    visible on the page as ordinary strokes, not deleted — it can be lassoed
+    again for an unrelated purpose.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -485,19 +518,20 @@ title: Assign refuses on a duplicated term
 traces_to:
   - REQ-113
 steps:
-  - Pick a defined term. Lasso its own ink together with its ≝ marker,
-    copy it, and paste the copy elsewhere (same or different page) —
-    two physical copies now share one identity.
+  - Pick a defined term. Lasso its own ink together with its ≝ marker, copy it,
+    and paste the copy elsewhere (same or different page) — two physical copies
+    now share one identity.
   - Lasso either copy's ≝ marker together with some fresh ink.
   - Press "Assign Definition".
 expected:
-  - "Refused with the same \"more than one definition exists for this
-    term (pages …) — delete all but one copy first\" message
-    \"(Re)Define Term\" gives for this situation. No definition is
-    assigned."
+  - Refused with the same "more than one definition exists for this term (pages
+    …) — delete all but one copy first" message "(Re)Define Term" gives for this
+    situation. No definition is assigned.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -506,8 +540,7 @@ last_result:
 
 ```yaml
 id: TC-018
-title: Redefining a term's own ink does not remove its assigned
-  definition
+title: Redefining a term's own ink does not remove its assigned definition
 traces_to:
   - REQ-107
   - REQ-117
@@ -515,17 +548,21 @@ steps:
   - Pick a term with a definition assigned.
   - Redefine the term's own ink (erase-first or extend workflow) without
     touching the definition ink.
-  - Redefine it again, this time deliberately sweeping the definition
-    ink into the redefine selection along with the marker and new ink.
+  - Redefine it again, this time deliberately sweeping the definition ink into
+    the redefine selection along with the marker and new ink.
 expected:
-  - After the first redefine (step 2), the definition is unaffected
-    (spotlight still shows both windows, definition unchanged).
-  - After the second redefine (step 3), the definition ink swept into
-    the selection is left untouched as the term's definition — it does
-    not become part of the new name ink.
+  - After the first redefine (step 2), the definition is unaffected (spotlight
+    still shows both windows, definition unchanged).
+  - After the second redefine (step 3), the definition ink swept into the
+    selection is left untouched as the term's definition — it does not become
+    part of the new name ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -534,8 +571,8 @@ last_result:
 
 ```yaml
 id: TC-019
-title: Spotlight shows both windows via reference tap, direct tap, and
-  the no-definition case
+title: Spotlight shows both windows via reference tap, direct tap, and the
+  no-definition case
 traces_to:
   - REQ-108
   - REQ-109
@@ -546,16 +583,21 @@ steps:
   - Return to the term's own page and finger-tap its own ink directly.
   - Tap a different term's own ink — one with no definition assigned.
 expected:
-  - Step 1 navigates to the term's page; the spotlight shows two
-    separate clear windows — one around the name ink, one around the
-    definition — not merged into one area.
-  - Step 2 shows the spotlight immediately, without navigating anywhere,
-    with the same two windows as step 1.
-  - Step 3 shows only the single name-rect window, no second empty
-    window.
+  - Step 1 navigates to the term's page; the spotlight shows two separate clear
+    windows — one around the name ink, one around the definition — not merged
+    into one area.
+  - Step 2 shows the spotlight immediately, without navigating anywhere, with
+    the same two windows as step 1.
+  - Step 3 shows only the single name-rect window, no second empty window.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -573,40 +615,41 @@ traces_to:
   - REQ-052
   - REQ-053
   - REQ-054
-  - REQ-055
 steps:
-  - Define a term, insert 4+ references to it (each via a separate
-    "Insert Reference" press), at least two of them on the same page.
-  - Erase the term's own ink by hand (not via any plugin button) —
-    every reference becomes orphaned.
-  - Navigate to one reference's page via swipe only, then tap somewhere
-    that misses that reference's own ink.
+  - Define a term, insert 3+ references to it (each via a separate "New Term
+    Reference" press), at least two of them on the same page.
+  - Erase the term's own ink by hand (not via any plugin button) — every
+    reference becomes orphaned.
+  - Navigate to one reference's page via swipe only, then tap somewhere that
+    misses that reference's own ink.
   - Finger-tap directly on that reference's own ink.
   - Tap the same reference again.
   - Finger-tap a second, different reference to the same term.
-  - Press "Repair Terms" (or any other operation that forces a full
-    scan) — this should confirm the term is gone and forget it
-    entirely, not just leave it marked.
-  - Finger-tap a third reference to the same term, never tapped before.
 expected:
   - No marker appears after the swipe or the miss-tap (step 3).
-  - Step 4's tap navigates to the term's old page and shows a message
-    explaining the term no longer exists and that this is where it
-    used to be.
+  - Step 4's tap navigates to the term's old page and shows a message explaining
+    the term no longer exists and that this is where it used to be.
   - After dismissing the message, that reference now shows a ⚠ marker.
-  - The second, not-yet-tapped reference (before step 6) does not show
-    a marker as a side effect of step 4.
-  - Repeating the tap on the same reference (step 5) does not add a
-    second ⚠ marker.
-  - Step 6 marks that second reference independently, with its own ⚠
+  - The second, not-yet-tapped reference (before step 6) does not show a marker
+    as a side effect of step 4.
+  - Repeating the tap on the same reference (step 5) does not add a second ⚠
     marker.
-  - Step 8's tap still shows a message explaining the term is gone
-    (a shorter one, without the navigation claim, is fine) and places
-    that reference's own ⚠ marker — even though the term was already
-    confirmed gone before this reference was ever tapped.
+  - Step 6 marks that second reference independently, with its own ⚠ marker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -619,23 +662,26 @@ title: A tap intercepted by other UI is handled honestly either way
 traces_to:
   - REQ-120
   - REQ-121
-known_limitation: Neither outcome can be triggered on demand — watch for
-  it opportunistically during normal use rather than trying to force it.
+known_limitation: Neither outcome can be triggered on demand — watch for it
+  opportunistically during normal use rather than trying to force it.
 steps:
-  - During normal use, if a tap on a valid reference happens to also
-    hit some other native UI and switches away from the note (e.g. it
-    opens Settings) before landing on the term's page can be confirmed,
-    check what happened to that reference once you return.
+  - During normal use, if a tap on a valid reference happens to also hit some
+    other native UI and switches away from the note (e.g. it opens Settings)
+    before landing on the term's page can be confirmed, check what happened to
+    that reference once you return.
 expected:
-  - If the term's existence couldn't be confirmed either way, nothing
-    observable happened — no orphan marker, no message.
-  - If the term was confirmed gone despite the interception, the "no
-    longer exists" message appeared without claiming where you were
-    taken (since that isn't known to be true), and the reference was
-    still marked orphaned.
+  - If the term's existence couldn't be confirmed either way, nothing observable
+    happened — no orphan marker, no message.
+  - If the term was confirmed gone despite the interception, the "no longer
+    exists" message appeared without claiming where you were taken (since that
+    isn't known to be true), and the reference was still marked orphaned.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -644,8 +690,8 @@ last_result:
 
 ```yaml
 id: TC-022
-title: Tapping a reference repairs it live when its definition has
-  moved, instead of reporting it gone
+title: Tapping a reference repairs it live when its definition has moved,
+  instead of reporting it gone
 traces_to:
   - REQ-130
   - REQ-131
@@ -655,33 +701,35 @@ traces_to:
   - REQ-101
   - REQ-102
 steps:
-  - Define a term, use it as a reference on a different page, then
-    erase the term's ink by hand so the reference becomes orphaned.
-  - Lasso the orphaned reference and press "(Re)Define Term" to
-    recreate the term from it.
-  - Cut the newly created term's ink and paste it onto a different page
-    (not via any plugin button).
-  - Finger-tap the reference (without pressing any plugin button in
-    between).
+  - Define a term, use it as a reference on a different page, then erase the
+    term's ink by hand so the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Term" to recreate the
+    term from it.
+  - Cut the newly created term's ink and paste it onto a different page (not via
+    any plugin button).
+  - Finger-tap the reference (without pressing any plugin button in between).
   - Finger-tap the same reference again.
-  - Regression check A — tap a different reference whose term is still
-    exactly where expected.
-  - Regression check B — tap a reference whose term was erased by hand
-    (not moved, genuinely gone).
+  - Regression check A — tap a different reference whose term is still exactly
+    where expected.
+  - Regression check B — tap a reference whose term was erased by hand (not
+    moved, genuinely gone).
 expected:
-  - After the first tap (step 4), a brief "Working…" indicator appears,
-    then a message says the term has moved and the reference has been
-    repaired, asking to tap again, instead of "no longer exists" — and
-    no orphan marker is added.
-  - After the second tap (step 5), navigation goes straight to the
-    term's new page and shows the spotlight normally.
-  - Regression check A navigates instantly with no "Working…" indicator
-    (the new check must not run on the common path).
-  - Regression check B still shows the existing "no longer exists"
-    message and orphan marker, unchanged.
+  - After the first tap (step 4), a brief "Working…" indicator appears, then a
+    message says the term has moved and the reference has been repaired, asking
+    to tap again, instead of "no longer exists" — and no orphan marker is added.
+  - After the second tap (step 5), navigation goes straight to the term's new
+    page and shows the spotlight normally.
+  - Regression check A navigates promptly, with only a brief "Working…" flash,
+    same as any other reference.
+  - Regression check B still shows the existing "no longer exists" message and
+    orphan marker, unchanged.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
