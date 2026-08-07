@@ -209,12 +209,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   // B-064: a picker/message/confirm/highlight is genuinely open, awaiting
   // a tap of its own, even though isBusy() reads false (deliberately
-  // released while awaiting input, REQ-034-style). Letting a tap that
-  // also lands on a definition/reference proceed here would clobber that
-  // pending state's view — abandoning its promise mid-interaction, which
-  // desyncs React Native's own touch-gesture responder (confirmed via
-  // logcat: "Got DOWN touch before receiving UP or CANCEL from last
-  // gesture"). Defer to whatever's already pending instead.
+  // released while awaiting input). Letting a tap that also lands on a
+  // definition/reference proceed here would clobber that pending state's
+  // view — abandoning its promise mid-interaction, which desyncs React
+  // Native's own touch-gesture responder (confirmed via logcat: "Got DOWN
+  // touch before receiving UP or CANCEL from last gesture"). Defer to
+  // whatever's already pending instead.
   if (isAwaitingInput()) {
     console.log(`${LOG} [B-070] onMotionUp: isAwaitingInput guard bailed`);
     return;
@@ -223,6 +223,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   await ensurePageLoaded(filePath, page);
 
   const hit = hitTest(page, x, y);
+  console.log(`${LOG} [B-071] onMotionUp: hitTest ${hit ? `matched ref=${hit.refId} sym=${hit.symbolId}` : 'missed'}`);
   if (!hit) {
     // CR-019: mark only the specific orphaned reference that was tapped,
     // not a whole-page scan. Every touch runs through this listener
@@ -232,9 +233,31 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     // page. Skip while something else is busy so this never races a
     // foreground operation's own native writes.
     const orphanHit = !isBusy() && hitTestOrphan(page, x, y);
+    console.log(`${LOG} [B-071] onMotionUp: hitTestOrphan ${orphanHit ? `matched ref=${orphanHit.refId} sym=${orphanHit.symbolId}` : 'missed'} isBusy=${isBusy()}`);
     if (orphanHit) {
-      markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.strokeNumInPages)
-        .catch(e => console.error(`${LOG} markOrphanInstance error`, e));
+      // REQ-055: this symbol is already known gone (removed from the
+      // table by an earlier scan) — hitTest above can never match it
+      // again, so without this branch showing its own message, a
+      // reference could permanently lose the "term no longer exists"
+      // message on every tap after the first time the table forgot it,
+      // even though the marker keeps getting (harmlessly) re-checked.
+      // insertWarnText (via markOrphanInstance) already no-ops on an
+      // existing marker (REQ-052), so calling it every tap is safe.
+      _highlightInFlight = true;
+      (async () => {
+        const busyToken = acquireBusy();
+        if (busyToken === false) return; // another operation in progress — skip this tap
+        showBusy();
+        try { await PluginManager.showPluginView(); } catch {}
+        try {
+          await markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.strokeNumInPages);
+        } catch (e) {
+          console.error(`${LOG} markOrphanInstance error`, e);
+        } finally {
+          releaseBusy(busyToken);
+        }
+        await showResultMessage('This term no longer exists.', true);
+      })().finally(() => { _highlightInFlight = false; });
       return;
     }
 
@@ -289,9 +312,11 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     } catch (e) {
       console.error(`${LOG} navigateToDefinition error`, e);
     } finally {
-      // Release now, before the highlight-wait below (CR-018) — REQ-034
-      // requires other operations to proceed normally, without a "Busy"
-      // message, while the highlight is still showing.
+      // Release now, before the highlight-wait below (CR-018) — not so a
+      // button can interrupt the highlight while it's actively showing
+      // (REQ-034: it can't, confirmed on-device), but so that if the view
+      // is later torn down without our JS knowing (screen sleep, B-039)
+      // and a button is pressed afterward, it doesn't see a stale "Busy".
       releaseBusy(busyToken);
     }
     try {
@@ -390,7 +415,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
+  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
   const busyToken = acquireBusy();
   if (busyToken === false) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
@@ -676,7 +701,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
 export async function handleSidebarButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
+  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
@@ -736,7 +761,7 @@ export async function handleSidebarButton(): Promise<void> {
 
 export async function handleInspectOrphansButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
+  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
@@ -781,7 +806,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
 
 export async function handleRepairButton(): Promise<void> {
   cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: preempt whatever is pending (picker/message/confirm/highlight), not just a lingering highlight (REQ-034)
+  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);

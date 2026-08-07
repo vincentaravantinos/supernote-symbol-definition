@@ -9,6 +9,20 @@ import {showHighlight, cancelPending, setIdle} from './pickerBridge';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
+// B-071: getCurrentPageNum() can hang indefinitely (never resolve, not
+// even reject) rather than fail fast — confirmed on-device: one hung
+// call left pollForPage's await stuck forever, which meant its caller's
+// _highlightInFlight guard never cleared, silently wedging every tap
+// after that until the plugin was restarted. Same class of protection
+// getElementsTimeout (symbolTable.ts) already has for getElements, for
+// the identical reason — applied here too, not previously.
+function getCurrentPageNumTimeout(): Promise<any> {
+  return Promise.race([
+    PluginCommAPI.getCurrentPageNum(),
+    new Promise<{success: false}>(resolve => setTimeout(() => resolve({success: false}), 10000)),
+  ]);
+}
+
 // B-052: reports whether it actually landed, instead of swallowing a
 // timeout into a bare warning — callers need to know this to decide
 // whether a highlight/message can honestly reference "this page."
@@ -27,7 +41,7 @@ async function pollForPage(targetPage: number, maxPolls = 5): Promise<boolean> {
   // native IPC log noise, which proved too indirect to read reliably.
   const startedAt = Date.now();
   for (let i = 0; i < maxPolls; i++) {
-    const res: any = await PluginCommAPI.getCurrentPageNum();
+    const res: any = await getCurrentPageNumTimeout();
     if (res?.success && res.result === targetPage) {
       console.log(`${LOG} [B-070] pollForPage: succeeded at i=${i} elapsedMs=${Date.now() - startedAt} target=${targetPage}`);
       return true;
@@ -159,8 +173,12 @@ async function computeSpotlightRects(
 let _hlGeneration = 0;
 
 // Navigate to defPage and wait for arrival. Callers should release any busy
-// token right after this returns — REQ-034 requires other operations to
-// proceed normally (no "Busy" message) while a highlight is still showing.
+// token right after this returns — not so a button press can interrupt an
+// actively-showing highlight (REQ-034: it can't, the overlay blocks all
+// touches including native buttons, confirmed on-device), but so that if
+// the view is later torn down without our JS knowing (e.g. screen sleep,
+// B-039) and the user presses a button afterward, that press doesn't see a
+// stale "Busy" state left over from this call.
 // Returns whether it actually landed (B-052) — reloadFile/sweepHLOnPage
 // still always run regardless, since they're harmless either way.
 export async function navigateToDefinition(filePath: string, defPage: number): Promise<boolean> {
@@ -257,16 +275,28 @@ export async function showSymbolSpotlightAndAwaitDismiss(
   return true;
 }
 
-// Called from toolbar button handlers (alongside cleanupOrphanedPicker) so a
-// pending picker/message/confirm/highlight doesn't block or interfere with a
-// newly started operation (REQ-034, generalized beyond just the highlight
-// case — B-064: a button press must preempt whatever's pending the same way
-// a tap must defer to it, or the clobber this guards against just happens
-// the other way around instead). The generation bump is highlightManager's
-// own guard (separate from pickerBridge's state) so a highlight's superseded
+// Called from toolbar button handlers (alongside cleanupOrphanedPicker).
+// NOT reachable by a button press interrupting an actively-showing
+// picker/message/confirm/highlight (REQ-034: the overlay blocks all
+// touches once it's actually rendered, including this very button —
+// confirmed on-device). Two scenarios where this *does* run instead:
+// (1) B-039 — the native host tore down the plugin's view without
+// telling our JS (confirmed mechanism: screen sleep/wake), orphaning
+// whatever was pending; the next button press reaches normally, since the
+// blocking overlay is genuinely gone by then, and must clear that stale
+// state before proceeding. (2) B-064's original scenario — a single tap
+// dispatches to both a button's press handler and the motion listener
+// nearly simultaneously (no built-in mutual exclusion between plugin
+// entry points, confirmed in SDK_DOC.md), so the motion listener's own
+// reaction can start racing a button-driven operation from the very same
+// tap, before either view has fully rendered/attached. Either way, a
+// deliberate new operation must cancel whatever's pending rather than
+// silently clobber it. The generation bump is highlightManager's own
+// guard (separate from pickerBridge's state) so a highlight's superseded
 // cleanup can't race the newly-started operation (same class as B-039);
-// cancelPending() is a strict superset of the old dismissHighlight() call —
-// it resolves the highlight too, alongside the other three pending states.
+// cancelPending() is a strict superset of the old dismissHighlight() call
+// — it resolves the highlight too, alongside the other three pending
+// states.
 export function preemptPending(): void {
   _hlGeneration++;
   cancelPending();
