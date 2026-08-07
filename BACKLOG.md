@@ -17,8 +17,8 @@
 | [B-074](BUGS/B-074.md)  | Bug  | Parked  | Freshly inserted reference sometimes has no Link — not reliably reproducible, Repair Terms fixes it after the fact |
 | [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                                               |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
-| [CR-044](CRS/CR-044.md) | CR   | Logged  | Unify the three overlapping "supersede stale async work" mechanisms — deliberately deferred to after v0.1.0 ships |
-| [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v0.1.0 ships |
+| [CR-044](CRS/CR-044.md) | CR   | Logged  | Unify the three overlapping "supersede stale async work" mechanisms — deliberately deferred to after v1.0.0 ships |
+| [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v1.0.0 ships |
 
 ---
 

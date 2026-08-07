@@ -1,6 +1,6 @@
 # Changes
 
-## v0.1.0
+## v1.0.0
 
 First release. Term Definition lets you mark handwriting — a word,
 phrase, or math/code notation — as a term, reference it anywhere else in
