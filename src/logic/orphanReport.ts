@@ -8,7 +8,7 @@ import {
 } from '../constants';
 import {OrphanGroup, PageSize} from '../model/types';
 import {buildReportTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {resolveRefInstanceOnPage, resolveReflinkInstanceStrokes} from './resolve';
 import {findOrphanedReferences} from './symbolTable';
 import {checkOrphanedRefs} from './orphanWarning';
@@ -153,6 +153,63 @@ export function groupHeight(group: OrphanGroup): number {
   return REPORT_PREVIEW_HEIGHT + group.refs.length * REPORT_ROW_HEIGHT + REPORT_GROUP_GAP;
 }
 
+// Shared by orphan/usages reports (B-030): races removeNotePage against a
+// timeout so a hung native call can't hang the whole operation. `success`
+// is distinct from `timedOut` — a normal (non-hung) native failure isn't a
+// timeout, and callers must not treat "didn't time out" as "succeeded".
+export async function removeReportPageWithTimeout(
+  filePath: string, page: number,
+): Promise<{timedOut: boolean; success: boolean}> {
+  const removeRes: any = await Promise.race([
+    PluginFileAPI.removeNotePage(filePath, page),
+    new Promise<{success: false; timedOut: true}>(resolve =>
+      setTimeout(() => resolve({success: false, timedOut: true}), 10000)),
+  ]);
+  console.log(`${LOG} removeReportPageWithTimeout: settled`, removeRes);
+  return {timedOut: !!(removeRes as any)?.timedOut, success: !!removeRes?.success};
+}
+
+// Shared by orphan/usages reports: removes an existing report page, if any.
+// Split from appendFreshReportPage below (rather than one combined
+// function) because generateOrphanReport needs other work — the orphan
+// marking loop — to happen between the removal and the fresh insert.
+// Returns false only when a removal was actually attempted and failed —
+// callers must not proceed as if the old page is gone (page numbers
+// downstream assume the shift already happened).
+export async function removeOldReportPageIfAny(
+  filePath: string, oldPage: number | null, callerLabel: string,
+): Promise<boolean> {
+  if (oldPage === null) return true;
+  const removeRes: any = await PluginFileAPI.removeNotePage(filePath, oldPage);
+  console.log(`${LOG} ${callerLabel}: removed old report page=${oldPage} success=${removeRes?.success}`);
+  return !!removeRes?.success;
+}
+
+// Shared by orphan/usages reports: appends a fresh page at the note's end,
+// ready for report content. Returns the new page number, or an error
+// message string on failure.
+export async function appendFreshReportPage(filePath: string, callerLabel: string): Promise<number | string> {
+  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  const total: number = totalRes?.result;
+  if (typeof total !== 'number') return 'Could not determine the note’s page count.';
+
+  // Use getNoteSystemTemplates' bare `name` — confirmed working. Its `vUri`/
+  // `hUri` fields, and getNotePageTemplate's device-specific name, both fail
+  // with error 802 (see SDK_DOC.md). Unlike most SDK calls, this one returns
+  // the array directly, not wrapped in {success, result}.
+  const templatesRes: any = await PluginCommAPI.getNoteSystemTemplates();
+  const firstTemplate = Array.isArray(templatesRes) ? templatesRes[0] : templatesRes?.result?.[0];
+  const template: string = firstTemplate?.name;
+  if (!template) return 'Could not determine a page template to use.';
+
+  const insertPageRes: any = await PluginFileAPI.insertNotePage({notePath: filePath, page: total, template});
+  if (!insertPageRes?.success) {
+    console.error(`${LOG} ${callerLabel}: insertNotePage failed`, insertPageRes);
+    return 'Failed to create the report page.';
+  }
+  return total;
+}
+
 // Generates (or replaces) the orphan-report page: a real page appended to
 // the note, grouped by symbol — one ink preview per group (copied from one
 // of that group's own orphaned references) followed by one tappable native
@@ -170,18 +227,9 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
   }
   if (scannedGroups.length === 0) {
     if (oldReportPage !== null) {
-      // [B-030] checkpoint before the call — if this doesn't appear either,
-      // something upstream is the problem, not removeNotePage itself.
-      console.log(`${LOG} generateOrphanReport: [B-030] about to removeNotePage(${oldReportPage})`);
-      const removeRes: any = await Promise.race([
-        PluginFileAPI.removeNotePage(filePath, oldReportPage),
-        new Promise<{success: false; timedOut: true}>(resolve =>
-          setTimeout(() => resolve({success: false, timedOut: true}), 10000)),
-      ]);
-      console.log(`${LOG} generateOrphanReport: [B-030] removeNotePage settled`, removeRes);
-      if ((removeRes as any)?.timedOut) {
-        return 'Timed out removing the previous report page.';
-      }
+      const {timedOut, success} = await removeReportPageWithTimeout(filePath, oldReportPage);
+      if (timedOut) return 'Timed out removing the previous report page.';
+      if (!success) return 'No orphaned references found, but failed to remove the previous report page — please try again.';
       // Unlike the regenerate-with-orphans path, nothing else mutates the
       // note afterward here, so nothing else would trigger a refresh —
       // reload explicitly or the removal doesn't visibly finalize.
@@ -191,7 +239,15 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     return 'No orphaned references found.';
   }
 
-  // Page numbers above were captured before any removal below. Removing a
+  // Removed before computing the page-number shift below — that shift
+  // assumes the removal actually happened, so a failure here must bail
+  // out before anything downstream acts on now-incorrect page numbers
+  // (stale marking, links pointing at the wrong page, a second report
+  // page left alongside the still-existing old one).
+  const removed = await removeOldReportPageIfAny(filePath, oldReportPage, 'generateOrphanReport');
+  if (!removed) return 'Failed to remove the previous report page — please try again.';
+
+  // Page numbers above were captured before the removal above. Removing a
   // single page at oldReportPage shifts every later page down by exactly
   // one — adjust here instead of re-scanning after removal (same result,
   // one scan instead of two).
@@ -201,11 +257,6 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
         ...g,
         refs: g.refs.map(r => r.page > oldReportPage ? {...r, page: r.page - 1} : r),
       }));
-
-  if (oldReportPage !== null) {
-    const removeRes: any = await PluginFileAPI.removeNotePage(filePath, oldReportPage);
-    console.log(`${LOG} generateOrphanReport: removed old report page=${oldReportPage} success=${removeRes?.success}`);
-  }
 
   // Warn every orphan immediately, same as the tap-triggered path — the
   // user shouldn't have to visit and tap each page just to see the marker
@@ -220,31 +271,11 @@ export async function generateOrphanReport(filePath: string): Promise<string> {
     await checkOrphanedRefs(filePath, p, markedPages, totalOrphanPages);
   }
 
-  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
-  const total: number = totalRes?.result;
-  if (typeof total !== 'number') return 'Could not determine the note’s page count.';
+  const pageOrError = await appendFreshReportPage(filePath, 'generateOrphanReport');
+  if (typeof pageOrError === 'string') return pageOrError;
+  const reportPage = pageOrError;
 
-  // Use getNoteSystemTemplates' bare `name` — confirmed working. Its `vUri`/
-  // `hUri` fields, and getNotePageTemplate's device-specific name, both fail
-  // with error 802 (see SDK_DOC.md). Unlike most SDK calls, this one returns
-  // the array directly, not wrapped in {success, result}.
-  const templatesRes: any = await PluginCommAPI.getNoteSystemTemplates();
-  const firstTemplate = Array.isArray(templatesRes) ? templatesRes[0] : templatesRes?.result?.[0];
-  const template: string = firstTemplate?.name;
-  if (!template) return 'Could not determine a page template to use.';
-
-  const insertPageRes: any = await PluginFileAPI.insertNotePage({notePath: filePath, page: total, template});
-  if (!insertPageRes?.success) {
-    console.error(`${LOG} generateOrphanReport: insertNotePage failed`, insertPageRes);
-    return 'Failed to create the report page.';
-  }
-  const reportPage = total;
-
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, reportPage);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, reportPage);
 
   // Cap by whole groups fitting the available vertical space — never split
   // a group's rows across the cutoff.

@@ -1,10 +1,9 @@
 import {PixelRatio} from 'react-native';
-import {PluginFileAPI, PluginCommAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
-import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, sweepHLOnPage} from './resolve';
-import {emrBboxToScreenRect} from './refRectCache';
 import {showHighlight, cancelPending, setIdle} from './pickerBridge';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
@@ -140,11 +139,7 @@ async function computeSpotlightRects(
   page: number,
   symbolId: string,
 ): Promise<SpotlightResult> {
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 

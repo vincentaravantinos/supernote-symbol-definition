@@ -10,8 +10,10 @@ export interface TaggedElement {
 }
 
 // Note: PluginFileAPI.getElements has reversed argument order vs. all other
-// file APIs: getElements(page, notePath) — see SDK_DOC.
-function getElements(filePath: string, page: number) {
+// file APIs: getElements(page, notePath) — see SDK_DOC. Shared here since
+// most logic/*.ts files need it; symbolTable.ts's getElementsTimeout is a
+// distinct, timeout-guarded variant, not a duplicate of this one.
+export function getElements(filePath: string, page: number) {
   return PluginFileAPI.getElements(page, filePath) as Promise<any>;
 }
 

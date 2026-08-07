@@ -1,10 +1,5 @@
 export const LOG = '[TermDefinition]';
 
-export const DEBUG = true;
-export function dlog(...args: any[]): void {
-  if (DEBUG) console.log(...args);
-}
-
 export const BUILD_TAG = 's1r8';
 
 // Lasso-toolbar button (type 2). Also handles redefining an existing term

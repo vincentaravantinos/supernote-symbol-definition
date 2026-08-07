@@ -1,12 +1,12 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {PageSize, SymbolTable} from '../model/types';
+import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
-import {cacheRefRect, emrBboxToScreenRect} from './refRectCache';
+import {cacheRefRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 
 export async function useSymbolAction(
@@ -36,17 +36,12 @@ export async function useSymbolAction(
     return `Term not found on page ${sym.defPage + 1} — it may have been deleted.`;
   }
 
-  // 3. Serialize definition strokes.
   const serialized = await Promise.all(defTagged.map(te => serializeStroke(te.el)));
   const defStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (defStrokes.length === 0) return 'Failed to read term stroke data.';
 
   // 4. Get current page dimensions for EMR placement.
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, currentPage);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, currentPage);
 
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
@@ -102,13 +97,16 @@ export async function useSymbolAction(
   if (controlNums.length > 0) {
     const linkEl = await buildStrokeLinkEl(filePath, currentPage, sym.defPage, controlNums, sym.id, refId);
     if (linkEl) {
-      await PluginFileAPI.insertElements(filePath, currentPage, [linkEl]);
+      // Not gated on .success — unreliable for stroke links specifically
+      // (SDK_DOC.md). Logged unconditionally for a diagnostic trail
+      // without false-positive "failed" claims.
+      const linkInsRes: any = await PluginFileAPI.insertElements(filePath, currentPage, [linkEl]);
+      console.log(`${LOG} useSymbolAction: link insertElements settled`, linkInsRes);
     }
   } else {
     console.warn(`${LOG} useSymbolAction: could not find inserted strokes — link skipped`);
   }
 
-  // 11. Record reference in symbol table.
   await addRef(filePath, sym.id, {page: currentPage, refId});
 
   // 12. Final reload so link + strokes all render.
@@ -128,10 +126,8 @@ export async function useSymbolAction(
     });
   }
 
-  // [B-027] Tagged for correlation with the parked native-crash investigation
-  // — the one recorded crash happened ~6s after this exact line. If it
-  // recurs shortly after, that confirms this action's write tail (the two
-  // reloadFile calls above) as the trigger rather than coincidence.
+  // [B-027] correlates with the parked native-crash investigation — the
+  // one recorded crash happened ~6s after this exact line.
   console.log(`${LOG} useSymbolAction: [B-027] inserted ref=${refId} sym=${sym.id} page=${currentPage}`);
   return null;
 }

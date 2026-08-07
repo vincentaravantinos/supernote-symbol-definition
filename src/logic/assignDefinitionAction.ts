@@ -1,8 +1,7 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {LOG} from '../constants';
-import {PageSize} from '../model/types';
 import {buildDefContentTag} from '../utils/tags';
-import {serializeStroke, buildStroke} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {getOrCreateTable} from './symbolTable';
 import {resolveSymbolElementsOnPage} from './resolve';
 
@@ -38,11 +37,7 @@ export async function assignDefinitionAction(
 
   const oldContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
 
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
 
   // Serialize before any mutations.
   const serialized = await Promise.all(contentStrokes.map(serializeStroke));

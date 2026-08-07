@@ -1,20 +1,16 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG} from '../constants';
-import {OrphanRefLocation, PageSize} from '../model/types';
+import {OrphanRefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
+import {
+  serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
+  emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
+} from '../utils/elementSerializer';
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
-import {resolveSymbolElementsOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {invalidatePage} from './refRectCache';
-import {emrBboxToScreenRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
-
-// Note: PluginFileAPI.getElements has reversed argument order vs. all other
-// file APIs: getElements(page, notePath) — see SDK_DOC.
-function getElements(filePath: string, page: number) {
-  return PluginFileAPI.getElements(page, filePath) as Promise<any>;
-}
 
 // CR-004: recover an orphaned symbol from one of its own still-orphaned
 // references, instead of requiring the user to draw new ink. `sourceStrokes`
@@ -38,7 +34,6 @@ export async function recoverOrphanAction(
     return 'No orphaned references found for this term — it may already have been resolved.';
   }
 
-  // 2. Serialize the source ink.
   const serialized = await Promise.all(sourceStrokes.map(serializeStroke));
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read reference stroke data.';
@@ -59,11 +54,7 @@ export async function recoverOrphanAction(
 
   // 3. Center placement, same math as useSymbolAction's fresh-reference
   // placement (REQ-098/CR-013).
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
@@ -141,19 +132,7 @@ export async function recoverOrphanAction(
   // always on the currently-displayed page).
   let previewPath: string | undefined;
   if (newScreenRect) {
-    try {
-      const lassoRes: any = await PluginCommAPI.lassoElements(newScreenRect);
-      if (lassoRes?.success) {
-        const pluginDir = await PluginManager.getPluginDirPath();
-        if (!pluginDir) throw new Error('no plugin dir');
-        const previewFile = `${pluginDir}/preview_${symbolId}.png`;
-        const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
-        if (prevRes?.success && prevRes.result?.imagePath) previewPath = prevRes.result.imagePath;
-        await PluginCommAPI.setLassoBoxState(2);
-      }
-    } catch (e) {
-      console.warn(`${LOG} recoverOrphanAction: preview capture threw`, e);
-    }
+    previewPath = await captureLassoPreview(newScreenRect, symbolId, 'recoverOrphanAction', true);
   }
 
   // 8. Relink every reference to the new definition page, and clear their ⚠
@@ -181,7 +160,6 @@ export async function recoverOrphanAction(
     previewPath,
   });
 
-  // 10. Final reload.
   await PluginCommAPI.reloadFile();
 
   console.log(`${LOG} recoverOrphanAction: recovered id=${symbolId} defPage=${page} refs=${group.refs.length}`);
@@ -248,8 +226,12 @@ async function relinkRefsOnPage(
   }
 
   // Insert before delete (crash-safe ordering, same as every other write here).
+  // Not gated on .success — unreliable for stroke links specifically
+  // (SDK_DOC.md). Logged unconditionally for a diagnostic trail without
+  // false-positive "failed" claims.
   if (newLinks.length > 0) {
-    await PluginFileAPI.insertElements(filePath, refPage, newLinks);
+    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, newLinks);
+    console.log(`${LOG} relinkRefsOnPage: link insertElements settled`, linkInsRes);
   }
   if (toDelete.size > 0) {
     await PluginFileAPI.deleteElements(filePath, refPage, Array.from(toDelete));

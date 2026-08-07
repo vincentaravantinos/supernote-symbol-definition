@@ -1,10 +1,12 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {PageSize} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
+import {
+  serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
+  emrBboxToScreenRect, getPageSizeOrDefault, capturePreviewPng,
+} from '../utils/elementSerializer';
 import {upsertSymbol} from './symbolTable';
-import {emrBboxToScreenRect, invalidatePage} from './refRectCache';
+import {invalidatePage} from './refRectCache';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -27,12 +29,7 @@ export async function defineAction(
 
   const id = makeSymbolId();
 
-  // 1. Get page size for EMR rescaling.
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
 
   // 2. Serialize strokes before any mutations.
   const serialized = await Promise.all(strokes.map(serializeStroke));
@@ -40,20 +37,7 @@ export async function defineAction(
   if (validStrokes.length === 0) return 'Failed to read stroke data.';
 
   // 3. Capture lasso preview PNG while the lasso is still active.
-  let previewPath: string | undefined;
-  try {
-    const pluginDir = await PluginManager.getPluginDirPath();
-    if (!pluginDir) throw new Error('no plugin dir');
-    const previewFile = `${pluginDir}/preview_${id}.png`;
-    const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
-    if (prevRes?.success && prevRes.result?.imagePath) {
-      previewPath = prevRes.result.imagePath;
-    } else {
-      console.warn(`${LOG} defineAction: generateLassoPreview failed`, prevRes);
-    }
-  } catch (e) {
-    console.warn(`${LOG} defineAction: generateLassoPreview threw`, e);
-  }
+  const previewPath = await capturePreviewPng('defineAction', id);
 
   // 5. Dismiss lasso and save before file-level mutations.
   await PluginCommAPI.setLassoBoxState(2);
@@ -89,7 +73,6 @@ export async function defineAction(
     return 'Failed to insert term strokes.';
   }
 
-  // 8. Delete originals.
   const originalNums = strokes.map((e: any) => e.numInPage as number);
   await PluginFileAPI.deleteElements(filePath, page, originalNums);
 
@@ -98,15 +81,14 @@ export async function defineAction(
   // be invalidated for an unrelated reason.
   invalidatePage(page);
 
-  // 9. Update symbol table.
   await upsertSymbol(filePath, {id, defPage: page, refs: [], previewPath});
 
   // 10. Reload so thickened strokes render.
   await PluginCommAPI.reloadFile();
 
-  // [B-027] Tagged for correlation with the parked native-crash investigation
-  // — if a crash recurs shortly after this line, it narrows the trigger to
-  // this action's write tail (last reloadFile a few lines above).
+  // [B-027] correlates with the parked native-crash investigation — a
+  // crash recurring shortly after this line narrows the trigger to this
+  // action's write tail (reloadFile above).
   console.log(`${LOG} defineAction: [B-027] defined id=${id} page=${page} preview=${!!previewPath}`);
   return null;
 }

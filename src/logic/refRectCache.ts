@@ -1,9 +1,9 @@
-import {PluginFileAPI, PointUtils} from 'sn-plugin-lib';
+import {PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {PageSize} from '../model/types';
 import {parseTag} from '../utils/tags';
-import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {getOrCreateTable} from './symbolTable';
+import {getElements} from './resolve';
 
 // ---- types ------------------------------------------------------------------
 
@@ -49,30 +49,6 @@ export interface DefCacheEntry {
   screenTop: number;
   screenRight: number;
   screenBottom: number;
-}
-
-// ---- EMR → screen conversion ------------------------------------------------
-
-// From SDK_DOC (lassoElements section):
-//   screen.x = (W-1) - emrY * (W-1) / pageMaxY
-//   screen.y =  emrX * (H-1) / pageMaxX
-// EMR x-axis maps to screen y-axis; EMR y-axis maps to screen x-axis (swapped).
-export function emrBboxToScreenRect(
-  bbox: {minX: number; minY: number; maxX: number; maxY: number},
-  pageSize: PageSize,
-  pageMaxX: number,
-  pageMaxY: number,
-  padding = 0,
-): {left: number; top: number; right: number; bottom: number} {
-  const W = pageSize.width - 1;
-  const H = pageSize.height - 1;
-  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
-  return {
-    left:   clamp(W - (bbox.maxY + padding) * W / pageMaxY, 0, W),
-    right:  clamp(W - (bbox.minY - padding) * W / pageMaxY, 0, W),
-    top:    clamp((bbox.minX - padding) * H / pageMaxX, 0, H),
-    bottom: clamp((bbox.maxX + padding) * H / pageMaxX, 0, H),
-  };
 }
 
 // ---- module-level cache -----------------------------------------------------
@@ -156,11 +132,6 @@ export function invalidateAllLoadedPages(): void {
 
 // ---- lazy rebuild -----------------------------------------------------------
 
-// getElements arg order is reversed — local wrapper.
-function getElements(filePath: string, page: number) {
-  return PluginFileAPI.getElements(page, filePath) as Promise<any>;
-}
-
 // Scan a page's TD_REF strokes and populate the cache. Called automatically
 // on the first ACTION_DOWN on a previously-unseen page.
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
@@ -200,11 +171,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   );
 
   // Get page size (for EMR → screen conversion).
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
 
   for (const [refId, {symbolId, strokes}] of byRef) {
     const defPage = defPageOf.get(symbolId);

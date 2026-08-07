@@ -1,20 +1,17 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {PageSize, SerializedStroke, SymbolTable, RefLocation} from '../model/types';
+import {SerializedStroke, SymbolTable, RefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/tags';
 import {parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl, buildRefPaddingDotEl} from '../utils/elementSerializer';
+import {
+  serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
+  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
+} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
-import {cacheRefRect, emrBboxToScreenRect, invalidatePage} from './refRectCache';
+import {cacheRefRect, invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
-
-// Note: PluginFileAPI.getElements has reversed argument order vs. all other
-// file APIs: getElements(page, notePath) — see SDK_DOC.
-function getElements(filePath: string, page: number) {
-  return PluginFileAPI.getElements(page, filePath) as Promise<any>;
-}
 
 // Phase 2 of the two-phase rename flow.
 //   filePath     : current note
@@ -33,18 +30,12 @@ export async function renameAction(
   newElements: any[],
   preloadedTable?: SymbolTable,
 ): Promise<string | null> {
-  // 1. Look up the symbol.
   const table = preloadedTable ?? await getOrCreateTable(filePath);
   const sym = table.symbols.find(s => s.id === symbolId);
   if (!sym) return 'Term not found — it may have been deleted.';
   const defPage = sym.defPage;
 
-  // 2. Get def page size.
-  const defSizeRes: any = await PluginFileAPI.getPageSize(filePath, defPage);
-  const defPageSize: PageSize =
-    defSizeRes?.success && defSizeRes.result
-      ? {width: defSizeRes.result.width, height: defSizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const defPageSize = await getPageSizeOrDefault(filePath, defPage);
 
   // 3. Serialize new strokes before any mutations.
   const serialized = await Promise.all(newElements.map(el => serializeStroke(el)));
@@ -80,25 +71,14 @@ export async function renameAction(
 
   // 6. Capture a clean preview: the user's own lasso also contains the ≝
   // marker (required for redefine detection), so lasso just the new ink's
-  // own bounding box instead, capture from that, then close it (B-025).
+  // own bounding box instead, capture from that. dismissAfter=false (CR-007):
+  // dismissing here was redundant — step 7 below unconditionally dismisses
+  // the lasso a few statements later, with nothing in between that depends
+  // on it being closed yet.
   let previewPath: string | undefined;
   if (newBboxOnDef) {
-    try {
-      const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, pageMaxX, pageMaxY, 0);
-      const lassoRes: any = await PluginCommAPI.lassoElements(previewRect);
-      if (lassoRes?.success) {
-        const pluginDir = await PluginManager.getPluginDirPath();
-        if (!pluginDir) throw new Error('no plugin dir');
-        const previewFile = `${pluginDir}/preview_${symbolId}.png`;
-        const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
-        if (prevRes?.success && prevRes.result?.imagePath) previewPath = prevRes.result.imagePath;
-        // CR-007: dismissing here was redundant — step 7 below
-        // unconditionally dismisses the lasso a few statements later,
-        // with nothing in between that depends on it being closed yet.
-      }
-    } catch (e) {
-      console.warn(`${LOG} renameAction: preview capture threw`, e);
-    }
+    const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, pageMaxX, pageMaxY, 0);
+    previewPath = await captureLassoPreview(previewRect, symbolId, 'renameAction', false);
   }
 
   // 7. Dismiss lasso, save.
@@ -184,15 +164,13 @@ export async function renameAction(
     await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew, pageGroupIdx, totalPageGroups);
   }
 
-  // 12. Persist updated symbol record.
   await upsertSymbol(filePath, {...sym, previewPath});
 
-  // 13. Final reload.
   await PluginCommAPI.reloadFile();
 
-  // [B-027] Tagged for correlation with the parked native-crash investigation
-  // — if a crash recurs shortly after this line, it narrows the trigger to
-  // this action's write tail (last reloadFile a few lines above).
+  // [B-027] correlates with the parked native-crash investigation — a
+  // crash recurring shortly after this line narrows the trigger to this
+  // action's write tail (reloadFile above).
   console.log(`${LOG} renameAction: [B-027] id=${symbolId} defPage=${defPage} refs=${sym.refs.length}`);
   return null;
 }
@@ -213,11 +191,7 @@ async function updateRefsOnPage(
   totalPageGroups: number,
 ): Promise<void> {
   // A. Get ref page size (once for every ref on this page).
-  const refSizeRes: any = await PluginFileAPI.getPageSize(filePath, refPage);
-  const refPageSize: PageSize =
-    refSizeRes?.success && refSizeRes.result
-      ? {width: refSizeRes.result.width, height: refSizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const refPageSize = await getPageSizeOrDefault(filePath, refPage);
   const refMaxX = PointUtils.getRealMaxX(refPageSize);
   const refMaxY = PointUtils.getRealMaxY(refPageSize);
 
@@ -325,7 +299,12 @@ async function updateRefsOnPage(
     }
   }
   if (allLinkEls.length > 0) {
-    await PluginFileAPI.insertElements(filePath, refPage, allLinkEls);
+    // Not gated on .success: unreliable for stroke links specifically —
+    // can report failure/null even when it actually succeeded and
+    // rendered (SDK_DOC.md). Logged unconditionally so there's still a
+    // trace of the attempt without false-positive "failed" claims.
+    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, allLinkEls);
+    console.log(`${LOG} updateRefsOnPage: link insertElements settled`, linkInsRes);
   }
 
   // H. Invalidate + re-warm refRectCache for every ref on this page.

@@ -5,10 +5,14 @@ import {
   REPORT_MARGIN_BOTTOM, REPORT_TITLE_HEIGHT, REPORT_ROW_HEIGHT,
   REPORT_PREVIEW_HEIGHT, REPORT_GROUP_GAP,
 } from '../constants';
-import {OrphanGroup, PageSize} from '../model/types';
+import {OrphanGroup} from '../model/types';
 import {buildUsagesReportTag} from '../utils/tags';
+import {getPageSizeOrDefault} from '../utils/elementSerializer';
 import {ensureHealthy, findReportPage} from './symbolTable';
-import {buildTitleEl, buildGroupPreviewEls, buildRowLinkEl, buildTruncationEl} from './orphanReport';
+import {
+  buildTitleEl, buildGroupPreviewEls, buildRowLinkEl, buildTruncationEl,
+  removeReportPageWithTimeout, removeOldReportPageIfAny, appendFreshReportPage,
+} from './orphanReport';
 import {invalidateAllLoadedPages} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 
@@ -41,55 +45,34 @@ export async function generateUsagesReport(filePath: string, symbolId: string): 
 
   if (sym.refs.length === 0) {
     if (oldPage !== null) {
-      console.log(`${LOG} generateUsagesReport: about to removeNotePage(${oldPage})`);
-      const removeRes: any = await Promise.race([
-        PluginFileAPI.removeNotePage(filePath, oldPage),
-        new Promise<{success: false; timedOut: true}>(resolve =>
-          setTimeout(() => resolve({success: false, timedOut: true}), 10000)),
-      ]);
-      console.log(`${LOG} generateUsagesReport: removeNotePage settled`, removeRes);
-      if ((removeRes as any)?.timedOut) {
-        return 'Timed out removing the previous report page.';
-      }
+      const {timedOut, success} = await removeReportPageWithTimeout(filePath, oldPage);
+      if (timedOut) return 'Timed out removing the previous report page.';
+      if (!success) return 'No usages found for this term, but failed to remove the previous report page — please try again.';
       await PluginCommAPI.reloadFile();
       return 'No usages found for this term. Previous report removed.';
     }
     return 'No usages found for this term.';
   }
 
-  // Page numbers above were captured before any removal below — adjust here
+  // Removed before computing the page-number shift below — see
+  // generateOrphanReport's identical reasoning for why a failure here
+  // must bail out before anything downstream acts on now-incorrect page
+  // numbers.
+  const removed = await removeOldReportPageIfAny(filePath, oldPage, 'generateUsagesReport');
+  if (!removed) return 'Failed to remove the previous report page — please try again.';
+
+  // Page numbers above were captured before the removal above — adjust here
   // instead of re-reading the table after removal (same shift logic as
   // generateOrphanReport).
   const refs = oldPage === null
     ? sym.refs
     : sym.refs.map(r => r.page > oldPage ? {...r, page: r.page - 1} : r);
 
-  if (oldPage !== null) {
-    const removeRes: any = await PluginFileAPI.removeNotePage(filePath, oldPage);
-    console.log(`${LOG} generateUsagesReport: removed old report page=${oldPage} success=${removeRes?.success}`);
-  }
+  const pageOrError = await appendFreshReportPage(filePath, 'generateUsagesReport');
+  if (typeof pageOrError === 'string') return pageOrError;
+  const reportPage = pageOrError;
 
-  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
-  const total: number = totalRes?.result;
-  if (typeof total !== 'number') return 'Could not determine the note’s page count.';
-
-  const templatesRes: any = await PluginCommAPI.getNoteSystemTemplates();
-  const firstTemplate = Array.isArray(templatesRes) ? templatesRes[0] : templatesRes?.result?.[0];
-  const template: string = firstTemplate?.name;
-  if (!template) return 'Could not determine a page template to use.';
-
-  const insertPageRes: any = await PluginFileAPI.insertNotePage({notePath: filePath, page: total, template});
-  if (!insertPageRes?.success) {
-    console.error(`${LOG} generateUsagesReport: insertNotePage failed`, insertPageRes);
-    return 'Failed to create the report page.';
-  }
-  const reportPage = total;
-
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, reportPage);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, reportPage);
 
   const group: OrphanGroup = {symbolId: sym.id, refs};
   const availableHeight = pageSize.height - REPORT_TITLE_HEIGHT - REPORT_MARGIN_BOTTOM;

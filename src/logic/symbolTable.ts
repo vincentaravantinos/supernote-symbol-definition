@@ -5,12 +5,7 @@ import {parseTag, buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
-
-// Note: PluginFileAPI.getElements has reversed argument order vs. all other
-// file APIs: getElements(page, notePath) — see SDK_DOC.
-function getElements(filePath: string, page: number) {
-  return PluginFileAPI.getElements(page, filePath) as Promise<any>;
-}
+import {getElements} from './resolve';
 
 // ---- low-level read/write ---------------------------------------------------
 
@@ -60,7 +55,6 @@ export async function upsertSymbol(filePath: string, record: SymbolRecord): Prom
   await writeTable(filePath, table);
 }
 
-// Add a reference location to an existing symbol.
 export async function addRef(
   filePath: string,
   symbolId: string,
@@ -76,7 +70,6 @@ export async function addRef(
   await writeTable(filePath, table);
 }
 
-// Remove a reference instance (by refId) from a symbol.
 export async function removeRef(
   filePath: string,
   symbolId: string,

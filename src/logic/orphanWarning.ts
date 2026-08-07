@@ -2,14 +2,10 @@ import {PluginFileAPI, PluginCommAPI, PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES, TAG_DEF, TAG_REF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize} from '../model/types';
 import {parseTag, buildWarnTag} from '../utils/tags';
-import {serializeStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {getOrCreateTable} from './symbolTable';
-import {emrBboxToScreenRect} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
-
-function getElements(filePath: string, page: number) {
-  return PluginFileAPI.getElements(page, filePath) as Promise<any>;
-}
+import {getElements} from './resolve';
 
 // CR-030: pageIdx/totalPages let the per-instance progress text below
 // also name the page ordinal ("...on page X of Y"), mirroring the
@@ -89,11 +85,7 @@ export async function checkOrphanedRefs(
 
   if (toWarn.length === 0) return;
 
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
 
   // B-042: "already warned" can no longer be a tag-based lookup — the
   // warn tag (like the ref tag) is identical across a duplicate's
@@ -159,11 +151,7 @@ export async function markOrphanInstance(
   }
   if (strokes.length === 0) return;
 
-  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
-  const pageSize: PageSize =
-    sizeRes?.success && sizeRes.result
-      ? {width: sizeRes.result.width, height: sizeRes.result.height}
-      : {width: 1404, height: 1872};
+  const pageSize = await getPageSizeOrDefault(filePath, page);
 
   const existingWarnPositions: Array<{left: number; top: number}> = [];
   for (const el of elements) {

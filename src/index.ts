@@ -414,8 +414,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 // ---- lasso button handler --------------------------------------------------
 
 export async function handleLassoButton(buttonId: number): Promise<void> {
-  cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
+  cleanupOrphanedPicker();
+  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
@@ -449,7 +449,6 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
         if (isGoToSelection(elements)) {
           const refSymbolIds = findRefSymbolIds(elements);
           if (refSymbolIds.length > 1) {
-            // REQ-094
             resultMessage = 'Lasso references to only one term at a time to recover an orphaned term.';
           } else {
             const [refSymbolId] = refSymbolIds;
@@ -625,7 +624,6 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             // different than a selection with no marker at all.
             resultMessage = 'Lasso a term\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
           } else if (liveRawIds.length > 1) {
-            // REQ-111
             resultMessage = 'Lasso one term\'s marker at a time to assign its definition.';
           } else {
             const [symbolId] = liveRawIds;
@@ -653,10 +651,8 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             } else if (contentStrokes.length === 0) {
               const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
               if (existingContent.length === 0) {
-                // REQ-112
                 resultMessage = 'Lasso some ink to become the definition, alongside the ≝ marker.';
               } else {
-                // REQ-116
                 const confirmed = await showConfirm('This will unassign the definition for that term.', 'OK');
                 if (confirmed) {
                   showBusy();
@@ -700,8 +696,8 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 // ---- sidebar button handler ------------------------------------------------
 
 export async function handleSidebarButton(): Promise<void> {
-  cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
+  cleanupOrphanedPicker();
+  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   // Extended watchdog: user may spend time browsing the picker.
@@ -760,8 +756,8 @@ export async function handleSidebarButton(): Promise<void> {
 // ---- inspect-orphans sidebar button handler ---------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
-  cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
+  cleanupOrphanedPicker();
+  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
@@ -805,8 +801,8 @@ export async function handleInspectOrphansButton(): Promise<void> {
 // ---- repair-terms sidebar button handler (CR-038) --------------------------
 
 export async function handleRepairButton(): Promise<void> {
-  cleanupOrphanedPicker(); // B-039
-  preemptPending(); // CR-018/B-064: clean up whatever's left pending (picker/message/confirm/highlight) from an orphaned/raced prior view, not just a lingering highlight — see preemptPending()'s own comment (highlightManager.ts) for the two reachable scenarios
+  cleanupOrphanedPicker();
+  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);

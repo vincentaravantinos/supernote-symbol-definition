@@ -1,9 +1,60 @@
-import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {
-  ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
+  LOG, ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
   TAG_DEFLINE, DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD,
 } from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
+
+// Shared across every logic/*.ts file that needs a page's dimensions —
+// falls back to a standard Supernote page size if the read fails, rather
+// than making every call site repeat the same fallback literal.
+export async function getPageSizeOrDefault(filePath: string, page: number): Promise<PageSize> {
+  const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
+  return sizeRes?.success && sizeRes.result
+    ? {width: sizeRes.result.width, height: sizeRes.result.height}
+    : {width: 1404, height: 1872};
+}
+
+// Captures a preview PNG from whatever lasso selection is currently
+// active — the caller is responsible for that being the right one.
+// Shared by defineAction (captures directly from the user's own open
+// lasso) and captureLassoPreview below. Never throws — a missing preview
+// is never fatal to the action capturing it, just logged.
+export async function capturePreviewPng(callerLabel: string, symbolId: string): Promise<string | undefined> {
+  try {
+    const pluginDir = await PluginManager.getPluginDirPath();
+    if (!pluginDir) throw new Error('no plugin dir');
+    const previewFile = `${pluginDir}/preview_${symbolId}.png`;
+    const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
+    if (prevRes?.success && prevRes.result?.imagePath) return prevRes.result.imagePath;
+    console.warn(`${LOG} ${callerLabel}: generateLassoPreview failed`, prevRes);
+  } catch (e) {
+    console.warn(`${LOG} ${callerLabel}: preview capture threw`, e);
+  }
+  return undefined;
+}
+
+// Lassos a specific screen rect, captures a preview from it, then
+// optionally dismisses that lasso — shared by renameAction and
+// recoverOrphanAction, which both need a fresh, precisely-scoped
+// selection (the user's own lasso includes extra ink like the ≝ marker).
+export async function captureLassoPreview(
+  rect: {left: number; top: number; right: number; bottom: number},
+  symbolId: string,
+  callerLabel: string,
+  dismissAfter: boolean,
+): Promise<string | undefined> {
+  try {
+    const lassoRes: any = await PluginCommAPI.lassoElements(rect);
+    if (!lassoRes?.success) return undefined;
+    const path = await capturePreviewPng(callerLabel, symbolId);
+    if (dismissAfter) await PluginCommAPI.setLassoBoxState(2);
+    return path;
+  } catch (e) {
+    console.warn(`${LOG} ${callerLabel}: preview capture threw`, e);
+    return undefined;
+  }
+}
 
 async function drainAccessor<T>(accessor: any): Promise<T[]> {
   if (!accessor || typeof accessor.size !== 'function') return [];
@@ -164,6 +215,28 @@ export function strokesBoundingBoxEMR(
   }
   if (minX === Infinity) return null;
   return {minX, minY, maxX, maxY};
+}
+
+// Convert an EMR bounding box to a screen-px rect. From SDK_DOC (lassoElements section):
+//   screen.x = (W-1) - emrY * (W-1) / pageMaxY
+//   screen.y =  emrX * (H-1) / pageMaxX
+// EMR x-axis maps to screen y-axis; EMR y-axis maps to screen x-axis (swapped).
+export function emrBboxToScreenRect(
+  bbox: {minX: number; minY: number; maxX: number; maxY: number},
+  pageSize: PageSize,
+  pageMaxX: number,
+  pageMaxY: number,
+  padding = 0,
+): {left: number; top: number; right: number; bottom: number} {
+  const W = pageSize.width - 1;
+  const H = pageSize.height - 1;
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
+  return {
+    left:   clamp(W - (bbox.maxY + padding) * W / pageMaxY, 0, W),
+    right:  clamp(W - (bbox.minY - padding) * W / pageMaxY, 0, W),
+    top:    clamp((bbox.minX - padding) * H / pageMaxX, 0, H),
+    bottom: clamp((bbox.maxX + padding) * H / pageMaxX, 0, H),
+  };
 }
 
 // CR-041/CR-042: builds a near-invisible padding-dot stroke that widens a
