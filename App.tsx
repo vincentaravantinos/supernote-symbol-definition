@@ -117,7 +117,7 @@ export default function App(): React.JSX.Element | null {
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
-        <Text style={styles.title}>Insert term</Text>
+        <Text style={styles.title}>Insert Reference</Text>
         <ScrollView style={styles.list}>
           {symbols.map((sym, i) => (
             <TouchableOpacity

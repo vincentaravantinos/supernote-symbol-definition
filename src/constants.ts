@@ -14,7 +14,7 @@ export const BTN_DEFINE_NAME = '(Re)Define Term';
 
 // Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;
-export const BTN_USE_NAME = 'New Term Reference';
+export const BTN_USE_NAME = 'Insert Reference';
 export const BTN_INSPECT_ID   = 205;
 export const BTN_INSPECT_NAME = 'Find Orphans';
 // CR-038: manually triggers the same full self-heal scan other operations
