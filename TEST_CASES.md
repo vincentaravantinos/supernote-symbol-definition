@@ -730,6 +730,10 @@ last_result:
       note: null
     - status: pass
       note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -748,37 +752,49 @@ traces_to:
   - REQ-099
   - REQ-109
 steps:
-  - Define two terms, A and B, each referenced on at least one other
-    page; erase both by hand so all their references become orphaned
-    (leave at least one reference to each untapped).
-  - Lasso a selection containing orphaned references to both A and B
-    together, press "(Re)Define Term".
-  - Lasso a reference to a term that still has a live definition (not
-    actually orphaned) and press "(Re)Define Term".
-  - Lasso a single orphaned reference to A and press "(Re)Define Term";
-    decline the confirmation dialog.
+  - Define two terms, A and B, each referenced on at least one other page; erase
+    both by hand so all their references become orphaned (leave at least one
+    reference to each untapped).
+  - Lasso a selection containing orphaned references to both A and B together,
+    press "(Re)Define Term".
+  - Lasso a reference to a term that still has a live definition (not actually
+    orphaned) and press "(Re)Define Term".
+  - Lasso a single orphaned reference to A and press "(Re)Define Term"; decline
+    the confirmation dialog.
   - Repeat step 4 on the same reference, this time confirm.
   - Finger-tap A's own newly recreated ink directly.
-  - Check A's other reference(s) elsewhere in the note, including any
-    already ⚠-marked and any not yet tapped.
+  - Check A's other reference(s) elsewhere in the note, including any already
+    ⚠-marked and any not yet tapped.
 expected:
-  - Step 2 is refused with a message asking to select references to
-    only one term at a time — nothing created.
-  - "Step 3 creates/changes nothing — the user is told this is a
-    reference, not something \"(Re)Define Term\" can act on directly,
-    and pointed at tapping it to jump to the term instead."
+  - Step 2 is refused with a message asking to select references to only one
+    term at a time — nothing created.
+  - Step 3 creates/changes nothing — the user is told this is a reference, not
+    something "(Re)Define Term" can act on directly, and pointed at tapping it
+    to jump to the term instead.
   - "Step 4 (decline): nothing changes."
-  - "Step 5 (confirm): a new term is created from a copy of the
-    lassoed reference's own ink, centered on the page — no new ink
-    needed from the user."
-  - Step 6 shows the spotlight immediately on the recreated ink, not
-    silently doing nothing.
-  - "Step 7: every reference to A — including the one used as the
-    recovery source, and any others (already ⚠-marked or not) —
-    stops being orphaned; existing ⚠ markers are removed."
+  - "Step 5 (confirm): a new term is created from a copy of the lassoed
+    reference's own ink, centered on the page — no new ink needed from the
+    user."
+  - Step 6 shows the spotlight immediately on the recreated ink, not silently
+    doing nothing.
+  - "Step 7: every reference to A — including the one used as the recovery
+    source, and any others (already ⚠-marked or not) — stops being orphaned;
+    existing ⚠ markers are removed."
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -787,32 +803,32 @@ last_result:
 
 ```yaml
 id: TC-024
-title: Orphan recovery does not carry over previously assigned
-  definition
+title: Orphan recovery does not carry over previously assigned definition
 traces_to:
   - REQ-114
 steps:
-  - Define a term with a definition assigned on one page (confirm via
-    the two-window spotlight), then use it as a reference on a
-    different page.
-  - Erase the term's own ink and ≝ marker by hand on its page, leaving
-    the definition ink untouched — the reference becomes orphaned.
-  - Lasso the orphaned reference and press "(Re)Define Term", confirm
-    the recovery prompt — this recreates the term on the reference's
-    page, a different page than the old definition.
-  - Cut the newly recovered term's ink and paste it onto the same page
-    as the old, untouched definition ink.
+  - Define a term with a definition assigned on one page (confirm via the
+    two-window spotlight), then use it as a reference on a different page.
+  - Erase the term's own ink and ≝ marker by hand on its page, leaving the
+    definition ink untouched — the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Term", confirm the
+    recovery prompt — this recreates the term on the reference's page, a
+    different page than the old definition.
+  - Cut the newly recovered term's ink and paste it onto the same page as the
+    old, untouched definition ink.
   - Tap the reference.
 expected:
-  - The term's own ink is recreated and the reference stops being
-    orphaned.
-  - After navigating to the recovered (and relocated) term, only the
-    single name-rect spotlight shows — the old definition is not
-    carried over, even though it now shares a page with the recovered
-    term.
+  - The term's own ink is recreated and the reference stops being orphaned.
+  - After navigating to the recovered (and relocated) term, only the single
+    name-rect spotlight shows — the old definition is not carried over, even
+    though it now shares a page with the recovered term.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -836,34 +852,46 @@ traces_to:
   - REQ-069
   - REQ-104
 steps:
-  - Create at least two orphaned references to the same term on one
-    page, and at least one orphaned reference to a different term on
-    another page — all on pages you are not currently viewing.
-  - From any page, press "Find Orphans" and watch the "Working…"
-    indicator throughout, including its marking pass.
+  - Create at least two orphaned references to the same term on one page, and at
+    least one orphaned reference to a different term on another page — all on
+    pages you are not currently viewing.
+  - From any page, press "Find Orphans" and watch the "Working…" indicator
+    throughout, including its marking pass.
   - Visit one orphan's page directly (without using the report).
   - Run "Find Orphans" again.
-  - Inspect the report page's left edge against the device's own
-    left-side toolbar chrome.
+  - Inspect the report page's left edge against the device's own left-side
+    toolbar chrome.
 expected:
-  - '"Working…" appears immediately on step 2, not partway through or
-    not at all.'
-  - "During the marking pass, the indicator names which reference on
-    the page (\"Marking orphan N of M on page X of Y\"), not just the
-    page."
-  - A report page appears at the very end of the note, grouped by term
-    with an ink preview per group.
-  - Each orphan has a tappable, page-labeled entry; tapping an entry
-    navigates like a normal reference.
-  - Step 3 shows the ⚠ marker already placed (from step 2's scan),
-    without needing to tap.
-  - The second run (step 4) replaces the report page rather than
-    adding another.
-  - Row content (preview, text, links) is not obscured by or
-    overlapping the device's toolbar.
+  - '"Working…" appears immediately on step 2, not partway through or not at
+    all.'
+  - During the marking pass, the indicator names which reference on the page
+    ("Marking orphan N of M on page X of Y"), not just the page.
+  - A report page appears at the very end of the note, grouped by term with an
+    ink preview per group.
+  - Each orphan has a tappable, page-labeled entry; tapping an entry navigates
+    like a normal reference.
+  - Step 3 shows the ⚠ marker already placed (from step 2's scan), without
+    needing to tap.
+  - The second run (step 4) replaces the report page rather than adding another.
+  - Row content (preview, text, links) is not obscured by or overlapping the
+    device's toolbar.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -876,17 +904,17 @@ title: Find Orphans with zero orphans (stale report cleanup)
 traces_to:
   - REQ-067
 steps:
-  - With an existing report page from a prior run, resolve every
-    orphan (redefine or otherwise make sure no orphaned references
-    remain).
+  - With an existing report page from a prior run, resolve every orphan
+    (redefine or otherwise make sure no orphaned references remain).
   - Press "Find Orphans".
 expected:
-  - The stale report page is removed entirely (not just cleared to
-    blank) — the note's page count decreases by one, and no report
-    page remains.
+  - The stale report page is removed entirely (not just cleared to blank) — the
+    note's page count decreases by one, and no report page remains.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -899,17 +927,20 @@ title: Orphan report page-cap with many groups
 traces_to:
   - REQ-068
 steps:
-  - Create enough distinct orphaned terms/groups that they cannot all
-    fit legibly on one report page.
+  - Create enough distinct orphaned terms/groups that they cannot all fit
+    legibly on one report page.
   - Run "Find Orphans".
 expected:
-  - The report shows only whole groups (never cuts a group off
-    mid-list).
-  - "The report ends with a \"+N more group(s) — resolve some and
-    re-run\" note instead of overflowing onto a second page."
+  - The report shows only whole groups (never cuts a group off mid-list).
+  - The report ends with a "+N more group(s) — resolve some and re-run" note
+    instead of overflowing onto a second page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -929,33 +960,41 @@ traces_to:
   - REQ-075
   - REQ-078
 steps:
-  - Define a term and insert 3+ references to it across different
-    pages, including at least one page you haven't visited since.
-  - Lasso the term's own ink (including its ≝ marker) and press "Find
-    Usages"; watch for the "Working…" indicator during the scan.
+  - Define a term and insert 3+ references to it across different pages,
+    including at least one page you haven't visited since.
+  - Lasso the term's own ink (including its ≝ marker) and press "Find Usages";
+    watch for the "Working…" indicator during the scan.
   - Tap one of the report's entries.
   - Go back, lasso the same term again, press "Find Usages" again.
   - Define a second, different term and run "Find Usages" on it.
-  - Copy-paste the first term's own ink to create a duplicate (two
-    physical copies sharing one identity), then lasso either copy's
-    marker and press "Find Usages".
+  - Copy-paste the first term's own ink to create a duplicate (two physical
+    copies sharing one identity), then lasso either copy's marker and press
+    "Find Usages".
 expected:
-  - '"Working…" appears during the scan; a report page appears at the
-    end of the note, starting with an ink preview of the term, followed
-    by one tappable entry per usage, each labeled with its page number.'
-  - Tapping an entry (step 3) navigates to that reference's page, like
-    a normal reference.
-  - The second run on the same term (step 4) replaces the previous
-    report page rather than adding another.
-  - Running it for the second term (step 5) also replaces the first
-    term's report page — there is at most one usages-report page at a
-    time.
-  - "Step 6 (duplicated term) is refused with the same \"more than one
-    definition\" message \"(Re)Define Term\" gives for this situation
-    — no report generated."
+  - '"Working…" appears during the scan; a report page appears at the end of the
+    note, starting with an ink preview of the term, followed by one tappable
+    entry per usage, each labeled with its page number.'
+  - Tapping an entry (step 3) navigates to that reference's page, like a normal
+    reference.
+  - The second run on the same term (step 4) replaces the previous report page
+    rather than adding another.
+  - Running it for the second term (step 5) also replaces the first term's
+    report page — there is at most one usages-report page at a time.
+  - Step 6 (duplicated term) is refused with the same "more than one definition"
+    message "(Re)Define Term" gives for this situation — no report generated.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -969,24 +1008,28 @@ traces_to:
   - REQ-076
   - REQ-077
 steps:
-  - Define a term with no references to it anywhere, and press "Find
-    Usages" on it.
-  - With an existing usages-report page from a prior run, re-run "Find
-    Usages" on a term with zero usages again.
-  - Define a term and reference it enough times that the usages list
-    cannot all fit legibly on one report page, then run "Find Usages".
+  - Define a term with no references to it anywhere, and press "Find Usages" on
+    it.
+  - With an existing usages-report page from a prior run, re-run "Find Usages"
+    on a term with zero usages again.
+  - Define a term and reference it enough times that the usages list cannot all
+    fit legibly on one report page, then run "Find Usages".
 expected:
-  - 'Step 1''s report says "No usages found for this term." instead of
-    showing an empty page.'
-  - Step 2 — if a previous usages-report page existed, it is removed
-    entirely (not left behind) when the new zero-usages result
-    replaces it.
-  - 'Step 3''s report shows as many usages as fit, then says "+N more
-    usage(s) — not shown" instead of growing unbounded or spilling
-    onto additional pages.'
+  - Step 1's report says "No usages found for this term." instead of showing an
+    empty page.
+  - Step 2 — if a previous usages-report page existed, it is removed entirely
+    (not left behind) when the new zero-usages result replaces it.
+  - Step 3's report shows as many usages as fit, then says "+N more usage(s) —
+    not shown" instead of growing unbounded or spilling onto additional pages.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1003,18 +1046,19 @@ traces_to:
   - REQ-024
 steps:
   - Insert a reference via "Insert Reference".
-  - Copy and paste that reference's ink (device copy/paste, not the
-    plugin) to create a second visual copy on the page.
-  - Perform any other plugin operation (e.g. define a different term
-    elsewhere) — this is what triggers recognition.
+  - Copy and paste that reference's ink (device copy/paste, not the plugin) to
+    create a second visual copy on the page.
+  - Perform any other plugin operation (e.g. define a different term elsewhere)
+    — this is what triggers recognition.
   - Erase the term, then generate an orphan report.
 expected:
-  - The report lists two independent orphaned references, not one —
-    each with its own entry, not merged with the other's count or
-    preview.
+  - The report lists two independent orphaned references, not one — each with
+    its own entry, not merged with the other's count or preview.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1023,26 +1067,27 @@ last_result:
 
 ```yaml
 id: TC-031
-title: Redefining a term updates a disambiguated copy-paste
-  independently
+title: Redefining a term updates a disambiguated copy-paste independently
 traces_to:
   - REQ-023
   - REQ-044
 steps:
-  - Continuing from the previous case (a term with a recognized,
-    independent copy-pasted reference) — or set up fresh via TC-030's
-    steps 1-3.
+  - Continuing from the previous case (a term with a recognized, independent
+    copy-pasted reference) — or set up fresh via TC-030's steps 1-3.
   - Redefine the term (erase-first or extend workflow).
-  - Visit both the original reference's location and the pasted copy's
-    location.
+  - Visit both the original reference's location and the pasted copy's location.
 expected:
-  - The original reference shows the new ink, correctly underlined — it
-    does not disappear or show only partial/old ink.
-  - The pasted copy also shows the new ink, correctly underlined — it
-    does not disappear or show only partial/old ink.
+  - The original reference shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink.
+  - The pasted copy also shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1065,8 +1110,12 @@ expected:
   - The picker still lists the term.
   - Tapping the reference still navigates to the correct page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1079,17 +1128,20 @@ title: Survives a page insert/delete elsewhere in the note
 traces_to:
   - REQ-092
 steps:
-  - Define a term on some page, and use it as a reference on a later
-    page.
-  - Insert or delete a page anywhere before the term's own page (e.g.
-    via the device's own page-management UI, not the plugin).
+  - Define a term on some page, and use it as a reference on a later page.
+  - Insert or delete a page anywhere before the term's own page (e.g. via the
+    device's own page-management UI, not the plugin).
   - Press "Insert Reference" and tap the reference to go to its term.
 expected:
   - The term is still listed.
   - The reference still navigates to the term correctly.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1098,23 +1150,23 @@ last_result:
 
 ```yaml
 id: TC-034
-title: Recovers when a term's page index ends up past the note's page
-  count
+title: Recovers when a term's page index ends up past the note's page count
 traces_to:
   - REQ-080
 steps:
-  - Define a term on some page, with several other pages after it in
-    the note.
-  - Delete pages from the note such that the term's own page index
-    would now be beyond the note's new total page count.
+  - Define a term on some page, with several other pages after it in the note.
+  - Delete pages from the note such that the term's own page index would now be
+    beyond the note's new total page count.
   - Press "Insert Reference".
 expected:
-  - The term still appears in the picker with a working preview, and
-    inserting a reference still succeeds — the plugin finds the term
-    on its actual current page instead of reporting it missing.
+  - The term still appears in the picker with a working preview, and inserting a
+    reference still succeeds — the plugin finds the term on its actual current
+    page instead of reporting it missing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1126,31 +1178,35 @@ id: TC-035
 title: First use on a note with pre-existing tags but no plugin record
 traces_to:
   - REQ-100
-known_limitation: The recovered term's stroke-based preview may not
-  render correctly in the picker — an accepted SDK-level limitation,
-  not something to re-report.
+known_limitation: The recovered term's stroke-based preview may not render
+  correctly in the picker — an accepted SDK-level limitation, not something to
+  re-report.
 steps:
-  - Define a term and insert at least one reference to it in note A;
-    confirm it works normally (picker shows it, tap navigates).
-  - Duplicate note A's underlying `.note` file directly (device file
-    manager / any copy method other than Supernote's own "duplicate
-    note" feature) to produce note B containing the same tagged ink but
-    no corresponding entry in the plugin's own storage.
-  - Open note B and press "Insert Reference" (or any other plugin
-    operation).
+  - Define a term and insert at least one reference to it in note A; confirm it
+    works normally (picker shows it, tap navigates).
+  - Duplicate note A's underlying `.note` file directly (device file manager /
+    any copy method other than Supernote's own "duplicate note" feature) to
+    produce note B containing the same tagged ink but no corresponding entry in
+    the plugin's own storage.
+  - Open note B and press "Insert Reference" (or any other plugin operation).
   - Perform a second plugin operation on note B.
 expected:
-  - On the first operation (step 3), the plugin detects it has no
-    record for note B, scans its content, finds the existing term(s)
-    and reference(s), restores them, and tells the user how many terms
-    were recovered — instead of treating the note as having no terms.
-  - The reference in note B still navigates to the term normally
-    afterward.
-  - The second operation (step 4) does not repeat the "recovered N
-    terms" message — the check only runs once per note.
+  - On the first operation (step 3), the plugin detects it has no record for
+    note B, scans its content, finds the existing term(s) and reference(s),
+    restores them, and tells the user how many terms were recovered — instead of
+    treating the note as having no terms.
+  - The reference in note B still navigates to the term normally afterward.
+  - The second operation (step 4) does not repeat the "recovered N terms"
+    message — the check only runs once per note.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1168,8 +1224,10 @@ steps:
 expected:
   - The term defined in note A does not appear in note B's picker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1178,27 +1236,29 @@ last_result:
 
 ```yaml
 id: TC-037
-title: Leftover ink from a deleted term is treated as ordinary
-  handwriting
+title: Leftover ink from a deleted term is treated as ordinary handwriting
 traces_to:
   - REQ-142
   - REQ-040
 steps:
-  - Define a term and assign it a definition (confirm via the
-    two-window spotlight). Erase the term's own name ink and ≝ marker
-    by hand, leaving the definition ink in place.
-  - Lasso just that leftover definition ink and press "(Re)Define
-    Term".
-  - Repeat step 1 for a second, separate term to get a second piece of
-    leftover ink. Lasso it together with a different, still-live
-    term's ≝ marker and some fresh ink, and press "Assign Definition".
+  - Define a term and assign it a definition (confirm via the two-window
+    spotlight). Erase the term's own name ink and ≝ marker by hand, leaving the
+    definition ink in place.
+  - Lasso just that leftover definition ink and press "(Re)Define Term".
+  - Repeat step 1 for a second, separate term to get a second piece of leftover
+    ink. Lasso it together with a different, still-live term's ≝ marker and some
+    fresh ink, and press "Assign Definition".
 expected:
   - Step 2 creates a brand-new term from the leftover ink — no refusal.
-  - Step 3 accepts the leftover ink as part of the live term's new
-    definition — neither refused nor silently dropped.
+  - Step 3 accepts the leftover ink as part of the live term's new definition —
+    neither refused nor silently dropped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1207,36 +1267,40 @@ last_result:
 
 ```yaml
 id: TC-038
-title: Result/busy messages display and dismiss cleanly, never leave
-  the plugin stuck
+title: Result/busy messages display and dismiss cleanly, never leave the plugin stuck
 traces_to:
   - REQ-103
-  - "B-036 (no REQ — pure hardware/robustness detail, not plugin
-    behavior)"
-  - "B-057 (no REQ — view-lifecycle robustness/implementation
-    detail, not plugin behavior)"
-  - "B-045 (no REQ — same reason)"
+  - B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)
+  - B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin
+    behavior)
+  - B-045 (no REQ — same reason)
 steps:
-  - Run "Find Orphans" with at least one orphaned reference present,
-    then pen-tap the resulting message's OK button.
-  - While one operation is still busy, press a different sidebar button
-    so it hits the "Busy — please wait." guard.
-  - Lasso a text-box-only selection and press "(Re)Define Term" several
-    times in quick succession (fast back-to-back, minimal pause between
-    presses).
-  - Press "Insert Reference" on a note with no defined terms, several
-    times in quick succession.
+  - Run "Find Orphans" with at least one orphaned reference present, then
+    pen-tap the resulting message's OK button.
+  - While one operation is still busy, press a different sidebar button so it
+    hits the "Busy — please wait." guard.
+  - Lasso a text-box-only selection and press "(Re)Define Term" several times in
+    quick succession (fast back-to-back, minimal pause between presses).
+  - Press "Insert Reference" on a note with no defined terms, several times in
+    quick succession.
 expected:
-  - Step 1's message displays correctly in the plugin's own view (not
-    a native dialog); pen-tapping OK leaves no stray ink stroke on the
-    page underneath.
-  - Step 2's notice displays correctly in the plugin's own view and
-    disappears on its own after a short delay, without needing a tap.
-  - Every attempt in steps 3-4 shows its result message fully rendered,
-    with a visible OK button you can tap to dismiss it.
-  - After each dismissal, drawing/note interaction works normally —
-    never left stuck or unresponsive.
+  - Step 1's message displays correctly in the plugin's own view (not a native
+    dialog); pen-tapping OK leaves no stray ink stroke on the page underneath.
+  - Step 2's notice displays correctly in the plugin's own view and disappears
+    on its own after a short delay, without needing a tap.
+  - Every attempt in steps 3-4 shows its result message fully rendered, with a
+    visible OK button you can tap to dismiss it.
+  - After each dismissal, drawing/note interaction works normally — never left
+    stuck or unresponsive.
 last_result:
-  date: null
-  checks: null
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
