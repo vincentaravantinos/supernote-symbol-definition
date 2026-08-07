@@ -267,6 +267,17 @@
   already existed, now called out for users.
 
 ### Bug fixes
+- **B-072**: Recovering an orphaned term, then later inserting a fresh
+  reference from it, no longer produces an underline that's visibly
+  wider/differently placed than any other reference's. Root cause:
+  recovery reused the same tag for a reference's real ink and the
+  invisible dot that only exists to widen that reference's own
+  underline, so recovering from a reference baked the dot permanently
+  into the term's own identity — every later reference then carried
+  that old dot plus a new one of its own, compounding on each further
+  recovery. Fixed by giving the padding dot its own distinct tag, kept
+  separate from a term's own ink everywhere that matters. Terms already
+  affected by this before the fix are not automatically cleaned up.
 - **B-057/B-045**: Fixed a class of stuck plugin state where a result
   message (e.g. after defining from an all-non-stroke selection, or
   "Find Orphans" with none found) could fail to appear and leave the

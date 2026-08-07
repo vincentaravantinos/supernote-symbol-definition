@@ -1338,3 +1338,29 @@ could honestly make. Any future button that forces a full scan should
 copy both calls (`ensureHealthy({forceFullScan: true})` +
 `invalidateAllLoadedPages()`) as a pair, and should default to a
 neutral completion message unless it has an actual diff to report.
+
+## 2026-08-07 — B-072: give the reference padding dot its own tag kind (`TD_REFPAD`), distinct from `TD_REF`
+
+**Decision**: CR-041's padding dot was tagged identically to the
+reference it belongs to (`TD_REF:<id>:<refId>`) specifically so it
+"travels" automatically wherever "this reference's own ink" is
+resolved by tag. That assumption held for redefine/disambiguation, but
+broke for orphan recovery: recovery reads "the reference's own ink" by
+the same tag and reuses it as the *term's own new identity* — so the
+dot got baked permanently into the term, and every later reference
+carried the old dot plus a fresh one of its own, compounding on each
+further recovery (user found 2 dots where there should be 1, and
+correctly diagnosed the mechanism before it was confirmed in code).
+Fixed by splitting the tag: `TD_REFPAD` for the dot, `TD_REF` for real
+reference ink. Recovery's existing `'ref'`-only filter (`index.ts`)
+then excludes the dot with no change needed there; everywhere else
+that must still treat the dot as part of "this reference's own ink"
+(`resolve.ts`'s `resolveRefInstanceOnPage`, `renameAction.ts`'s
+old/new-strokes lookups, `symbolTable.ts`'s `disambiguateDuplicateRef`)
+was broadened to accept either tag kind.
+
+**Alternative rejected**: also detect and strip already-corrupted
+terms (ones that already have an extra dot baked into their own ink
+from a past recovery). Explicitly out of scope per user direction —
+this fix only stops new corruption; existing corrupted terms are left
+as-is.
