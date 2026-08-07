@@ -3,7 +3,7 @@ import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SerializedStroke, SymbolTable, RefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag} from '../utils/tags';
 import {parseTag} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl, buildRefPaddingDotEl} from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
@@ -271,6 +271,15 @@ async function updateRefsOnPage(
     if (built === 0) {
       console.warn(`${LOG} updateRefsOnPage: failed to build strokes refId=${ref.refId}`);
       continue;
+    }
+    // CR-042: same padding dot CR-041 gives freshly-inserted references —
+    // without this, a reference reverts to the tighter, pre-CR-041
+    // underline width on every redefine, since this rebuild always copies
+    // fresh ink from the definition's own current strokes, which never
+    // include a dot themselves.
+    if (newBboxOnRef) {
+      const dotEl = await buildRefPaddingDotEl(newBboxOnRef, refMaxX, refMaxY, refPageSize, newDefStrokes[0], refPage, refTag, emrDelta);
+      if (dotEl) allNewRefEls.push(dotEl);
     }
     allOldNums.push(...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage));
     perRef.push({refId: ref.refId, emrDelta, oldRefBbox});

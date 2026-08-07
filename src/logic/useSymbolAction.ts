@@ -2,7 +2,7 @@ import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {PageSize, SymbolTable} from '../model/types';
 import {buildRefTag, makeRefId} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl} from '../utils/elementSerializer';
 import {getOrCreateTable, addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
@@ -76,52 +76,12 @@ export async function useSymbolAction(
   }
   if (refEls.length === 0) return 'Failed to build reference strokes.';
 
-  // CR-041: widen the reference's underline a little — the SDK recomputes
-  // a stroke Link's rendered geometry from controlTrailNums's own covered
-  // strokes and ignores any rect/width passed directly (SDK_DOC.md), so
-  // the only way to widen it is to make the covered strokes' own bounding
-  // box bigger. Do that with an extra, near-invisible dot stroke placed
-  // just past the ink's own corner and tagged the same as the reference
-  // (TD_REF) so it's automatically included in controlTrailNums below,
-  // and automatically travels with the reference on every rebuild path
-  // that resolves "this reference's own ink" by tag (redefine, recovery,
-  // disambiguation) — no separate wiring needed there.
-  //
-  // Must NOT be pure white (0xFF): confirmed on-device the SDK silently
-  // drops a white stroke from the insert batch — insertElements still
-  // reports success, but it's simply absent on the next read. Only
-  // 0xFF (dropped) and black (visible, worked) are actually confirmed
-  // so far — 0xFE (lightest non-white) is untested; if it also gets
-  // dropped, back off toward a lighter-but-not-extreme grey and retest.
-  //
-  // Position derived from SDK_DOC.md's screen<->EMR formulas: the EMR
-  // X/Y axes are swapped relative to screen X/Y, not just scaled
-  // (screen.x depends on emrY inversely; screen.y depends on emrX
-  // directly) — dialed in on-device against that mapping.
+  // CR-041/CR-042: widen the reference's underline a little — see
+  // buildRefPaddingDotEl (elementSerializer.ts) for why and how. Tagged
+  // the same as the reference (TD_REF) so it's automatically included in
+  // controlTrailNums below.
   if (bbox) {
-    const pxToEmrX = pageMaxX / (pageSize.height - 1); // screen-vertical shift -> emrX
-    const pxToEmrY = pageMaxY / (pageSize.width - 1);  // screen-horizontal shift -> emrY
-    const padOffset = Math.round((bbox.maxY - bbox.minY) * 0.6) || 400;
-    const upPx = 35;
-    const leftPx = 42;
-    const dotX = bbox.maxX - upPx * pxToEmrX;
-    const dotY = (bbox.minY - padOffset) + leftPx * pxToEmrY;
-    const dotSpan = Math.round(2 * pxToEmrY); // ~2 screen px — a dot, not a line
-    const dotStroke = {
-      thickness: defStrokes[0].thickness,
-      layerNum: defStrokes[0].layerNum,
-      penColor: 0xFE, // lightest non-white value — confirmed 0xFF (pure white) gets silently dropped
-      penType: defStrokes[0].penType,
-      // bbox is already rescaled to *this page's* EMR space (see
-      // strokesBoundingBoxEMR) — srcMaxX/Y here must be the page's own
-      // max, not defStrokes[0]'s original source max, or buildStroke's
-      // own rescale double-applies the pageMaxX/srcMaxX factor.
-      srcMaxX: pageMaxX,
-      srcMaxY: pageMaxY,
-      points: [{x: dotX, y: dotY}, {x: dotX + dotSpan, y: dotY + dotSpan}],
-      pressures: [1, 1],
-    };
-    const dotEl = await buildStroke(dotStroke, currentPage, refTag, emrDelta, pageSize);
+    const dotEl = await buildRefPaddingDotEl(bbox, pageMaxX, pageMaxY, pageSize, defStrokes[0], currentPage, refTag, emrDelta);
     if (dotEl) refEls.push(dotEl);
   }
 

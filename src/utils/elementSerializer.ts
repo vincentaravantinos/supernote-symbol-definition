@@ -165,3 +165,61 @@ export function strokesBoundingBoxEMR(
   if (minX === Infinity) return null;
   return {minX, minY, maxX, maxY};
 }
+
+// CR-041/CR-042: builds a near-invisible padding-dot stroke that widens a
+// reference's underline — the SDK recomputes a stroke Link's rendered
+// geometry from controlTrailNums's own covered strokes and ignores any
+// rect/width passed directly (SDK_DOC.md), so the only way to widen it is
+// to make the covered strokes' own bounding box bigger. Shared by fresh
+// reference insertion (useSymbolAction.ts) and the redefine rebuild path
+// (renameAction.ts, CR-042) so both stay in sync — this used to be
+// duplicated inline and only one of the two copies ever got written.
+//
+// `bbox` is the strokes' own bounding box *before* `emrDelta` is applied
+// (same convention as the strokes it's padding); `styleStroke` supplies
+// thickness/layerNum/penType to match, typically the first of those
+// strokes.
+//
+// Must NOT be pure white (0xFF): confirmed on-device the SDK silently
+// drops a white stroke from the insert batch — insertElements still
+// reports success, but it's simply absent on the next read. 0xFE
+// (lightest non-white) confirmed to both survive and be imperceptible.
+//
+// Position derived from SDK_DOC.md's screen<->EMR formulas: the EMR
+// X/Y axes are swapped relative to screen X/Y, not just scaled
+// (screen.x depends on emrY inversely; screen.y depends on emrX
+// directly) — dialed in on-device against that mapping.
+export async function buildRefPaddingDotEl(
+  bbox: {minX: number; minY: number; maxX: number; maxY: number},
+  pageMaxX: number,
+  pageMaxY: number,
+  pageSize: PageSize,
+  styleStroke: {thickness: number; layerNum: number; penType: number},
+  page: number,
+  tag: string,
+  emrDelta: {x: number; y: number},
+): Promise<any | null> {
+  const pxToEmrX = pageMaxX / (pageSize.height - 1); // screen-vertical shift -> emrX
+  const pxToEmrY = pageMaxY / (pageSize.width - 1);  // screen-horizontal shift -> emrY
+  const padOffset = Math.round((bbox.maxY - bbox.minY) * 0.6) || 400;
+  const upPx = 35;
+  const leftPx = 42;
+  const dotX = bbox.maxX - upPx * pxToEmrX;
+  const dotY = (bbox.minY - padOffset) + leftPx * pxToEmrY;
+  const dotSpan = Math.round(2 * pxToEmrY); // ~2 screen px — a dot, not a line
+  const dotStroke: SerializedStroke = {
+    thickness: styleStroke.thickness,
+    layerNum: styleStroke.layerNum,
+    penColor: 0xFE, // lightest non-white value — confirmed 0xFF (pure white) gets silently dropped
+    penType: styleStroke.penType,
+    // bbox is already rescaled to *this page's* EMR space (see
+    // strokesBoundingBoxEMR) — srcMaxX/Y here must be the page's own
+    // max, not the original source max, or buildStroke's own rescale
+    // double-applies the pageMaxX/srcMaxX factor.
+    srcMaxX: pageMaxX,
+    srcMaxY: pageMaxY,
+    points: [{x: dotX, y: dotY}, {x: dotX + dotSpan, y: dotY + dotSpan}],
+    pressures: [1, 1],
+  };
+  return buildStroke(dotStroke, page, tag, emrDelta, pageSize);
+}
