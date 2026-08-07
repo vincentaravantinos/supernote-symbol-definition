@@ -201,7 +201,11 @@ export async function buildRefPaddingDotEl(
 ): Promise<any | null> {
   const pxToEmrX = pageMaxX / (pageSize.height - 1); // screen-vertical shift -> emrX
   const pxToEmrY = pageMaxY / (pageSize.width - 1);  // screen-horizontal shift -> emrY
-  const padOffset = Math.round((bbox.maxY - bbox.minY) * 0.6) || 400;
+  // B-073: fixed offset, not scaled by the symbol's own width — scaling
+  // made this shrink toward zero for narrow symbols, leaving the dot too
+  // close to the ink to widen anything. Dialed in on-device (~106px at
+  // this page's pxToEmrY) — see DECISIONS.md.
+  const padOffset = 900;
   const upPx = 35;
   const leftPx = 42;
   const dotX = bbox.maxX - upPx * pxToEmrX;
