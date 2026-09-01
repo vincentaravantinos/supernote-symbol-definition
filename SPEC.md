@@ -451,6 +451,16 @@ not lasso-dependent).
   record for the note is up to date and no further check is needed
   unless the plugin loses track of the note again.
 
+## Plugin permissions
+
+- **REQ-170**: Before performing an operation that needs permission the
+  plugin does not already have, the plugin requests that permission from
+  the user rather than attempting the operation and letting it fail.
+- **REQ-180**: If the user declines a requested permission, the operation
+  that needed it is cleanly aborted with a message explaining that
+  permission was declined, and the plugin remains fully usable
+  afterward — no stuck or unresponsive state.
+
 ## Scope decisions (confirmed 2026-06-12)
 
 - **REQ-090**: Terms are scoped to a single `.note` file: a term

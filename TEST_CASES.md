@@ -1304,3 +1304,39 @@ last_result:
     - status: pass
       note: null
 ```
+
+---
+
+### TC-039 — A write/delete operation requests permission and handles it correctly
+
+```yaml
+id: TC-039
+title: A write/delete operation requests permission and handles it correctly
+traces_to:
+  - REQ-170
+  - REQ-180
+steps:
+  - On a note, lasso some handwriting and press "(Re)Define Term" for the
+    very first time since installing the plugin.
+  - If a permission prompt appears, decline it.
+  - Retry the same action, and this time accept/allow the permission
+    prompt(s) if shown.
+expected:
+  - Step 1 either proceeds normally (permission already granted) or shows
+    a permission prompt before doing anything else.
+  - Step 2's decline cleanly aborts the action with a message explaining
+    that permission was declined — not silence, not a stuck/unresponsive
+    plugin. A subsequent, unrelated action (e.g. tapping a different
+    button) still works normally afterward.
+  - Step 3 completes the term definition normally, with no further
+    permission prompt needed for later operations.
+last_result:
+  date: 2026-08-30
+  checks:
+    - status: pass
+      note: "Initially failed silently (B-075, now fixed) — requestPermission threw instead of prompting because the permission wasn't declared in PluginConfig.json."
+    - status: not run
+      note: "Not yet exercised on-device — the live retest granted both permissions (Always allow) rather than declining one."
+    - status: pass
+      note: null
+```

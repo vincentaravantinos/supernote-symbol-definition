@@ -7,5 +7,6 @@
   "pluginID": "com.supernote.plugin.termdefinition",
   "pluginKey": "TermDefinition",
   "jsMainPath": "index",
-  "supportTypes": ["NOTE"]
+  "supportTypes": ["NOTE"],
+  "uses-permissions": ["plugin.permission.FILE:WRITE", "plugin.permission.FILE:DELETE", "plugin.permission.FILE:READ"]
 }

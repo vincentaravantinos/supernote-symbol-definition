@@ -28,6 +28,12 @@ export const BTN_USAGES_NAME = 'Find Usages';
 export const BTN_ASSIGN_ID   = 203;
 export const BTN_ASSIGN_NAME = 'Assign Definition';
 
+// Runtime permission names (Chauvet 3.29.43/2.26.40 Beta plugin
+// permission system — CR-046). Every mutating operation needs both.
+export const PERM_FILE_WRITE  = 'plugin.permission.FILE:WRITE';
+export const PERM_FILE_DELETE = 'plugin.permission.FILE:DELETE';
+export const PERM_FILE_READ   = 'plugin.permission.FILE:READ';
+
 // SDK element type codes (from getElements / getLassoElements).
 export const ELEMENT_TYPES = {
   STROKE:             0,

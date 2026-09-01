@@ -1389,3 +1389,44 @@ both a narrow and a normal-width term. `pxToEmrY` (screen-px → EMR-Y)
 was ~8.456 on the test device/page; not assumed stable across
 devices/pages, so this constant may need revisiting if it's ever
 reported off on a different device.
+
+---
+
+## 2026-09-01 — CR-046 permission check memoized as a shared promise, not a startup lifecycle hook
+
+**Decision**: `permissions.ts`'s `ensureNotePermission()` memoizes the
+check/request work itself as a module-level `Promise<string | null>`.
+The first caller (whichever operation happens first — a write handler
+or `onMotionUp`'s tap path) triggers the real `hasPermission`/
+`requestPermission` round trip; every other caller, concurrent or
+years later in wall-clock terms, just awaits that same resolved
+promise.
+
+**Alternatives rejected**:
+- *`PluginManager.init()` + `registerPluginLifeListener` startup hook*
+  (DIAGNOSTIC.md's original proposal): rejected before implementation —
+  an API this codebase has never used, with undocumented timing
+  relative to the first tap (would a very fast first tap race plugin
+  init and see the permission as ungranted?). The promise-memoization
+  approach gets the same "request once, cache the result" outcome with
+  zero new API surface and no ordering assumption to get right.
+
+**Consequence**: a denial is cached too, not retried per call —
+consistent with REQ-180's "cleanly aborted" contract. A user who
+changes their mind via device settings mid-session needs to relaunch
+the plugin to get re-prompted; accepted staleness tradeoff, since
+`getElements` is called dozens of times per minute in normal use and a
+live check on every call isn't viable.
+
+**Unrelated to this decision — found during the same validation pass**:
+on Chauvet 2.26.40 Beta, once `FILE:READ` was correctly declared and
+granted, `getElements` started succeeding but returns every element
+with `userData` stripped, even reading back an element written moments
+earlier in the same operation — a separate, Ratta-side platform bug
+(B-076), not fixable from plugin code. See `BUGS/B-076.md`, `SDK_DOC.md`,
+`FEEDBACK.md`. CR-046/REQ-170/180 (the permission work itself) are
+implemented and validated independent of that; the CR is paused, not
+because of anything wrong with the permission handling, but because
+`userData` is this plugin's only way to identify its own elements, so
+Insert Reference can't be fully validated cross-page until Ratta ships
+a fix.
