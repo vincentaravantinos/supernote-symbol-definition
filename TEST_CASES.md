@@ -1307,36 +1307,54 @@ last_result:
 
 ---
 
-### TC-039 — A write/delete operation requests permission and handles it correctly
+### TC-039 — An operation without permission asks for it, and is cancelled if not granted
 
 ```yaml
 id: TC-039
-title: A write/delete operation requests permission and handles it correctly
+title: An operation without permission asks for it, and is cancelled if not granted
 traces_to:
   - REQ-170
   - REQ-180
 steps:
-  - On a note, lasso some handwriting and press "(Re)Define Term" for the
-    very first time since installing the plugin.
-  - If a permission prompt appears, decline it.
-  - Retry the same action, and this time accept/allow the permission
-    prompt(s) if shown.
+  - In the device settings, remove all of the plugin's permissions.
+  - Open a note that already has a defined term. Press "Insert Reference".
+  - When the permission dialog appears, press Cancel.
+  - Press "Insert Reference" again and confirm the permission dialog appears again.
 expected:
-  - Step 1 either proceeds normally (permission already granted) or shows
-    a permission prompt before doing anything else.
-  - Step 2's decline cleanly aborts the action with a message explaining
-    that permission was declined — not silence, not a stuck/unresponsive
-    plugin. A subsequent, unrelated action (e.g. tapping a different
-    button) still works normally afterward.
-  - Step 3 completes the term definition normally, with no further
-    permission prompt needed for later operations.
+  - Step 2 shows a permission dialog before anything else happens.
+  - Step 3 cancels the action — no message, nothing inserted — and the plugin's other buttons still respond normally afterward.
+  - Step 4 shows the permission dialog again rather than doing nothing.
 last_result:
-  date: 2026-08-30
+  date: 2026-11-28
   checks:
     - status: pass
-      note: "Initially failed silently (B-075, now fixed) — requestPermission threw instead of prompting because the permission wasn't declared in PluginConfig.json."
-    - status: not run
-      note: "Not yet exercised on-device — the live retest granted both permissions (Always allow) rather than declining one."
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+### TC-040 — A permission granted in device settings works without restarting the plugin
+
+```yaml
+id: TC-040
+title: A permission granted in device settings works without restarting the plugin
+traces_to:
+  - REQ-200
+steps:
+  - In the device settings, remove all of the plugin's permissions.
+  - Open a note that already has a defined term. Press "Insert Reference".
+  - From the permission dialog, go to the device settings, grant all the plugin's permissions, then return to the note.
+  - Without restarting the plugin or the device, press "Insert Reference" again and insert a reference to the term.
+expected:
+  - Returning to the note in step 3 shows no message, and nothing was inserted.
+  - Step 4 inserts the reference normally, with no permission dialog.
+last_result:
+  date: 2026-11-28
+  checks:
+    - status: pass
+      note: null
     - status: pass
       note: null
 ```

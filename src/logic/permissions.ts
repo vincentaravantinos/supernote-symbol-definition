@@ -1,42 +1,43 @@
 import {PluginManager} from 'sn-plugin-lib';
 import {LOG, PERM_FILE_READ, PERM_FILE_WRITE, PERM_FILE_DELETE} from '../constants';
 
-const PERMS: Array<{name: string; label: string}> = [
-  {name: PERM_FILE_READ, label: 'read'},
-  {name: PERM_FILE_WRITE, label: 'write'},
-  {name: PERM_FILE_DELETE, label: 'delete'},
-];
+const PERMS = [PERM_FILE_READ, PERM_FILE_WRITE, PERM_FILE_DELETE];
 
-async function checkAndRequestAll(): Promise<string | null> {
-  for (const {name, label} of PERMS) {
+async function isGranted(name: string): Promise<boolean> {
+  const has: any = await PluginManager.hasPermission(name);
+  return has === 1;
+}
+
+// REQ-170/REQ-180/REQ-200: checked live on every call, never cached — a
+// check is a couple of ms, and a cache goes stale the moment the user
+// changes a permission in device settings. No message on refusal: after a
+// revoke the host's dialog routes to settings and resolves before the user
+// has acted there, so the caller just cancels and the user retries.
+export async function ensureNotePermission(): Promise<boolean> {
+  for (const name of PERMS) {
     try {
-      const has: any = await PluginManager.hasPermission(name);
-      if (has === 1) continue;
+      if (await isGranted(name)) continue;
       const granted: any = await PluginManager.requestPermission(
         name,
         'Needed to read, define, reference, and rename terms in this note.',
       );
-      if (granted === 1 || granted === 2) continue;
-      return `Permission to ${label} the note was declined.`;
+      if (granted !== 1 && granted !== 2) return false;
     } catch (e) {
       console.error(`${LOG} ensureNotePermission(${name}) error`, e);
-      return `Permission to ${label} the note was declined.`;
+      return false;
     }
   }
-  return null;
+  return true;
 }
 
-let pending: Promise<string | null> | null = null;
-
-// REQ-170/REQ-180 (CR-046): every note-reading or note-writing code path
-// calls this — including onMotionUp's tap handler, which fires far too
-// often for a live SDK round-trip on every call. The actual check/request
-// work runs once; every caller (first or hundredth, concurrent or years
-// apart in wall-clock terms) shares the same resolved promise afterward.
-// A denial is cached too, not retried per call — matches REQ-180's "cleanly
-// aborted" contract; a user who changes their mind via device settings
-// needs to relaunch the plugin, an accepted tradeoff (see B-076/DECISIONS.md).
-export function ensureNotePermission(): Promise<string | null> {
-  if (!pending) pending = checkAndRequestAll();
-  return pending;
+// Check only, no prompt — for the every-tap path, where a dialog the user
+// didn't ask for would be spam. Read only: a tap navigates, never edits
+// (the opportunistic orphan marker's write already fails silently).
+export async function hasReadPermission(): Promise<boolean> {
+  try {
+    return await isGranted(PERM_FILE_READ);
+  } catch (e) {
+    console.error(`${LOG} hasReadPermission error`, e);
+    return false;
+  }
 }

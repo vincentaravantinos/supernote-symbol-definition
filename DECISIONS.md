@@ -1430,3 +1430,29 @@ because of anything wrong with the permission handling, but because
 `userData` is this plugin's only way to identify its own elements, so
 Insert Reference can't be fully validated cross-page until Ratta ships
 a fix.
+
+## 2026-11-28 — CR-046 permissions checked live on every operation; refusal cancels silently (supersedes 2026-09-01 memoization)
+
+**Decision**: `permissions.ts` caches nothing. Button actions call
+`ensureNotePermission()` (check each permission, request any missing,
+cancel the operation silently if any isn't granted); the tap path calls
+`hasReadPermission()` (READ only, never prompts — a tap navigates, never
+edits). No message on refusal (REQ-180 amended accordingly).
+
+**Alternatives rejected**:
+- *Memoized grant/denial (the 2026-09-01 decision)*: a permission removed
+  in device settings left a stale grant, so the next read came back empty
+  and surfaced as an unrelated "Term not found"; a stale denial blocked a
+  later grant until restart. The premise that a live check per call isn't
+  viable was wrong — `hasPermission` measured at ~2 ms on-device.
+- *Re-verify permissions before every result message and swap in a "no
+  longer granted" message*: worked, but only told the user after the
+  operation had already failed — REQ-170 wants the prompt before.
+- *"Permission declined" / "isn't granted" message after the dialog*:
+  after a revoke, the host's dialog routes to Settings and resolves `0`
+  the moment it closes, before the user acts there — indistinguishable
+  from Cancel, so no message could be truthful. User's call: cancel
+  silently either way; retrying is the user's job.
+
+**Constraint**: the host gives no signal for "user went to Settings and
+granted it" — only a live `hasPermission` on the next operation sees it.

@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- Works with Supernote's new plugin permission system (Chauvet
+  3.29.44 / 2.26.41 and later). The plugin asks for permission to read
+  and edit your note the first time it needs it. If you cancel, or go to
+  Settings instead, the action is simply cancelled — try it again once
+  you've granted access. Permissions you grant or remove in Settings take
+  effect right away, without restarting the plugin.
+
 ## v1.0.0
 
 First release. Term Definition lets you mark handwriting — a word,

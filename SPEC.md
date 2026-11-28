@@ -456,10 +456,11 @@ not lasso-dependent).
 - **REQ-170**: Before performing an operation that needs permission the
   plugin does not already have, the plugin requests that permission from
   the user rather than attempting the operation and letting it fail.
-- **REQ-180**: If the user declines a requested permission, the operation
-  that needed it is cleanly aborted with a message explaining that
-  permission was declined, and the plugin remains fully usable
-  afterward — no stuck or unresponsive state.
+- **REQ-180**: If the user does not grant a requested permission, the
+  operation that needed it is cancelled, and the plugin remains fully
+  usable afterward — no stuck or unresponsive state.
+- **REQ-200**: A permission the user grants in the device settings takes
+  effect on the plugin's next operation, without restarting the plugin.
 
 ## Scope decisions (confirmed 2026-06-12)
 

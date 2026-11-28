@@ -19,7 +19,7 @@ import {markOrphanInstance} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 import {generateUsagesReport} from './logic/usagesReport';
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
-import {ensureNotePermission} from './logic/permissions';
+import {ensureNotePermission, hasReadPermission} from './logic/permissions';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -150,12 +150,6 @@ function findRefSymbolIds(elements: any[]): string[] {
 let _motionPage = -1;
 let _motionFile: string | null = null;
 let _highlightInFlight = false;
-// CR-046/B-076: show the permission-declined message at most once from
-// this passive, every-tap path — unlike a button press, a tap isn't an
-// explicit request the user is waiting on a response to, so repeating
-// the same dialog on every subsequent tap while cached as declined would
-// just spam the user instead of informing them.
-let _motionPermissionWarned = false;
 
 // Records the page/file at finger-down time. No getElements calls here —
 // the native element list may be mid-modification while action=0 fires.
@@ -227,17 +221,9 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     return;
   }
 
-  // CR-046/B-076: ensurePageLoaded below reads the page — needs the same
-  // permission every write path does. Resolves instantly from the cache
-  // after the first call anywhere in the plugin.
-  const permMsg = await ensureNotePermission();
-  if (permMsg) {
-    if (!_motionPermissionWarned) {
-      _motionPermissionWarned = true;
-      await showResultMessage(permMsg);
-    }
-    return;
-  }
+  // CR-046: ensurePageLoaded below reads the page. No prompt from this
+  // passive path — a tap isn't a request the user is waiting on.
+  if (!(await hasReadPermission())) return;
 
   await ensurePageLoaded(filePath, page);
 
@@ -443,8 +429,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
   try {
     // CR-046: every buttonId branch below can write to the note.
-    const permMsg = await ensureNotePermission();
-    if (permMsg) { resultMessage = permMsg; return; }
+    if (!(await ensureNotePermission())) return;
 
     const [filePathRes, pageRes]: any[] = await Promise.all([
       PluginCommAPI.getCurrentFilePath(),
@@ -730,8 +715,7 @@ export async function handleSidebarButton(): Promise<void> {
 
   try {
     // CR-046: useSymbolAction below writes to the note.
-    const permMsg = await ensureNotePermission();
-    if (permMsg) { resultMessage = permMsg; return; }
+    if (!(await ensureNotePermission())) return;
 
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
     const pageRes: any     = await PluginCommAPI.getCurrentPageNum();
@@ -803,8 +787,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
     viewShown = true;
 
     // CR-046: generateOrphanReport below writes to the note.
-    const permMsg = await ensureNotePermission();
-    if (permMsg) { resultMessage = permMsg; return; }
+    if (!(await ensureNotePermission())) return;
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
     resultMessage = await generateOrphanReport(filePath);
@@ -852,8 +835,7 @@ export async function handleRepairButton(): Promise<void> {
     viewShown = true;
 
     // CR-046: ensureHealthy's forced scan below writes to the note.
-    const permMsg = await ensureNotePermission();
-    if (permMsg) { resultMessage = permMsg; return; }
+    if (!(await ensureNotePermission())) return;
 
     console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
     // REQ-160/161: same forceFullScan pass other operations only ever run
