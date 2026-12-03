@@ -8,7 +8,8 @@ async function isGranted(name: string): Promise<boolean> {
   return has === 1;
 }
 
-// REQ-170/REQ-180/REQ-200: checked live on every call, never cached — a
+// REQ-170/REQ-180/REQ-200: checked live on every call, never cached (a
+// cache was tried and rejected — CR-046, DECISIONS.md 2026-11-28) — a
 // check is a couple of ms, and a cache goes stale the moment the user
 // changes a permission in device settings. No message on refusal: after a
 // revoke the host's dialog routes to settings and resolves before the user
@@ -31,13 +32,17 @@ export async function ensureNotePermission(): Promise<boolean> {
 }
 
 // Check only, no prompt — for the every-tap path, where a dialog the user
-// didn't ask for would be spam. Read only: a tap navigates, never edits
-// (the opportunistic orphan marker's write already fails silently).
-export async function hasReadPermission(): Promise<boolean> {
-  try {
-    return await isGranted(PERM_FILE_READ);
-  } catch (e) {
-    console.error(`${LOG} hasReadPermission error`, e);
-    return false;
+// didn't ask for would be spam. A plain tap navigates and needs READ only;
+// its rare moved-definition repair rewrites a link delete-then-insert, so it
+// checks every permission first (DELETE without WRITE would lose the link).
+export async function hasPermissions(names: string[] = PERMS): Promise<boolean> {
+  for (const name of names) {
+    try {
+      if (!(await isGranted(name))) return false;
+    } catch (e) {
+      console.error(`${LOG} hasPermissions(${name}) error`, e);
+      return false;
+    }
   }
+  return true;
 }

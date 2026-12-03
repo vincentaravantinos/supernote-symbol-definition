@@ -1,7 +1,7 @@
 import {PluginCommAPI, PluginManager, PluginFileAPI} from 'sn-plugin-lib';
 import {
   BTN_DEFINE_ID, BTN_DEFINE_NAME, BTN_USAGES_ID, BTN_ASSIGN_ID,
-  BUILD_TAG, LOG, ELEMENT_TYPES,
+  BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ,
 } from './constants';
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
@@ -19,7 +19,7 @@ import {markOrphanInstance} from './logic/orphanWarning';
 import {generateOrphanReport} from './logic/orphanReport';
 import {generateUsagesReport} from './logic/usagesReport';
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
-import {ensureNotePermission, hasReadPermission} from './logic/permissions';
+import {ensureNotePermission, hasPermissions} from './logic/permissions';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -178,6 +178,10 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     return;
   }
 
+  // Kept well ahead of the B-027 page recheck below, which must stay
+  // immediately before ensurePageLoaded's getElements.
+  if (!(await hasPermissions([PERM_FILE_READ]))) return;
+
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
     PluginCommAPI.getCurrentFilePath(),
@@ -220,10 +224,6 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     console.log(`${LOG} [B-070] onMotionUp: isAwaitingInput guard bailed`);
     return;
   }
-
-  // CR-046: ensurePageLoaded below reads the page. No prompt from this
-  // passive path — a tap isn't a request the user is waiting on.
-  if (!(await hasReadPermission())) return;
 
   await ensurePageLoaded(filePath, page);
 
@@ -344,9 +344,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
             showBusy();
             let resolution: Awaited<ReturnType<typeof resolveMovedDefinition>> = {status: 'inconclusive'};
             try {
-              const pageRes: any = await PluginFileAPI.getElements(page, filePath);
-              const pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
-              resolution = await resolveMovedDefinition(filePath, hit.symbolId, hit.refId, page, pageEls);
+              // Not all granted → stays 'inconclusive' (REQ-134, closes quietly).
+              if (await hasPermissions()) {
+                const pageRes: any = await PluginFileAPI.getElements(page, filePath);
+                const pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
+                resolution = await resolveMovedDefinition(filePath, hit.symbolId, hit.refId, page, pageEls);
+              }
             } catch (e) {
               console.error(`${LOG} resolveMovedDefinition error`, e);
             }
@@ -428,7 +431,6 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
   let resultMessage: string | null = null;
 
   try {
-    // CR-046: every buttonId branch below can write to the note.
     if (!(await ensureNotePermission())) return;
 
     const [filePathRes, pageRes]: any[] = await Promise.all([
@@ -714,7 +716,6 @@ export async function handleSidebarButton(): Promise<void> {
   let viewShown = false;
 
   try {
-    // CR-046: useSymbolAction below writes to the note.
     if (!(await ensureNotePermission())) return;
 
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
@@ -776,6 +777,8 @@ export async function handleInspectOrphansButton(): Promise<void> {
   let viewShown = false;
 
   try {
+    if (!(await ensureNotePermission())) return;
+
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
     if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
       resultMessage = 'Cannot get current file path.'; return;
@@ -785,9 +788,6 @@ export async function handleInspectOrphansButton(): Promise<void> {
     showBusy();
     await PluginManager.showPluginView();
     viewShown = true;
-
-    // CR-046: generateOrphanReport below writes to the note.
-    if (!(await ensureNotePermission())) return;
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
     resultMessage = await generateOrphanReport(filePath);
@@ -824,6 +824,8 @@ export async function handleRepairButton(): Promise<void> {
   let viewShown = false;
 
   try {
+    if (!(await ensureNotePermission())) return;
+
     const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
     if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
       resultMessage = 'Cannot get current file path.'; return;
@@ -833,9 +835,6 @@ export async function handleRepairButton(): Promise<void> {
     showBusy();
     await PluginManager.showPluginView();
     viewShown = true;
-
-    // CR-046: ensureHealthy's forced scan below writes to the note.
-    if (!(await ensureNotePermission())) return;
 
     console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
     // REQ-160/161: same forceFullScan pass other operations only ever run
