@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## v1.0.1
 
 - Works with Supernote's new plugin permission system (Chauvet
   3.29.44 / 2.26.41 and later). The plugin asks for permission to read
@@ -11,7 +11,7 @@
 
 ## v1.0.0
 
-First release. Term Definition lets you mark handwriting — a word,
+First release. TermDefinition lets you mark handwriting — a word,
 phrase, or math/code notation — as a term, reference it anywhere else in
 the note, jump back to it with a tap, and keep every reference in sync
 when the term changes. See README for the full feature walkthrough.

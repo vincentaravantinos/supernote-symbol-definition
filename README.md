@@ -1,4 +1,4 @@
-# Term Definition
+# TermDefinition
 
 A Supernote plugin for handwritten notes: mark a word, phrase, or
 math/code notation as a **term**, insert references to it anywhere else
@@ -10,6 +10,9 @@ reference updates automatically.
 1. Download `term_definition.snplg` (see the latest [Release](../../releases)).
 2. On the device: **Settings → Apps → Plugins → Add Plugin**, pick the
    downloaded file, **Install**.
+
+The plugin needs permission to read, edit, and delete content in your
+notes. It asks the first time it needs it.
 
 ## Using it
 
