@@ -52,15 +52,15 @@ defined in the file.
   merged with the reference it was copied from.
 - **REQ-024**: Once recognized as independent (REQ-023), a
   copy-pasted duplicate is included on its own in orphan detection and
-  the orphan report — not merged with the original's count or preview.
+  the orphan list — not merged with the original's count or preview.
 - **REQ-025**: Opening the picker (REQ-020) takes no more than a few
   seconds for a note with a handful of defined terms.
 - **REQ-031**: A "Working…" indicator is shown for the duration of any
   plugin operation, including a normal tap-to-navigate — without
   feedback, even a near-instant completion is indistinguishable from a
   stuck/broken plugin. For a fast operation this is just a brief flash;
-  for one that takes longer (e.g. opening the picker, generating an
-  orphan report, or REQ-130's check when it runs) it stays up for the
+  for one that takes longer (e.g. opening the picker, scanning for
+  orphaned references, or REQ-130's check when it runs) it stays up for the
   duration, following REQ-104 like any other scan.
 - **REQ-103**: If the user presses a button while another operation is
   genuinely still running, a brief "Busy — please wait." notice tells
@@ -316,7 +316,7 @@ ink (a reference whose term currently doesn't exist).
   if confirmed, but the message omits the claim about where the user
   was taken, since that isn't known to be true.
 - **REQ-055**: Tapping a reference that's already recognized as
-  orphaned (e.g. from an earlier tap, or a report) also shows a
+  orphaned (e.g. from an earlier tap, or a scan for orphaned references) also shows a
   message explaining the term no longer exists, the same as the first
   time it was discovered — instead of only silently placing the ⚠
   marker, or doing nothing further if it was already marked.
@@ -342,38 +342,17 @@ Reference**).
   immediately, on its own page, the same way the automatic on-page
   trigger would (REQ-050) — the user doesn't have to separately visit and
   tap each page to reveal it.
-- **REQ-062**: The report is written to a single page, appended at the
-  very end of the note.
+- The orphaned references found are shown as a result list (see
+  "Result lists" below).
 - **REQ-063**: Orphaned references are grouped by term; each group
   starts with a small ink preview of that term, so the user can
   recognize which term is gone the same way they'd recognize it in the
   "Insert Reference" picker.
-- **REQ-064**: Within a group, each orphaned reference is listed as one
-  tappable entry, labeled with its page number.
-- **REQ-065**: Tapping an entry navigates to that reference's page, the
-  same way tapping a normal reference does (REQ-030).
-- **REQ-066**: Repeat use **replaces** the previous report page rather
-  than appending another one. The report is a snapshot
-  at generation time — it only updates if the user re-runs the report request.
-- **REQ-067**: If a re-run finds **no** orphans left but a previous report
-  page still exists (all orphans since resolved), that stale page is
-  removed rather than left behind — the user shouldn't see a report still
-  listing problems that no longer exist.
-- **REQ-068**: If there are more orphaned groups than fit legibly on one
-  page (preview + rows per group takes more vertical space than a flat
-  list did), the report is capped by whole groups — never cutting a group
-  off mid-list — and says so ("+N more group(s) — resolve some and
-  re-run") rather than growing unbounded or spilling onto additional
-  pages. Exception: if a single group's own reference count alone
-  exceeds one page's available height (so no group would ever fit
-  whole), that group's own row list is truncated too, with its own
-  "+M more reference(s) for this term — resolve some and
-  re-run" note — so the report always shows at least one group's real content instead
-  of appearing empty.
-- **REQ-069**: Row content keeps clear of the device's own on-screen
-  chrome (the left-side toolbar), which a uniform margin does not — the
-  left margin must be wide enough on its own, independent of whatever the
-  right margin needs.
+- **REQ-270**: If the scan finds no orphaned references, the list says so
+  ("No orphaned references.") instead of appearing empty.
+- **REQ-310**: After an orphaned term is recovered, it no longer appears
+  in the orphan list the next time the list is shown, without the user
+  pressing Refresh.
 
 ### Find usages
 **Trigger**: user lassoes a term's own ink — the selection must include
@@ -388,38 +367,44 @@ from **(Re)Define Term**.
 - REQ-031 (see "Use a term" above) also applies here: the scan
   can take a noticeable moment on a large note, so a "Working…" indicator
   is shown for its duration.
-- **REQ-071**: The report is written to a single page, appended at the
-  very end of the note (same placement rule and rationale as the orphan
-  report — REQ-062).
-- **REQ-072**: The report starts with a small ink preview of the
+- The usages found are shown as a result list (see "Result lists"
+  below).
+- **REQ-072**: The list starts with a small ink preview of the
   term's own ink, so the user can confirm which term the
-  report is about.
-- **REQ-073**: Each usage is listed as one tappable entry, labeled with
-  its page number.
-- **REQ-074**: Tapping an entry navigates to that reference's page, the
-  same way tapping a normal reference does (REQ-030).
-- **REQ-075**: Repeat use replaces the previous usages-report page
-  rather than appending another one — the report is a snapshot at
-  generation time, same model as the orphan report (REQ-066). This
-  holds even across different terms: generating a usages report for
-  one term replaces whatever usages-report page existed before, even
-  if it was for a different term — there is at most one usages-report
-  page at a time.
-- **REQ-076**: If the term has no usages at all, the report says so
-  ("No usages found for this term.") instead of showing an empty
-  page. If a previous usages-report page still exists, it is removed
-  (same rationale as REQ-067).
-- **REQ-077**: If there are more usages than fit legibly on one page,
-  the report is capped and says so ("+N more usage(s) — not shown")
-  rather than growing unbounded or spilling onto additional pages (same
-  page-cap mechanism as the orphan report — REQ-068 — without the
-  "resolve some" framing, since usages aren't a problem to fix).
-- REQ-069 (see "Inspect orphaned references" above) also applies here:
-  row content keeps clear of the device's own on-screen chrome.
+  list is about.
+- **REQ-076**: If the term has no usages at all, the list says so
+  ("No usages found for this term.") instead of appearing empty.
+- **REQ-320**: After a reference to a term is inserted, the term's usages
+  list includes it the next time the list is shown, without the user
+  pressing Refresh.
+- **REQ-330**: After a term is redefined, the term's usages list shows its
+  references with their new ink the next time the list is shown, without
+  the user pressing Refresh.
 - **REQ-078**: If more than one physical copy of the same term's own ink
-  exists, generating its usages report is refused with the same message
+  exists, finding its usages is refused with the same message
   as redefining (REQ-048), instead of guessing which copy is
   authoritative.
+
+### Result lists (orphans and usages)
+A result list is either the list of orphaned references (Find Orphans)
+or the list of a term's usages (Find Usages).
+
+- **REQ-210**: The results are shown in a pop-up list.
+- **REQ-064**: Each reference in the list is one tappable entry,
+  labeled with its page number.
+- **REQ-300**: Each entry shows the reference together with what's
+  written to its left and right on its page.
+- **REQ-065**: Tapping an entry closes the list and opens the page
+  containing that reference.
+- **REQ-220**: The list can be closed without choosing an entry, leaving
+  the user on the page they were on.
+- **REQ-240**: Requesting the same result list again in the same note —
+  the orphan list, or the usages of the same term — without the plugin
+  having been restarted, shows it within about a second.
+- **REQ-250**: The list shows how long ago its results were gathered
+  (e.g. "updated 5 min ago").
+- **REQ-260**: The list has a Refresh button that scans the whole note
+  again and shows the updated results.
 
 ### Repair terms (manual, note-wide)
 **Trigger**: user presses the plugin's **Repair Terms** button (sidebar,

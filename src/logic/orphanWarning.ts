@@ -10,8 +10,8 @@ import {getElements} from './resolve';
 // CR-030: pageIdx/totalPages let the per-instance progress text below
 // also name the page ordinal ("...on page X of Y"), mirroring the
 // existing "reference N of M on page X of Y" pattern used by
-// renameAction.ts/recoverOrphanAction.ts — the caller (generateOrphanReport)
-// already knows these two numbers from its own page loop.
+// renameAction.ts/recoverOrphanAction.ts — the caller (resultLists.ts's
+// gatherOrphans) already knows these two numbers from its own page loop.
 export async function checkOrphanedRefs(
   filePath: string,
   page: number,

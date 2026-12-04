@@ -64,8 +64,6 @@ export const TAG_DEFCONTENT = 'TD_DEFCONTENT:';
 export const TAG_TABLE    = 'TD_TABLE:';
 export const TAG_HL       = 'TD_HL:';
 export const TAG_WARN     = 'TD_WARN:';
-export const TAG_REPORT   = 'TD_REPORT:'; // marks the orphan-report page's title element
-export const TAG_USAGES_REPORT = 'TD_UREPORT:'; // marks the usages-report page's title element (CR-002) — distinct from TAG_REPORT so the two report pages can't be mistaken for each other
 
 export const SCHEMA_V = 1;
 
@@ -95,18 +93,10 @@ export const WARN_GLYPH     = '⚠';
 export const WARN_FONT_SIZE = 40;
 export const WARN_SIZE      = 55;
 
-// Orphan-report page layout: grouped by term, one ink preview + one Link
-// per orphaned reference per group, plus a page title. Groups are capped by
-// vertical space (height budget), not a flat row count.
-export const REPORT_TITLE_TEXT       = 'Orphaned References Report';
-export const USAGES_REPORT_TITLE_TEXT = 'Term Usages Report';
-export const REPORT_TITLE_FONT_SIZE  = 36;
-export const REPORT_ROW_FONT_SIZE    = 28;
-export const REPORT_MARGIN_LEFT      = 160; // px — clears the device's left-side toolbar
-export const REPORT_MARGIN_RIGHT     = 60;  // px
-export const REPORT_MARGIN_BOTTOM    = 40;  // px
-export const REPORT_TITLE_HEIGHT     = 100; // px, reserved at top
-export const REPORT_ROW_HEIGHT       = 70;  // px per entry
-export const REPORT_PREVIEW_WIDTH    = 300; // px
-export const REPORT_PREVIEW_HEIGHT   = 70;  // px — roughly one row's worth
-export const REPORT_GROUP_GAP        = 20;  // px, extra space between groups
+// Result-list context strip (CR-001, tuned on-device): a page-px window
+// this wide, centred on the reference, from ABOVE px over its top to BELOW
+// px under its bottom, drawn at SCALE of its real size.
+export const RESULT_STRIP_PAGE_WIDTH = 1200;
+export const RESULT_STRIP_ABOVE      = 10;
+export const RESULT_STRIP_BELOW      = 35;
+export const RESULT_STRIP_SCALE      = 0.6;

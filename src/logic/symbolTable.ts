@@ -121,7 +121,6 @@ async function getElementsWithRetry(filePath: string, page: number): Promise<any
 interface ScanResult {
   symbolMap: Map<string, SymbolRecord>;
   pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
-  reportPage: number | null; // page holding the orphan-report title marker, if any
   // One entry per "symbolId:refId" found tagged on a reflink (stroke-link)
   // element anywhere in the note. Normally exactly one per known ref — more
   // than one means a copy-pasted duplicate sharing that ref's identity
@@ -156,7 +155,6 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
   const defContentPagesById = new Map<string, Array<{page: number; numInPage: number}>>();
   const defTagPagesById = new Map<string, number[]>();
-  let reportPage: number | null = null;
 
   // Parses one page's elements for TD_* tags, mutating the maps above.
   // Shared by both scan strategies below (B-041) so the tag-parsing logic
@@ -210,9 +208,6 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
         const entries = reflinksByTag.get(key) ?? [];
         entries.push({page, numInPage: el.numInPage});
         reflinksByTag.set(key, entries);
-      } else if (tag.kind === 'report') {
-        foundTag = true;
-        reportPage = page;
       } else if (tag.kind === 'defcontent') {
         foundTag = true;
         const entries = defContentPagesById.get(tag.id) ?? [];
@@ -229,9 +224,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   // — no need to guess "did I reach the end?" from a failure streak.
   // Reaching this exact bound is always conclusive; any getElements
   // failure *within* it is unambiguously real (that page is supposed to
-  // exist), never a legitimate end-of-note signal. This is what
-  // `generateOrphanReport`'s page-placement logic already relies on
-  // (`orphanReport.ts`), so it's assumed reliable here too.
+  // exist), never a legitimate end-of-note signal.
   const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const knownTotal: number | null = typeof totalRes?.result === 'number' ? totalRes.result : null;
 
@@ -271,7 +264,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
     }
   }
 
-  return {symbolMap, pendingRefs, reportPage, reflinksByTag, defContentPagesById, defTagPagesById, stoppedDueToFailure};
+  return {symbolMap, pendingRefs, reflinksByTag, defContentPagesById, defTagPagesById, stoppedDueToFailure};
 }
 
 // B-048: reduce a scan's per-page def-tag sightings to just the symbol ids
@@ -296,17 +289,14 @@ async function buildTableFromScan(filePath: string): Promise<{table: SymbolTable
 // Full-note scan for references whose symbol id has no matching definition
 // anywhere in the note. Independent of the persisted table (which drops an
 // orphaned symbol's ref list once healed) — reads tags directly off pages.
-// Also surfaces the existing orphan-report page (if any), found in the same
-// scan pass, so callers don't need a second full-note scan to locate it.
 export async function findOrphanedReferences(
   filePath: string,
 ): Promise<{
   groups: OrphanGroup[];
-  reportPage: number | null;
   inconclusive: boolean;
   defContentPagesById: Map<string, Array<{page: number; numInPage: number}>>;
 }> {
-  const {pendingRefs, reflinksByTag, reportPage, defContentPagesById, stoppedDueToFailure} = await scanTags(filePath);
+  const {pendingRefs, reflinksByTag, defContentPagesById, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => {
       // B-042: pendingRefs dedupes by refId (one TD_REF stroke sighting
@@ -315,12 +305,12 @@ export async function findOrphanedReferences(
       // physical copies into one entry. reflinksByTag has one entry per
       // actual reflink (stroke-link) instance regardless of shared
       // identity (the same data healTable uses to detect duplicates) —
-      // expand using it so each copy gets its own row in the report.
+      // expand using it so each copy gets its own result-list entry.
       const expandedRefs = refs.flatMap(ref => {
         const instances = reflinksByTag.get(`${symbolId}:${ref.refId}`);
         return instances && instances.length > 0
           // reflinkNumInPage carried through so callers (the orphan
-          // report's preview) can resolve just this one physical
+          // result list) can resolve just this one physical
           // instance's strokes, not every copy sharing this refId.
           ? instances.map(inst => ({page: inst.page, refId: ref.refId, reflinkNumInPage: inst.numInPage}))
           : [ref];
@@ -328,33 +318,8 @@ export async function findOrphanedReferences(
       return {symbolId, refs: expandedRefs};
     })
     .sort((a, b) => Math.min(...a.refs.map(r => r.page)) - Math.min(...b.refs.map(r => r.page)));
-  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), reportPage=${reportPage}, inconclusive=${stoppedDueToFailure}`);
-  return {groups, reportPage, inconclusive: stoppedDueToFailure, defContentPagesById};
-}
-
-// Locate a generated report page by its title tag, without the rest of
-// scanTags's symbol/ref/orphan bookkeeping (CR-002's usages report already
-// has its data from the symbol table — sym.refs — it only needs to find its
-// own previous report page to replace). Deliberately separate from
-// scanTags/findOrphanedReferences: 'report' and 'usagesReport' pages must
-// never be mistaken for each other (each report type only ever replaces its
-// own prior page), so this takes the tag kind to look for explicitly.
-export async function findReportPage(
-  filePath: string,
-  kind: 'report' | 'usagesReport',
-): Promise<number | null> {
-  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
-  const total: number | null = typeof totalRes?.result === 'number' ? totalRes.result : null;
-  if (total === null) return null;
-
-  for (let page = 0; page < total; page++) {
-    updateBusyText(`Scanning page ${page + 1} of ${total}…`);
-    const res: any = await getElementsWithRetry(filePath, page);
-    if (!res?.success) continue;
-    const elements: any[] = res.result ?? [];
-    if (elements.some(el => parseTag(el?.userData).kind === kind)) return page;
-  }
-  return null;
+  console.log(`${LOG} findOrphanedReferences: found ${groups.length} orphaned group(s), inconclusive=${stoppedDueToFailure}`);
+  return {groups, inconclusive: stoppedDueToFailure, defContentPagesById};
 }
 
 // Call at the start of every user-triggered operation. Returns the
@@ -602,7 +567,7 @@ export async function healTable(
   // B-046/B-047: a reference copy-pasted onto a different page keeps its
   // original's refId until the full-note scan below runs — normally only
   // opportunistic (see DECISIONS.md), which is fine for most callers but
-  // leaves redefine (renameAction.ts) and "Find Usages" (usagesReport.ts)
+  // leaves redefine (renameAction.ts) and "Find Usages" (resultLists.ts)
   // exposed, since both read sym.refs directly and need it exhaustive.
   // Forcing the scan here (rather than changing the default) keeps every
   // other caller on the cheap stage-1-only path.

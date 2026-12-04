@@ -8,6 +8,7 @@ import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
 import {openPicker, showBusy} from './pickerBridge';
 import {cacheRefRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {forgetUsages} from './resultLists';
 
 export async function useSymbolAction(
   filePath: string,
@@ -108,6 +109,7 @@ export async function useSymbolAction(
   }
 
   await addRef(filePath, sym.id, {page: currentPage, refId});
+  forgetUsages(filePath, sym.id); // CR-001: next Find Usages rescans
 
   // 12. Final reload so link + strokes all render.
   await PluginCommAPI.reloadFile();

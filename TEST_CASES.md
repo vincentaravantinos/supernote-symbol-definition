@@ -835,48 +835,36 @@ last_result:
 
 ## Group 6: Reports — Find Orphans / Find Usages
 
-### TC-025 — Find Orphans, with orphans present
+### TC-025 — Find Orphans shows a navigable list of orphaned references
 
 ```yaml
 id: TC-025
-title: Find Orphans, with orphans present
+title: Find Orphans shows a navigable list of orphaned references
 traces_to:
   - REQ-031
   - REQ-060
   - REQ-061
-  - REQ-062
   - REQ-063
+  - REQ-210
   - REQ-064
+  - REQ-300
   - REQ-065
-  - REQ-066
-  - REQ-069
   - REQ-104
 steps:
-  - Create at least two orphaned references to the same term on one page, and at
-    least one orphaned reference to a different term on another page — all on
-    pages you are not currently viewing.
-  - From any page, press "Find Orphans" and watch the "Working…" indicator
-    throughout, including its marking pass.
-  - Visit one orphan's page directly (without using the report).
-  - Run "Find Orphans" again.
-  - Inspect the report page's left edge against the device's own left-side
-    toolbar chrome.
+  - Create at least two orphaned references to the same term on one page, and at least one orphaned reference to a different term on another page — all on pages you are not currently viewing.
+  - Press "Find Orphans" and watch the "Working…" indicator throughout.
+  - Look at the list that appears.
+  - Tap one entry.
+  - Visit the page of another orphan from step 1.
 expected:
-  - '"Working…" appears immediately on step 2, not partway through or not at
-    all.'
-  - During the marking pass, the indicator names which reference on the page
-    ("Marking orphan N of M on page X of Y"), not just the page.
-  - A report page appears at the very end of the note, grouped by term with an
-    ink preview per group.
-  - Each orphan has a tappable, page-labeled entry; tapping an entry navigates
-    like a normal reference.
-  - Step 3 shows the ⚠ marker already placed (from step 2's scan), without
-    needing to tap.
-  - The second run (step 4) replaces the report page rather than adding another.
-  - Row content (preview, text, links) is not obscured by or overlapping the
-    device's toolbar.
+  - '"Working…" appears immediately and names its progress (e.g. "Marking orphan N of M on page X of Y").'
+  - A pop-up list appears, grouped by term: each group starts with a grey header showing that term's ink preview (or "Deleted term") and its number of references.
+  - Each orphaned reference is its own entry labeled "p. N", showing the reference together with what is written to its left and right.
+  - No new page is added to the note.
+  - Step 4 closes the list and opens the page containing that reference.
+  - Step 5 shows the ⚠ marker already placed next to the orphaned reference, without tapping it.
 last_result:
-  date: 2026-08-07
+  date: 2026-12-04
   checks:
     - status: pass
       note: null
@@ -889,54 +877,56 @@ last_result:
     - status: pass
       note: null
     - status: pass
-      note: null
-    - status: pass
-      note: null
+      note: "Two orphans had their ⚠ marker placed above and right of the reference, and their entries framed the marker instead of the reference — set aside for a separate investigation."
 ```
 
 ---
 
-### TC-026 — Find Orphans with zero orphans (stale report cleanup)
+### TC-026 — Find Orphans with no orphans
 
 ```yaml
 id: TC-026
-title: Find Orphans with zero orphans (stale report cleanup)
+title: Find Orphans with no orphans
 traces_to:
-  - REQ-067
+  - REQ-270
 steps:
-  - With an existing report page from a prior run, resolve every orphan
-    (redefine or otherwise make sure no orphaned references remain).
+  - Open a note with no orphaned references.
   - Press "Find Orphans".
 expected:
-  - The stale report page is removed entirely (not just cleared to blank) — the
-    note's page count decreases by one, and no report page remains.
+  - The list says "No orphaned references." instead of appearing empty.
 last_result:
-  date: 2026-08-07
+  date: 2026-12-04
   checks:
-    - status: pass
+    - status: not run
       note: null
 ```
 
 ---
 
-### TC-027 — Orphan report page-cap with many groups
+### TC-027 — A result list reopens quickly, shows its age, refreshes and closes
 
 ```yaml
 id: TC-027
-title: Orphan report page-cap with many groups
+title: A result list reopens quickly, shows its age, refreshes and closes
 traces_to:
-  - REQ-068
+  - REQ-240
+  - REQ-250
+  - REQ-260
+  - REQ-220
 steps:
-  - Create enough distinct orphaned terms/groups that they cannot all fit
-    legibly on one report page.
-  - Run "Find Orphans".
+  - In a note with orphaned references, press "Find Orphans", then Close.
+  - Wait a few minutes, then press "Find Orphans" again.
+  - Press Refresh.
+  - Press Close.
 expected:
-  - The report shows only whole groups (never cuts a group off mid-list).
-  - The report ends with a "+N more group(s) — resolve some and re-run" note
-    instead of overflowing onto a second page.
+  - Step 2 shows the list within about a second, with an "Updated … ago" line matching roughly how long ago step 1 ran.
+  - Step 3 shows "Working…", then the list again with "Updated just now".
+  - Step 4 closes the list and leaves you on the page you were on.
 last_result:
-  date: 2026-08-07
+  date: 2026-12-04
   checks:
+    - status: pass
+      note: null
     - status: pass
       note: null
     - status: pass
@@ -945,87 +935,58 @@ last_result:
 
 ---
 
-### TC-028 — Find Usages generates a report of every reference to a term
+### TC-028 — Find Usages shows a navigable list of a term's references
 
 ```yaml
 id: TC-028
-title: Find Usages generates a report of every reference to a term
+title: Find Usages shows a navigable list of a term's references
 traces_to:
   - REQ-070
   - REQ-031
-  - REQ-071
   - REQ-072
-  - REQ-073
-  - REQ-074
-  - REQ-075
+  - REQ-064
+  - REQ-300
+  - REQ-065
   - REQ-078
 steps:
-  - Define a term and insert 3+ references to it across different pages,
-    including at least one page you haven't visited since.
-  - Lasso the term's own ink (including its ≝ marker) and press "Find Usages";
-    watch for the "Working…" indicator during the scan.
-  - Tap one of the report's entries.
-  - Go back, lasso the same term again, press "Find Usages" again.
-  - Define a second, different term and run "Find Usages" on it.
-  - Copy-paste the first term's own ink to create a duplicate (two physical
-    copies sharing one identity), then lasso either copy's marker and press
-    "Find Usages".
+  - Define a term and insert 3+ references to it across different pages.
+  - Lasso the term's own ink (including its ≝ marker) and press "Find Usages".
+  - Tap one entry.
+  - Copy-paste the term's own ink to create a second physical copy, then lasso either copy's marker and press "Find Usages".
 expected:
-  - '"Working…" appears during the scan; a report page appears at the end of the
-    note, starting with an ink preview of the term, followed by one tappable
-    entry per usage, each labeled with its page number.'
-  - Tapping an entry (step 3) navigates to that reference's page, like a normal
-    reference.
-  - The second run on the same term (step 4) replaces the previous report page
-    rather than adding another.
-  - Running it for the second term (step 5) also replaces the first term's
-    report page — there is at most one usages-report page at a time.
-  - Step 6 (duplicated term) is refused with the same "more than one definition"
-    message "(Re)Define Term" gives for this situation — no report generated.
+  - '"Working…" appears during the scan, then a pop-up list headed by the term''s ink preview, with one entry per usage labeled "p. N", each showing the reference with what is written to its left and right.'
+  - Step 3 closes the list and opens the page containing that reference.
+  - Step 4 is refused with the same "more than one physical copy" message "(Re)Define Term" gives — no list is shown.
 last_result:
-  date: 2026-08-07
+  date: 2026-12-04
   checks:
     - status: pass
       note: null
     - status: pass
       note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
+    - status: not run
       note: null
 ```
 
 ---
 
-### TC-029 — Find Usages with zero usages, and page-cap with many usages
+### TC-029 — Find Usages with no usages, and after inserting a reference
 
 ```yaml
 id: TC-029
-title: Find Usages with zero usages, and page-cap with many usages
+title: Find Usages with no usages, and after inserting a reference
 traces_to:
   - REQ-076
-  - REQ-077
+  - REQ-320
 steps:
-  - Define a term with no references to it anywhere, and press "Find Usages" on
-    it.
-  - With an existing usages-report page from a prior run, re-run "Find Usages"
-    on a term with zero usages again.
-  - Define a term and reference it enough times that the usages list cannot all
-    fit legibly on one report page, then run "Find Usages".
+  - Define a term with no references and press "Find Usages" on it.
+  - Insert a reference to that term, then press "Find Usages" on it again.
 expected:
-  - Step 1's report says "No usages found for this term." instead of showing an
-    empty page.
-  - Step 2 — if a previous usages-report page existed, it is removed entirely
-    (not left behind) when the new zero-usages result replaces it.
-  - Step 3's report shows as many usages as fit, then says "+N more usage(s) —
-    not shown" instead of growing unbounded or spilling onto additional pages.
+  - Step 1 says "No usages found for this term."
+  - Step 2 lists the new reference without pressing Refresh.
 last_result:
-  date: 2026-08-07
+  date: 2026-12-04
   checks:
-    - status: pass
-      note: null
     - status: pass
       note: null
     - status: pass
@@ -1356,5 +1317,49 @@ last_result:
     - status: pass
       note: null
     - status: pass
+      note: null
+```
+
+---
+
+### TC-041 — A recovered orphan leaves the orphan list
+
+```yaml
+id: TC-041
+title: A recovered orphan leaves the orphan list
+traces_to:
+  - REQ-310
+steps:
+  - In a note with an orphaned term, press "Find Orphans", then Close.
+  - Recover that term: lasso new ink together with one of its references and press "(Re)Define Term".
+  - Press "Find Orphans" again, without pressing Refresh.
+expected:
+  - The recovered term's group no longer appears in the list.
+last_result:
+  date: 2026-12-04
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-042 — Redefining a term updates its usages list
+
+```yaml
+id: TC-042
+title: Redefining a term updates its usages list
+traces_to:
+  - REQ-330
+steps:
+  - Press "Find Usages" on a term with references, then Close.
+  - Redefine the term with new ink ("(Re)Define Term").
+  - Press "Find Usages" on it again, without pressing Refresh.
+expected:
+  - The entries show the references with the term's new ink.
+last_result:
+  date: 2026-12-04
+  checks:
+    - status: not run
       note: null
 ```

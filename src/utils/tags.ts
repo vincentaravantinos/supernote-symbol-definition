@@ -1,4 +1,4 @@
-import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFPAD, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_TABLE, TAG_HL, TAG_WARN, TAG_REPORT, TAG_USAGES_REPORT} from '../constants';
+import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFPAD, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_TABLE, TAG_HL, TAG_WARN} from '../constants';
 import {ParsedTag, SymbolTable} from '../model/types';
 // TAG_TABLE is kept for parseTag backward compatibility (legacy carrier strokes on old notes).
 
@@ -50,13 +50,6 @@ export function buildWarnTag(id: string, refId: string): string {
   return TAG_WARN + id + ':' + refId;
 }
 
-export function buildReportTag(): string {
-  return TAG_REPORT;
-}
-
-export function buildUsagesReportTag(): string {
-  return TAG_USAGES_REPORT;
-}
 
 // ---- parser -----------------------------------------------------------------
 
@@ -142,13 +135,6 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
     return {kind: 'unknown'};
   }
 
-  if (userData.startsWith(TAG_REPORT)) {
-    return {kind: 'report'};
-  }
-
-  if (userData.startsWith(TAG_USAGES_REPORT)) {
-    return {kind: 'usagesReport'};
-  }
 
   return {kind: 'unknown'};
 }

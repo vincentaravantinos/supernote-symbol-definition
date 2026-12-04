@@ -1,6 +1,10 @@
 import {SymbolRecord} from '../model/types';
+import type {ResultList} from './resultLists';
 
-type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice';
+type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results';
+
+// CR-001: what the user did with a result list.
+export type ResultChoice = {jump: number} | 'refresh' | null;
 
 export interface HighlightRect {
   left: number;
@@ -23,14 +27,16 @@ interface PickerState {
   // confirmed differs per caller (e.g. "Create definition", "OK"), unlike
   // Cancel which is always the same.
   confirmLabel: string;
+  results: ResultList | null;
 }
 
-let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK'};
+let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK', results: null};
 let _listener: (() => void) | null = null;
 let _resolve: ((id: string | null) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
 let _resolveConfirm: ((result: boolean) => void) | null = null;
 let _resolveHighlight: (() => void) | null = null;
+let _resolveResults: ((choice: ResultChoice) => void) | null = null;
 
 function setState(next: Partial<PickerState>) {
   state = {...state, ...next};
@@ -134,6 +140,21 @@ export function showHighlight(rects: HighlightRect[]): Promise<void> {
   return new Promise(resolve => { _resolveHighlight = resolve; });
 }
 
+// CR-001: show a result list (orphans or usages) and resolve with the
+// user's choice: an entry's page to jump to, a refresh, or null (closed).
+export function openResults(results: ResultList): Promise<ResultChoice> {
+  setState({mode: 'results', results, cacheBust: Date.now()});
+  return new Promise(resolve => { _resolveResults = resolve; });
+}
+
+// Called from App.tsx when the user taps an entry, Refresh, or Close.
+export function chooseResult(choice: ResultChoice): void {
+  const resolve = _resolveResults;
+  _resolveResults = null;
+  setIdle();
+  resolve?.(choice);
+}
+
 // Called from App.tsx on tap, or from highlightManager.ts when a different
 // operation preempts a still-showing highlight. Safe to call when nothing is
 // pending/showing (mirrors cancelPending()'s tolerance).
@@ -150,7 +171,7 @@ export function dismissHighlight(): void {
 // again once the view is gone) — as opposed to still-running background
 // work, which isn't gated by view visibility and may yet finish on its own.
 export function isAwaitingInput(): boolean {
-  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null;
+  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null || _resolveResults !== null;
 }
 
 // Called by the toolbar handlers in src/index.ts (B-039) when a new press
@@ -171,9 +192,12 @@ export function cancelPending(): void {
   _resolveConfirm = null;
   const resolveHighlight = _resolveHighlight;
   _resolveHighlight = null;
+  const resolveResults = _resolveResults;
+  _resolveResults = null;
   setIdle();
   resolve?.(null);
   resolveMessage?.();
   resolveConfirm?.(false);
   resolveHighlight?.();
+  resolveResults?.(null);
 }

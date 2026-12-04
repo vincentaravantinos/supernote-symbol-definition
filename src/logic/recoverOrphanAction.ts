@@ -11,6 +11,7 @@ import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {invalidatePage} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {updateBusyText} from './pickerBridge';
+import {forgetOrphanGroup} from './resultLists';
 
 // CR-004: recover an orphaned symbol from one of its own still-orphaned
 // references, instead of requiring the user to draw new ink. `sourceStrokes`
@@ -162,6 +163,7 @@ export async function recoverOrphanAction(
 
   await PluginCommAPI.reloadFile();
 
+  forgetOrphanGroup(filePath, symbolId); // CR-001: resolved by the plugin itself
   console.log(`${LOG} recoverOrphanAction: recovered id=${symbolId} defPage=${page} refs=${group.refs.length}`);
   return null;
 }

@@ -12,6 +12,7 @@ import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {cacheRefRect, invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
+import {forgetUsages} from './resultLists';
 
 // Phase 2 of the two-phase rename flow.
 //   filePath     : current note
@@ -172,6 +173,7 @@ export async function renameAction(
   // crash recurring shortly after this line narrows the trigger to this
   // action's write tail (reloadFile above).
   console.log(`${LOG} renameAction: [B-027] id=${symbolId} defPage=${defPage} refs=${sym.refs.length}`);
+  forgetUsages(filePath, symbolId); // CR-001: references were rebuilt
   return null;
 }
 

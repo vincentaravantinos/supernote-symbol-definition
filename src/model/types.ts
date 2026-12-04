@@ -22,7 +22,7 @@ export interface SymbolTable {
 // reflink element (B-042) — needed to tell apart several copy-pasted,
 // not-yet-disambiguated duplicates that all share one refId. Without it,
 // resolving "this instance's ink" would match every same-tagged copy on
-// the page at once (e.g. an orphan-report preview showing all of them
+// the page at once (e.g. an orphan result entry framing all of them
 // combined instead of just one representative copy).
 export interface OrphanRefLocation extends RefLocation {
   reflinkNumInPage?: number;
@@ -66,6 +66,4 @@ export type ParsedTag =
   | {kind: 'table';   table: SymbolTable}
   | {kind: 'hl';      page: number}
   | {kind: 'warn';    id: string; refId: string}
-  | {kind: 'report'}
-  | {kind: 'usagesReport'}
   | {kind: 'unknown'};

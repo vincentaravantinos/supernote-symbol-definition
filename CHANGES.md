@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- **Find Orphans** and **Find Usages** now show their results in a pop-up
+  list instead of adding a report page to your note. Each entry shows the
+  reference with the writing around it; tap it to go to that page.
+- Reopening a list is instant. It shows when it was last updated, and
+  **Refresh** rescans the note. Recovering an orphan, inserting a
+  reference or redefining a term updates the lists automatically.
+- Report pages created by earlier versions are left untouched — delete
+  them by hand if you no longer need them.
+
 ## v1.0.1
 
 - Works with Supernote's new plugin permission system (Chauvet

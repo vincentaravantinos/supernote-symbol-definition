@@ -15,10 +15,10 @@
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [B-074](BUGS/B-074.md)  | Bug  | Parked  | Freshly inserted reference sometimes has no Link — not reliably reproducible, Repair Terms fixes it after the fact |
-| [CR-001](CRS/CR-001.md) | CR   | Logged  | In-place orphan navigation menu instead of a generated report page                                               |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v1.0.0 ships |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
+| [B-077](BUGS/B-077.md)  | Bug  | Parked  | Some orphans' ⚠ marker (and list entry) sit above/right of the reference |
 
 ---
 
@@ -26,6 +26,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-001](CRS/CR-001.md) | CR   | Done   | Orphan and usages reports as a cached, navigable pop-up list instead of generated note pages                         |
 | [B-076](BUGS/B-076.md)  | Bug  | Fixed  | Insert Reference can't find a term's own definition on another page — Ratta-side `userData` bug |
 | [CR-046](CRS/CR-046.md) | CR   | Done   | Adapt to Chauvet 3.29.43/2.26.40 Beta plugin-permission system; bump sn-plugin-lib             |
 | [B-019](BUGS/B-019.md)  | Bug  | Fixed  | No highlight on arrival after tapping a reference link                                     |

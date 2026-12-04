@@ -1456,3 +1456,29 @@ edits). No message on refusal (REQ-180 amended accordingly).
 
 **Constraint**: the host gives no signal for "user went to Settings and
 granted it" — only a live `hasPermission` on the next operation sees it.
+
+## 2026-12-04 — CR-001 result lists: page renders cropped in the plugin view, session cache
+
+**Decision**: Find Orphans/Find Usages show a pop-up list. Each entry is
+a fixed-width window (1200 page px, reference-centred) of a
+`generateNotePng` rendering of its page, drawn at 60% via an
+`overflow: hidden` view. Navigation is `jumpToPage`. Results are cached
+in memory per note (orphans; usages per term) until restart; the
+plugin's own Recover Orphan drops that group, Insert Reference and
+Redefine drop that term's usages (next request rescans).
+
+**Alternatives rejected**:
+- *Keep writing report pages*: the user wanted navigation without
+  leaving behind generated pages; blocked before only by the missing
+  go-to-page API, which `jumpToPage` now provides.
+- *Draw the reference's strokes in RN* (for orphan previews):
+  `react-native-svg` adds a native dependency; plain-view line drawing
+  looks poor on e-ink. Page renders give real ink and context for free.
+- *Add a new reference to the cached usages list on insert*: needs a page
+  render during every Insert Reference; dropping that term's cache costs
+  one rescan only when the user actually reopens it.
+- *Persist the cache*: could be days stale; session-only plus "updated X
+  ago" and Refresh keeps it honest.
+
+**Constraint**: `generateLassoPreview` only captures the current page, so
+nothing else could produce images of other pages.

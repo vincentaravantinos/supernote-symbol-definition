@@ -12,12 +12,11 @@ import {assignDefinitionAction} from './logic/assignDefinitionAction';
 import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
 import {SymbolTable} from './model/types';
 import {resolveSymbolElementsOnPage} from './logic/resolve';
-import {showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {openResults, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
-import {generateOrphanReport} from './logic/orphanReport';
-import {generateUsagesReport} from './logic/usagesReport';
+import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} from './logic/resultLists';
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 
@@ -612,7 +611,9 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
         } else {
           showBusy();
           try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-          resultMessage = await generateUsagesReport(filePath, symbolId);
+          const out = await showResultList(() => cachedUsages(filePath, symbolId), () => gatherUsages(filePath, symbolId));
+          resultMessage = out.message;
+          if (out.viewClosed) viewShown = false;
         }
       } else if (buttonId === BTN_ASSIGN_ID) {
         const rawIds = findDefSymbolIds(elements);
@@ -765,6 +766,35 @@ export async function handleSidebarButton(): Promise<void> {
   if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
 
+// ---- result lists (CR-001) ---------------------------------------------------
+
+// Shows a result list — the cached one when there is one (REQ-240), else
+// gathered fresh — until the user closes it, picks an entry (REQ-065:
+// close, then jump), or hits Refresh (REQ-260: gather again, reshow). The
+// plugin view must already be shown. `viewClosed` tells the caller its
+// own cleanup mustn't close it a second time.
+async function showResultList(
+  cached: () => ResultList | undefined,
+  gather: () => Promise<ResultList | string>,
+): Promise<{message: string | null; viewClosed: boolean}> {
+  let list = cached();
+  for (;;) {
+    if (!list) {
+      showBusy();
+      const gathered = await gather();
+      if (typeof gathered === 'string') return {message: gathered, viewClosed: false};
+      list = gathered;
+    }
+    const choice = await openResults(list);
+    if (choice === null) return {message: null, viewClosed: false};
+    if (choice === 'refresh') { list = undefined; continue; }
+    try { await PluginManager.closePluginView(); } catch {}
+    const res: any = await PluginCommAPI.jumpToPage(choice.jump);
+    if (!res?.success) console.error(`${LOG} showResultList: jumpToPage(${choice.jump}) failed`, res);
+    return {message: null, viewClosed: true};
+  }
+}
+
 // ---- inspect-orphans sidebar button handler ---------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
@@ -790,7 +820,9 @@ export async function handleInspectOrphansButton(): Promise<void> {
     viewShown = true;
 
     console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
-    resultMessage = await generateOrphanReport(filePath);
+    const out = await showResultList(() => cachedOrphans(filePath), () => gatherOrphans(filePath));
+    resultMessage = out.message;
+    if (out.viewClosed) viewShown = false;
   } catch (e) {
     console.error(`${LOG} handleInspectOrphansButton error`, e);
     resultMessage = 'An error occurred.';
