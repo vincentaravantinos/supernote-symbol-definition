@@ -10,6 +10,10 @@
   reference or redefining a term updates the lists automatically.
 - Report pages created by earlier versions are left untouched — delete
   them by hand if you no longer need them.
+- Fixed: on some references the ⚠ orphan marker appeared above and to
+  the right of the reference instead of next to it, and tapping such a
+  reference didn't respond. Markers already placed in the wrong spot stay
+  where they are — erase them by hand.
 
 ## v1.0.1
 

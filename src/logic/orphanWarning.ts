@@ -196,8 +196,9 @@ export async function insertWarnText(
   const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
   if (!emrBbox) return false;
 
-  const pageMaxX = valid[0]?.srcMaxX || PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = valid[0]?.srcMaxY || PointUtils.getRealMaxY(pageSize);
+  // B-077: the bbox is page-scale — a stroke's own maxX/maxY would scale it twice.
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
   const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY);
 
   const W = pageSize.width - 1;

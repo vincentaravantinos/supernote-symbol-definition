@@ -150,9 +150,9 @@ async function refScreenRect(
     : await resolveRefInstanceOnPage(filePath, ref.page, symbolId, ref.refId);
   if (tagged.length === 0) return null;
   const pageSize = await getPageSizeOrDefault(filePath, ref.page);
-  const first: any = tagged[0].el;
-  const pageMaxX: number = first.maxX ?? PointUtils.getRealMaxX(pageSize);
-  const pageMaxY: number = first.maxY ?? PointUtils.getRealMaxY(pageSize);
+  // B-077: the bbox is page-scale — a stroke's own maxX/maxY would scale it twice.
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
   const serialized = (await Promise.all(tagged.map(t => serializeStroke(t.el))))
     .filter((s): s is NonNullable<typeof s> => s !== null);
   const bbox = strokesBoundingBoxEMR(serialized, pageSize);

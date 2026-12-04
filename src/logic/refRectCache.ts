@@ -172,14 +172,15 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
 
   // Get page size (for EMR → screen conversion).
   const pageSize = await getPageSizeOrDefault(filePath, page);
+  // B-077: strokesBoundingBoxEMR returns a page-scale box — convert it with
+  // the page's scale, never a stroke's own maxX/maxY (scales it twice).
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
   for (const [refId, {symbolId, strokes}] of byRef) {
     const defPage = defPageOf.get(symbolId);
     if (defPage === undefined) continue;
 
-    // Use the first stroke's maxX/maxY as the page's true EMR range.
-    const pageMaxX: number = strokes[0].maxX ?? PointUtils.getRealMaxX(pageSize);
-    const pageMaxY: number = strokes[0].maxY ?? PointUtils.getRealMaxY(pageSize);
 
     // Drain stroke points to compute the exact EMR bounding box.
     const serialized = await Promise.all(strokes.map(el => serializeStroke(el)));
@@ -211,8 +212,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const strokes = controlNums.map(n => strokesByNumInPage.get(n)).filter((s): s is any => s !== undefined);
     if (strokes.length === 0) continue;
 
-    const pageMaxX: number = strokes[0].maxX ?? PointUtils.getRealMaxX(pageSize);
-    const pageMaxY: number = strokes[0].maxY ?? PointUtils.getRealMaxY(pageSize);
     const serialized = await Promise.all(strokes.map(s => serializeStroke(s)));
     const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
     const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
@@ -239,8 +238,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     byDefSymbol.set(tag.id, strokes);
   }
   for (const [symbolId, strokes] of byDefSymbol) {
-    const pageMaxX: number = strokes[0].maxX ?? PointUtils.getRealMaxX(pageSize);
-    const pageMaxY: number = strokes[0].maxY ?? PointUtils.getRealMaxY(pageSize);
     const serialized = await Promise.all(strokes.map(el => serializeStroke(el)));
     const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
     const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
