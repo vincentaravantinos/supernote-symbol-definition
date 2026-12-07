@@ -85,7 +85,7 @@ export async function recoverOrphanAction(
     maxX: bbox.maxX + emrDelta.x, maxY: bbox.maxY + emrDelta.y,
   } : null;
   const newScreenRect = newPlacedBbox
-    ? emrBboxToScreenRect(newPlacedBbox, pageSize, pageMaxX, pageMaxY, 0)
+    ? emrBboxToScreenRect(newPlacedBbox, pageSize, 0)
     : null;
   const markEl = newScreenRect ? await buildDefMarkEl(symbolId, newScreenRect, page, pageSize) : null;
   if (markEl) newDefEls.push(markEl);

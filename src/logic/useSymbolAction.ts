@@ -120,7 +120,7 @@ export async function useSymbolAction(
       minX: bbox.minX + emrDelta.x, minY: bbox.minY + emrDelta.y,
       maxX: bbox.maxX + emrDelta.x, maxY: bbox.maxY + emrDelta.y,
     };
-    const screenRect = emrBboxToScreenRect(refEmrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    const screenRect = emrBboxToScreenRect(refEmrBbox, pageSize, 300);
     cacheRefRect(currentPage, {
       symbolId: sym.id, refId, defPage: sym.defPage, filePath,
       screenLeft: screenRect.left, screenTop: screenRect.top,

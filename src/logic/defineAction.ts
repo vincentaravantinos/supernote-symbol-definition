@@ -1,4 +1,4 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {
@@ -53,11 +53,9 @@ export async function defineAction(
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
   // 6b. Build ≝ marker and batch it into the same insertElements call.
-  const pageMaxX  = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY  = PointUtils.getRealMaxY(pageSize);
   const emrBbox   = strokesBoundingBoxEMR(validStrokes, pageSize);
   const screenRect = emrBbox
-    ? emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 0)
+    ? emrBboxToScreenRect(emrBbox, pageSize, 0)
     : null;
   const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
   if (markEl) newEls.push(markEl);

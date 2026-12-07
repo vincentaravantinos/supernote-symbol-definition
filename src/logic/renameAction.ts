@@ -67,8 +67,6 @@ export async function renameAction(
       ? {x: oldDefBbox.minX - newBboxOnDef.minX, y: oldDefBbox.minY - newBboxOnDef.minY}
       : {x: 0, y: 0};
 
-  const pageMaxX = PointUtils.getRealMaxX(defPageSize);
-  const pageMaxY = PointUtils.getRealMaxY(defPageSize);
 
   // 6. Capture a clean preview: the user's own lasso also contains the ≝
   // marker (required for redefine detection), so lasso just the new ink's
@@ -78,7 +76,7 @@ export async function renameAction(
   // on it being closed yet.
   let previewPath: string | undefined;
   if (newBboxOnDef) {
-    const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, pageMaxX, pageMaxY, 0);
+    const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, 0);
     previewPath = await captureLassoPreview(previewRect, symbolId, 'renameAction', false);
   }
 
@@ -101,7 +99,7 @@ export async function renameAction(
     maxX: newBboxOnDef.maxX + emrDelta.x, maxY: newBboxOnDef.maxY + emrDelta.y,
   } : null;
   const newScreenRect = newPlacedBbox
-    ? emrBboxToScreenRect(newPlacedBbox, defPageSize, pageMaxX, pageMaxY, 0)
+    ? emrBboxToScreenRect(newPlacedBbox, defPageSize, 0)
     : null;
   const newMarkEl = newScreenRect
     ? await buildDefMarkEl(symbolId, newScreenRect, defPage, defPageSize)
@@ -318,7 +316,7 @@ async function updateRefsOnPage(
         minX: newBboxOnRef.minX + info.emrDelta.x, minY: newBboxOnRef.minY + info.emrDelta.y,
         maxX: newBboxOnRef.maxX + info.emrDelta.x, maxY: newBboxOnRef.maxY + info.emrDelta.y,
       };
-      const sr = emrBboxToScreenRect(newEmrBbox, refPageSize, refMaxX, refMaxY, 300);
+      const sr = emrBboxToScreenRect(newEmrBbox, refPageSize, 300);
       cacheRefRect(refPage, {
         symbolId, refId: info.refId, defPage, filePath,
         screenLeft: sr.left, screenTop: sr.top, screenRight: sr.right, screenBottom: sr.bottom,

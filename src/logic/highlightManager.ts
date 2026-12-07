@@ -1,5 +1,5 @@
 import {PixelRatio} from 'react-native';
-import {PluginCommAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
@@ -67,8 +67,6 @@ async function computeRectForKinds(
   symbolId: string,
   kinds: Array<'def' | 'defm' | 'defcontent'>,
   pageSize: PageSize,
-  pageMaxX: number,
-  pageMaxY: number,
 ): Promise<RectResult> {
   const {success, elements: tagged} = await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds as any);
   if (!success) return {status: 'inconclusive'};
@@ -80,9 +78,7 @@ async function computeRectForKinds(
 
   // Convert EMR bbox to screen coords with generous padding.
   const PAD = 400; // EMR units
-  const {left, top, right, bottom} = emrBboxToScreenRect(
-    emrBbox, pageSize, pageMaxX, pageMaxY, PAD,
-  );
+  const {left, top, right, bottom} = emrBboxToScreenRect(emrBbox, pageSize, PAD);
   // emrBboxToScreenRect's output is in the same raw-physical-pixel space as
   // pageSize (matches native rendering/hit-testing elsewhere) — but a React
   // Native View's left/top/width/height are interpreted in density-
@@ -140,10 +136,7 @@ async function computeSpotlightRects(
   symbolId: string,
 ): Promise<SpotlightResult> {
   const pageSize = await getPageSizeOrDefault(filePath, page);
-  const pageMaxX = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = PointUtils.getRealMaxY(pageSize);
-
-  const nameResult = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize, pageMaxX, pageMaxY);
+  const nameResult = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize);
   if (nameResult.status === 'inconclusive') {
     console.warn(`${LOG} [B-070] computeSpotlightRects: inconclusive (read failed) for ${symbolId} on page ${page}`);
     return {status: 'inconclusive'};
@@ -155,7 +148,7 @@ async function computeSpotlightRects(
   const markerRect = await computeMarkerRect(filePath, page, symbolId);
   const nameRectFull = markerRect ? unionRect(nameResult.rect, markerRect) : nameResult.rect;
 
-  const contentResult = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize, pageMaxX, pageMaxY);
+  const contentResult = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize);
   if (contentResult.status !== 'found') return {status: 'found', rects: [nameRectFull]};
   const contentRectFull = markerRect ? unionRect(contentResult.rect, markerRect) : contentResult.rect;
   return {status: 'found', rects: [nameRectFull, contentRectFull]};

@@ -97,10 +97,11 @@ export async function removeRef(
 // content-heavy page, so the ceiling needs to comfortably exceed that,
 // not just bound a fast "no such page" case.
 function getElementsTimeout(filePath: string, page: number): Promise<any> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     getElements(filePath, page),
-    new Promise<{success: false}>(resolve => setTimeout(() => resolve({success: false}), 10000)),
-  ]);
+    new Promise<{success: false}>(resolve => { timer = setTimeout(() => resolve({success: false}), 10000); }),
+  ]).finally(() => clearTimeout(timer)); // don't leave a 10 s timer per read
 }
 
 // Retry a failed fetch a bounded number of times before treating it as a

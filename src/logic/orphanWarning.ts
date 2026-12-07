@@ -1,4 +1,4 @@
-import {PluginFileAPI, PluginCommAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginCommAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES, TAG_DEF, TAG_REF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize} from '../model/types';
 import {parseTag, buildWarnTag} from '../utils/tags';
@@ -196,10 +196,7 @@ export async function insertWarnText(
   const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
   if (!emrBbox) return false;
 
-  // B-077: the bbox is page-scale — a stroke's own maxX/maxY would scale it twice.
-  const pageMaxX = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = PointUtils.getRealMaxY(pageSize);
-  const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY);
+  const screenRect = emrBboxToScreenRect(emrBbox, pageSize);
 
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;

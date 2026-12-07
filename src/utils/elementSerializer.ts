@@ -221,13 +221,17 @@ export function strokesBoundingBoxEMR(
 //   screen.x = (W-1) - emrY * (W-1) / pageMaxY
 //   screen.y =  emrX * (H-1) / pageMaxX
 // EMR x-axis maps to screen y-axis; EMR y-axis maps to screen x-axis (swapped).
+//
+// B-077: the page scale is derived here, never passed in — the bbox is
+// always page-scale (strokesBoundingBoxEMR already converted each stroke),
+// and passing a stroke's own maxX/maxY scaled foreign strokes twice.
 export function emrBboxToScreenRect(
   bbox: {minX: number; minY: number; maxX: number; maxY: number},
   pageSize: PageSize,
-  pageMaxX: number,
-  pageMaxY: number,
   padding = 0,
 ): {left: number; top: number; right: number; bottom: number} {
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));

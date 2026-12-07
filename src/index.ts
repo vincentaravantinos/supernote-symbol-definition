@@ -19,6 +19,7 @@ import {markOrphanInstance} from './logic/orphanWarning';
 import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} from './logic/resultLists';
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
+import {duplicateCopiesRefusal} from './logic/refusals';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -573,7 +574,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
               // wrong corrupts both copies).
               const dupPages = duplicateDefs.get(symbolId);
               if (dupPages) {
-                resultMessage = `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before redefining.`;
+                resultMessage = duplicateCopiesRefusal(dupPages, 'redefining');
               } else {
                 resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable!);
               }
@@ -657,8 +658,7 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
             invalidateAllLoadedPages();
             const dupPages = duplicateDefs.get(symbolId);
             if (dupPages) {
-              // REQ-113 — same message style as REQ-048's redefine refusal.
-              resultMessage = `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before assigning a definition.`;
+              resultMessage = duplicateCopiesRefusal(dupPages, 'assigning a definition'); // REQ-113
             } else if (contentStrokes.length === 0) {
               const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
               if (existingContent.length === 0) {

@@ -57,7 +57,7 @@ function ResultStrip({entry, cacheBust}: {entry: ResultEntry; cacheBust: number}
 }
 
 // REQ-250
-function ago(since: number): string {
+export function ago(since: number): string {
   const min = Math.floor((Date.now() - since) / 60000);
   if (min < 1) return 'just now';
   if (min < 60) return `${min} min ago`;
@@ -66,7 +66,7 @@ function ago(since: number): string {
   return `${Math.floor(h / 24)} day(s) ago`;
 }
 
-function ResultsView({list, cacheBust, failed, onPreviewError}: {
+export function ResultsView({list, cacheBust, failed, onPreviewError}: {
   list: ResultList;
   cacheBust: number;
   failed: Set<string>;

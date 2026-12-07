@@ -60,10 +60,17 @@ function applyOrder(toRun) {
 // quit partway leaves the unreached cases pending (resumable with
 // --pending) instead of still showing their previous run's results.
 function clearAll(cases) {
-  for (const tc of cases) {
+  for (const tc of cases.filter(isManual)) {
     tc.data.last_result = { date: null, checks: null };
     tc.touched = true;
   }
+}
+
+// Entry kinds (roles.md, Test Engineer): `outline` (planned, not yet
+// executable), `verification` (covered by other evidence — automated
+// tests, analysis, inspection), or a manual case (steps/expected).
+function isManual(tc) {
+  return !tc.data.outline && !tc.data.verification;
 }
 
 function today() {
@@ -178,7 +185,18 @@ async function main() {
   const pendingOnly = args.includes('--pending');
 
   const content = fs.readFileSync(FILE, 'utf8');
-  const cases = loadCases(content);
+  const all = loadCases(content);
+  const cases = all.filter(isManual);
+  const outlines = all.filter(tc => tc.data.outline);
+  const verified = all.filter(tc => tc.data.verification);
+  if (verified.length > 0) {
+    console.log(`${verified.length} entr${verified.length === 1 ? 'y' : 'ies'} covered by verification arguments (npm test + analysis), not prompted: ` +
+      verified.map(tc => tc.data.id).join(', '));
+  }
+  if (outlines.length > 0) {
+    console.log(`WARNING: ${outlines.length} outline entr${outlines.length === 1 ? 'y' : 'ies'} not yet written as test cases: ` +
+      outlines.map(tc => tc.data.id).join(', '));
+  }
 
   const rl = readline.createInterface({ input: stdin, output: stdout });
   const lines = rl[Symbol.asyncIterator]();
@@ -190,7 +208,11 @@ async function main() {
 
   let toRun;
   if (caseFilter) {
-    toRun = cases.filter(tc => tc.data.id === caseFilter);
+    toRun = all.filter(tc => tc.data.id === caseFilter);
+    if (toRun.length === 1 && !isManual(toRun[0])) {
+      console.log(`${caseFilter} is not a manual case (${toRun[0].data.outline ? 'outline' : 'verification entry'}) — nothing to run.`);
+      toRun = [];
+    }
   } else if (pendingOnly) {
     toRun = cases.filter(isPending);
   } else {

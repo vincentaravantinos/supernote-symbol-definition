@@ -1,4 +1,4 @@
-import {PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {RefLocation, OrphanRefLocation} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
@@ -7,6 +7,7 @@ import {ensureHealthy, findOrphanedReferences} from './symbolTable';
 import {checkOrphanedRefs} from './orphanWarning';
 import {invalidateAllLoadedPages} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
+import {duplicateCopiesRefusal} from './refusals';
 
 // CR-001: the orphan and usages results shown in the plugin's own pop-up
 // list ("Result lists" in SPEC.md).
@@ -99,7 +100,7 @@ export async function gatherUsages(filePath: string, symbolId: string): Promise<
   // REQ-078: two physical definitions — refuse rather than guess.
   const dupPages = duplicateDefs.get(symbolId);
   if (dupPages) {
-    return `This term has more than one physical copy (pages ${dupPages.map(p => p + 1).join(', ')}) — delete all but one before finding its usages.`;
+    return duplicateCopiesRefusal(dupPages, 'finding its usages');
   }
   const sym = table.symbols.find(s => s.id === symbolId);
   if (!sym) return 'Term not found — it may have been deleted.';
@@ -150,13 +151,10 @@ async function refScreenRect(
     : await resolveRefInstanceOnPage(filePath, ref.page, symbolId, ref.refId);
   if (tagged.length === 0) return null;
   const pageSize = await getPageSizeOrDefault(filePath, ref.page);
-  // B-077: the bbox is page-scale — a stroke's own maxX/maxY would scale it twice.
-  const pageMaxX = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = PointUtils.getRealMaxY(pageSize);
   const serialized = (await Promise.all(tagged.map(t => serializeStroke(t.el))))
     .filter((s): s is NonNullable<typeof s> => s !== null);
   const bbox = strokesBoundingBoxEMR(serialized, pageSize);
-  return bbox ? emrBboxToScreenRect(bbox, pageSize, pageMaxX, pageMaxY, 0) : null;
+  return bbox ? emrBboxToScreenRect(bbox, pageSize, 0) : null;
 }
 
 // One rendering per page per list, shared by every entry on that page. Named

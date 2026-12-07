@@ -1,0 +1,190 @@
+// CR-048: software-in-the-loop world model of the tablet, standing in for
+// the real sn-plugin-lib (mapped in jest.config.js).
+//
+// Three fidelity levels — keep it that way:
+// - MODELLED: the note as data (pages, elements, numInPage, userData,
+//   stroke points + their scale, links). Behaves like the real store as far
+//   as our code depends on it.
+// - SCRIPTED: host interactions whose outcome a test decides (permission
+//   answers, lasso selection, view show/close, page rendering).
+// - NOT MODELLED: timing, native view lifecycle, rendering, real ink. Never
+//   argue a manual test away for those (roles.md, Architect).
+//
+// Each modelled behaviour notes its source. Model only what a test needs.
+
+type Accessor<T> = {
+  size(): Promise<number>;
+  getRange(start: number, end: number): Promise<T[]>;
+  setRange(start: number, end: number, values: T[]): Promise<void>;
+  _data: T[];
+};
+
+function accessor<T>(data: T[] = []): Accessor<T> {
+  const a: Accessor<T> = {
+    _data: data,
+    async size() { return a._data.length; },
+    async getRange(start, end) { return a._data.slice(start, end).map(v => (typeof v === 'object' ? {...(v as any)} : v)); },
+    async setRange(start, _end, values) { a._data.splice(start, values.length, ...values); },
+  };
+  return a;
+}
+
+// Page 1404x1872 px ↔ EMR 15819x11864 (A5X; observed in B-077 logs).
+const DEFAULT_PAGE = {width: 1404, height: 1872};
+export const PAGE_EMR = {maxX: 15819, maxY: 11864};
+
+interface Note { pages: any[][] }
+
+function clone(el: any): any {
+  const c = {...el};
+  if (el.stroke) {
+    c.stroke = {...el.stroke, points: accessor([...el.stroke.points._data]), pressures: accessor([...el.stroke.pressures._data])};
+  }
+  if (el.link) c.link = {...el.link, controlTrailNums: el.link.controlTrailNums ? [...el.link.controlTrailNums] : el.link.controlTrailNums};
+  if (el.textBox) c.textBox = {...el.textBox, textRect: el.textBox.textRect ? {...el.textBox.textRect} : undefined};
+  return c;
+}
+
+const ok = (result: any = true) => ({success: true, result});
+const fail = (message: string) => ({success: false, error: {code: -1, message}});
+
+export const world = {
+  notes: new Map<string, Note>(),
+  currentFile: '/note/test.note',
+  currentPage: 0,
+  // SCRIPTED
+  permissions: new Map<string, number>(), // name -> hasPermission value (1 = granted)
+  requestAnswer: 1 as number,             // what requestPermission resolves to (0 = not granted)
+  lasso: [] as any[],                     // what getLassoElements returns
+  // FAULTS (documented SDK quirks, SDK_DOC.md)
+  failNextReads: 0,                       // getElements returns success:false
+  dropNextWrites: 0,                      // insert/modify reports success, lands nothing
+  // Call log: every SDK call, for order/absence assertions.
+  calls: [] as string[],
+
+  reset(): void {
+    this.notes.clear();
+    this.currentFile = '/note/test.note';
+    this.currentPage = 0;
+    this.permissions = new Map([
+      ['plugin.permission.FILE:READ', 1],
+      ['plugin.permission.FILE:WRITE', 1],
+      ['plugin.permission.FILE:DELETE', 1],
+    ]);
+    this.requestAnswer = 1;
+    this.lasso = [];
+    this.failNextReads = 0;
+    this.dropNextWrites = 0;
+    this.calls = [];
+  },
+
+  note(path?: string, pages = 3): Note {
+    const key = path ?? world.currentFile;
+    let n = world.notes.get(key);
+    if (!n) { n = {pages: Array.from({length: pages}, () => [])}; world.notes.set(key, n); }
+    return n;
+  },
+
+  // Test helper: put a stroke on a page directly (as if handwritten).
+  // `scale` lets a test give it a foreign EMR scale (B-077).
+  addStroke(page: number, points: Array<{x: number; y: number}>, userData = '', scale = PAGE_EMR): any {
+    const el = {
+      type: 0, userData, maxX: scale.maxX, maxY: scale.maxY, thickness: 2, layerNum: 0,
+      stroke: {penColor: 0, penType: 10, points: accessor(points), pressures: accessor(points.map(() => 1000))},
+    };
+    return insert(this.currentFile, page, [el])[0];
+  },
+};
+world.reset();
+
+function log(name: string): void { world.calls.push(name); }
+
+function insert(path: string, page: number, els: any[]): any[] {
+  const p = world.note(path).pages[page];
+  // numInPage: next free number on the page, never reused or renumbered
+  // (assumption: B-077 logs showed links' controlTrailNums still matching
+  // after erasing on the page).
+  const out = els.map(el => {
+    const next = p.reduce((m, e) => Math.max(m, e.numInPage), 0) + 1;
+    const stored = clone({...el, numInPage: next, pageNum: page});
+    p.push(stored);
+    return clone(stored);
+  });
+  return out;
+}
+
+export const PluginFileAPI = {
+  async getElements(page: number, path: string) {
+    log(`getElements:${page}`);
+    if (world.failNextReads > 0) { world.failNextReads--; return fail('read failed (injected)'); }
+    const n = world.notes.get(path);
+    if (!n || !n.pages[page]) return fail('no such page');
+    return ok(n.pages[page].map(clone));
+  },
+  async insertElements(path: string, page: number, els: any[]) {
+    log(`insertElements:${page}`);
+    if (world.dropNextWrites > 0) { world.dropNextWrites--; return ok(); }
+    insert(path, page, els);
+    return ok();
+  },
+  async deleteElements(path: string, page: number, nums: number[]) {
+    log(`deleteElements:${page}`);
+    const p = world.note(path).pages[page];
+    world.note(path).pages[page] = p.filter(e => !nums.includes(e.numInPage));
+    return ok();
+  },
+  async modifyElements(path: string, page: number, els: any[]) {
+    log(`modifyElements:${page}`);
+    if (world.dropNextWrites > 0) { world.dropNextWrites--; return ok(); }
+    const p = world.note(path).pages[page];
+    for (const el of els) {
+      const i = p.findIndex(e => e.numInPage === el.numInPage);
+      if (i >= 0) p[i] = clone({...el, pageNum: page});
+    }
+    return ok();
+  },
+  async getPageSize(_path: string, _page: number) { log('getPageSize'); return ok({...DEFAULT_PAGE}); },
+  async getNoteTotalPageNum(path: string) { log('getNoteTotalPageNum'); return ok(world.note(path).pages.length); },
+  // SCRIPTED: rendering isn't modelled — reports success, writes nothing.
+  async generateNotePng(_p: any) { log('generateNotePng'); return ok(true); },
+};
+
+export const PluginCommAPI = {
+  async createElement(type: number) {
+    log('createElement');
+    const el: any = {type, userData: '', maxX: PAGE_EMR.maxX, maxY: PAGE_EMR.maxY, thickness: 2, layerNum: 0};
+    if (type === 0) el.stroke = {penColor: 0, penType: 10, points: accessor(), pressures: accessor()};
+    if (type === 600) el.link = {controlTrailNums: []};
+    if (type === 500) el.textBox = {};
+    return ok(el);
+  },
+  async getCurrentFilePath() { log('getCurrentFilePath'); return ok(world.currentFile); },
+  async getCurrentPageNum() { log('getCurrentPageNum'); return ok(world.currentPage); },
+  async jumpToPage(page: number) { log(`jumpToPage:${page}`); world.currentPage = page; return ok(true); },
+  async reloadFile() { log('reloadFile'); return ok(); },
+  async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
+  async lassoElements(_rect: any) { log('lassoElements'); return ok(true); },
+  async setLassoBoxState(_s: number) { log('setLassoBoxState'); return ok(); },
+  async generateLassoPreview(imagePath: string) { log('generateLassoPreview'); return ok({imagePath}); },
+};
+
+export const PluginManager = {
+  async showPluginView() { log('showPluginView'); return true; },
+  async closePluginView() { log('closePluginView'); return true; },
+  async getPluginDirPath() { return '/plugin'; },
+  async hasPermission(name: string) { log(`hasPermission:${name}`); return world.permissions.get(name) ?? 0; },
+  async requestPermission(name: string, _desc?: string) {
+    log(`requestPermission:${name}`);
+    if (world.requestAnswer === 1 || world.requestAnswer === 2) world.permissions.set(name, 1);
+    return world.requestAnswer;
+  },
+};
+
+export const PluginNoteAPI = {
+  async saveCurrentNote() { log('saveCurrentNote'); return ok(); },
+};
+
+export const PointUtils = {
+  getRealMaxX(size: {width: number; height: number}) { return size.height === 1872 ? PAGE_EMR.maxX : Math.round(size.height * 8.45); },
+  getRealMaxY(size: {width: number; height: number}) { return size.width === 1404 ? PAGE_EMR.maxY : Math.round(size.width * 8.45); },
+};

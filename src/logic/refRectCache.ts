@@ -1,4 +1,3 @@
-import {PointUtils} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
@@ -172,10 +171,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
 
   // Get page size (for EMR → screen conversion).
   const pageSize = await getPageSizeOrDefault(filePath, page);
-  // B-077: strokesBoundingBoxEMR returns a page-scale box — convert it with
-  // the page's scale, never a stroke's own maxX/maxY (scales it twice).
-  const pageMaxX = PointUtils.getRealMaxX(pageSize);
-  const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
   for (const [refId, {symbolId, strokes}] of byRef) {
     const defPage = defPageOf.get(symbolId);
@@ -191,7 +186,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
       continue;
     }
 
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
     cacheRefRect(page, {
       symbolId, refId, defPage, filePath,
       screenLeft: screenRect.left, screenTop: screenRect.top,
@@ -217,7 +212,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
     if (!emrBbox) continue;
 
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
     cacheOrphanRect(page, {
       symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage,
       strokeNumInPages: controlNums,
@@ -243,7 +238,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
     if (!emrBbox) continue;
 
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, pageMaxX, pageMaxY, 300);
+    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
     cacheDefRect(page, {
       symbolId,
       screenLeft: screenRect.left, screenTop: screenRect.top,
