@@ -10,6 +10,7 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
+const ORDER_FILE = path.join(__dirname, 'test-order.txt');
 const BLOCK_RE = /```yaml\n([\s\S]*?)\n```/g;
 
 function loadCases(content) {
@@ -21,6 +22,48 @@ function loadCases(content) {
     cases.push({ start, end, data: YAML.parse(match[1]) });
   }
   return cases;
+}
+
+// Run order from test-order.txt: case ids in sequence, "## …" lines as
+// section headers shown before the next case. Cases not listed keep
+// TEST_CASES.md order, after the listed ones.
+function applyOrder(toRun) {
+  if (!fs.existsSync(ORDER_FILE)) return toRun.map(tc => ({ tc, header: null }));
+  const rank = new Map();
+  const headers = new Map();
+  let pendingHeader = null;
+  for (const raw of fs.readFileSync(ORDER_FILE, 'utf8').split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('##')) pendingHeader = line.replace(/^##\s*/, '');
+    else if (line && !line.startsWith('#') && !rank.has(line)) {
+      rank.set(line, rank.size);
+      if (pendingHeader) { headers.set(line, pendingHeader); pendingHeader = null; }
+    }
+  }
+  const sorted = [...toRun].sort((a, b) =>
+    (rank.get(a.data.id) ?? Infinity) - (rank.get(b.data.id) ?? Infinity));
+  // A section header shows before the first case of that section that's
+  // actually being run, even if earlier ones in it were filtered out.
+  const sectionOf = new Map();
+  let section = null;
+  for (const id of rank.keys()) { section = headers.get(id) ?? section; sectionOf.set(id, section); }
+  let shown = null;
+  return sorted.map(tc => {
+    const sec = sectionOf.get(tc.data.id) ?? null;
+    const header = sec !== shown ? sec : null;
+    shown = sec;
+    return { tc, header };
+  });
+}
+
+// Starting a full run: clear every result *and* write that back, so a run
+// quit partway leaves the unreached cases pending (resumable with
+// --pending) instead of still showing their previous run's results.
+function clearAll(cases) {
+  for (const tc of cases) {
+    tc.data.last_result = { date: null, checks: null };
+    tc.touched = true;
+  }
 }
 
 function today() {
@@ -166,10 +209,13 @@ async function main() {
         // own resume-from-partial logic sees every already-answered case
         // as "nothing left to ask" and silently reuses the old answers
         // instead of re-prompting.
-        for (const tc of cases) tc.data.last_result = { date: null, checks: null };
+        clearAll(cases);
         toRun = cases;
       }
     } else {
+      // Nothing pending means a full re-run: clear old results, or ask()
+      // sees every check as already answered and prompts for nothing.
+      if (pendingCases.length === 0) clearAll(cases);
       toRun = cases;
     }
   }
@@ -184,7 +230,8 @@ async function main() {
   let checksPass = 0, checksFail = 0, checksSkip = 0;
   let quit = false;
 
-  for (const tc of toRun) {
+  for (const { tc, header } of applyOrder(toRun)) {
+    if (header) console.log(`\n\n######## ${header} ########`);
     const outcome = await ask(prompt, tc);
     if (outcome === 'quit') {
       quit = true;

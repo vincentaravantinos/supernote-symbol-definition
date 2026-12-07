@@ -1,0 +1,57 @@
+# Run order for scripts/run-tests.js. Cases are ordered so each one can
+# start from the state the previous one left — reuse an existing term or
+# note instead of re-creating it whenever a case's steps allow.
+# Lines starting with "##" are printed as section headers; "#" lines are
+# comments. Cases missing here run last, in TEST_CASES.md order.
+
+## 1. Core loop — one note: 2 terms, references on 3 pages. Keep reusing it.
+TC-001
+TC-003
+TC-004
+TC-005
+TC-006
+TC-007
+TC-019
+TC-012
+TC-013
+TC-016
+TC-018
+TC-008
+TC-009
+TC-011
+TC-030
+TC-031
+TC-028
+TC-029
+TC-042
+TC-033
+
+## 2. Orphans — same note: erase a term to create orphans.
+TC-020
+TC-022
+TC-025
+TC-027
+TC-041
+TC-023
+TC-024
+TC-037
+TC-038
+TC-026
+
+## 3. Refusals — 2 terms on one page, plus one copy-pasted duplicate.
+TC-002
+TC-010
+TC-014
+TC-015
+TC-017
+
+## 4. Environment
+TC-032
+TC-034
+TC-035
+TC-036
+TC-039
+TC-040
+
+## 5. Not triggerable on purpose — record what you noticed during the run.
+TC-021
