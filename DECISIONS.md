@@ -1482,3 +1482,64 @@ Redefine drop that term's usages (next request rescans).
 
 **Constraint**: `generateLassoPreview` only captures the current page, so
 nothing else could produce images of other pages.
+
+## 2026-12-07 — CR-048 software-in-the-loop tests against a fake SDK
+
+**Decision**: `npm test` runs the plugin's own code in Jest against
+`test/fakes/snPluginLib.ts`, a world model of the tablet: the note as data
+is modelled (pages, elements, numInPage, userData, stroke scale, links);
+host interactions are scripted (permission answers, lasso, view, page
+rendering); timing, native view lifecycle and rendering are not modelled.
+Test states are built by driving the plugin's own actions (define, insert
+reference), not by hand-crafting elements.
+
+**Alternatives rejected**:
+- *Per-test hand-written mocks*: each test would encode its own guess of
+  the SDK; one shared model keeps assumptions in one place, each citing
+  its source.
+- *Automating the tablet (adb input)*: `adb shell` is unavailable on this
+  firmware, and it would still be slow and flaky.
+
+**Constraint**: the model encodes our understanding of the SDK; anything
+host-dependent stays a manual test (roles.md, Architect).
+
+## 2026-12-07 — Verification argument: result lists
+
+Both lists reach the user only via `showResultList` → `openResults`, and
+are rendered only by `ResultsView` (structure checks:
+`test/structure/shared-paths.test.ts`). So the view's behaviour shown
+manually on the orphans path (TC-025, TC-027) holds for usages too; what
+differs per list — which entries are gathered, empty texts, saved-list
+upkeep after the plugin's own actions — is decided in JS and tested
+automatically (`test/actions/result-lists.test.ts`,
+`results-view.test.tsx`). Exception: Find Usages starts from an active
+lasso, a different native state when the view closes and jumps — its
+open/tap stays manual (TC-028).
+
+## 2026-12-07 — Verification argument: duplicate-copies refusal
+
+Redefine, Assign Definition and Find Usages refuse a term with two
+physical copies through one helper, `duplicateCopiesRefusal`, the only
+place the message is worded (structure check). All three are lasso
+actions shown by the same handler and message path, so the message seen
+manually on the assign path (TC-017) holds for the others; each path's
+refusal is tested through the real handler
+(`test/actions/duplicate-refusal.test.ts`).
+
+## 2026-12-07 — Verification argument: permission gate
+
+Every entry point wired in `index.js` calls the permission check before
+any note access; buttons request missing permissions, the tap path only
+checks. Tested per entry point, including that nothing is read or written
+and no message is shown when not granted, and that no entry point is
+missing from the test (`test/structure/permission-gate.test.ts`). The
+dialog itself is host behaviour — manual on one path (TC-039, TC-040).
+
+## 2026-12-07 — Verification argument: screen positions from the page scale
+
+`emrBboxToScreenRect` derives the page scale from the page size itself;
+callers can no longer pass a stroke's own scale (B-077's cause) — enforced
+by its signature. The conversion is unit-tested for native and
+foreign-scale strokes against on-device data
+(`test/unit/coordinates.test.ts`); placement on the tablet is seen
+manually where markers and highlights appear (TC-020, TC-004).

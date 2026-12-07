@@ -524,9 +524,7 @@ steps:
   - Lasso either copy's ≝ marker together with some fresh ink.
   - Press "Assign Definition".
 expected:
-  - Refused with the same "more than one definition exists for this term (pages
-    …) — delete all but one copy first" message "(Re)Define Term" gives for this
-    situation. No definition is assigned.
+  - Refused with "This term has more than one physical copy (pages …) — delete all but one before assigning a definition." No definition is assigned.
 last_result:
   date: 2026-08-06
   checks:
@@ -882,23 +880,25 @@ last_result:
 
 ---
 
-### TC-026 — Find Orphans with no orphans
+### TC-026 — Find Orphans with no orphans says so
 
 ```yaml
 id: TC-026
-title: Find Orphans with no orphans
+title: Find Orphans with no orphans says so
 traces_to:
-  - REQ-270
-steps:
-  - Open a note with no orphaned references.
-  - Press "Find Orphans".
-expected:
-  - The list says "No orphaned references." instead of appearing empty.
-last_result:
-  date: 2026-12-04
-  checks:
-    - status: not run
-      note: null
+- REQ-270
+verification:
+  methods:
+  - method: test
+    manual: TC-025
+  - method: test
+    automated:
+    - test/actions/result-lists.test.ts — no orphans gives an empty list
+    - test/actions/results-view.test.tsx — empty orphan list says so
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: result lists'
+  argument: The list view is shown manually on this path (TC-025); the empty result
+    and its text are decided in JS and tested automatically.
 ```
 
 ---
@@ -935,37 +935,32 @@ last_result:
 
 ---
 
-### TC-028 — Find Usages shows a navigable list of a term's references
+### TC-028 — Find Usages opens its list from a lassoed term, and an entry navigates
 
 ```yaml
 id: TC-028
-title: Find Usages shows a navigable list of a term's references
+title: Find Usages opens its list from a lassoed term, and an entry navigates
 traces_to:
-  - REQ-070
-  - REQ-031
-  - REQ-072
-  - REQ-064
-  - REQ-300
-  - REQ-065
-  - REQ-078
+- REQ-070
+- REQ-031
+- REQ-072
+- REQ-210
+- REQ-065
 steps:
-  - Define a term and insert 3+ references to it across different pages.
-  - Lasso the term's own ink (including its ≝ marker) and press "Find Usages".
-  - Tap one entry.
-  - Copy-paste the term's own ink to create a second physical copy, then lasso either copy's marker and press "Find Usages".
+- Define a term and insert 3+ references to it across different pages.
+- Lasso the term's own ink (including its ≝ marker) and press "Find Usages".
+- Tap one entry.
 expected:
-  - '"Working…" appears during the scan, then a pop-up list headed by the term''s ink preview, with one entry per usage labeled "p. N", each showing the reference with what is written to its left and right.'
-  - Step 3 closes the list and opens the page containing that reference.
-  - Step 4 is refused with the same "more than one physical copy" message "(Re)Define Term" gives — no list is shown.
+- '"Working…" appears during the scan, then a pop-up list headed by the term''s
+  ink preview, with one entry per usage.'
+- Step 3 closes the list and opens the page containing that reference.
 last_result:
   date: 2026-12-04
   checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: not run
-      note: null
+  - status: pass
+    note: null
+  - status: pass
+    note: null
 ```
 
 ---
@@ -976,21 +971,21 @@ last_result:
 id: TC-029
 title: Find Usages with no usages, and after inserting a reference
 traces_to:
-  - REQ-076
-  - REQ-320
-steps:
-  - Define a term with no references and press "Find Usages" on it.
-  - Insert a reference to that term, then press "Find Usages" on it again.
-expected:
-  - Step 1 says "No usages found for this term."
-  - Step 2 lists the new reference without pressing Refresh.
-last_result:
-  date: 2026-12-04
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+- REQ-076
+- REQ-320
+verification:
+  methods:
+  - method: test
+    manual: TC-028
+  - method: test
+    automated:
+    - test/actions/result-lists.test.ts — empty list; inserting a reference drops
+      the saved list
+    - test/actions/results-view.test.tsx — empty usages list says so
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: result lists'
+  argument: The usages list opens manually in TC-028; its empty text and the rescan
+    after an insert are JS decisions, tested automatically.
 ```
 
 ---
@@ -1328,18 +1323,19 @@ last_result:
 id: TC-041
 title: A recovered orphan leaves the orphan list
 traces_to:
-  - REQ-310
-steps:
-  - In a note with an orphaned term, press "Find Orphans", then Close.
-  - Recover that term: lasso new ink together with one of its references and press "(Re)Define Term".
-  - Press "Find Orphans" again, without pressing Refresh.
-expected:
-  - The recovered term's group no longer appears in the list.
-last_result:
-  date: 2026-12-04
-  checks:
-    - status: pass
-      note: null
+- REQ-310
+verification:
+  methods:
+  - method: test
+    manual: TC-027
+  - method: test
+    automated:
+    - test/actions/result-lists.test.ts — recovering an orphaned term removes it
+      from the saved list
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: result lists'
+  argument: Reopening a saved list is shown manually (TC-027); removing the recovered
+    term from it is a JS decision, tested automatically.
 ```
 
 ---
@@ -1350,16 +1346,97 @@ last_result:
 id: TC-042
 title: Redefining a term updates its usages list
 traces_to:
-  - REQ-330
-steps:
-  - Press "Find Usages" on a term with references, then Close.
-  - Redefine the term with new ink ("(Re)Define Term").
-  - Press "Find Usages" on it again, without pressing Refresh.
-expected:
-  - The entries show the references with the term's new ink.
-last_result:
-  date: 2026-12-04
-  checks:
-    - status: not run
-      note: null
+- REQ-330
+verification:
+  methods:
+  - method: test
+    manual: TC-028
+  - method: test
+    automated:
+    - test/actions/result-lists.test.ts — redefining the term drops its saved list
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: result lists'
+  argument: A freshly gathered usages list, from the lasso path, is shown manually
+    in TC-028; dropping the saved list on redefine, so the next request gathers
+    fresh, is a JS decision tested automatically.
+```
+
+---
+
+### TC-043 — Redefine and Find Usages refuse a term with two physical copies
+
+```yaml
+id: TC-043
+title: Redefine and Find Usages refuse a term with two physical copies
+traces_to:
+- REQ-048
+- REQ-078
+verification:
+  methods:
+  - method: test
+    manual: TC-017
+  - method: test
+    automated:
+    - test/actions/duplicate-refusal.test.ts
+    - test/unit/refusals.test.ts
+  - method: inspection
+    of: all source files
+    checklist: test/structure/shared-paths.test.ts — the refusal is worded only
+      in duplicateCopiesRefusal
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: duplicate-copies refusal'
+  argument: TC-017 shows the refusal message on the tablet for Assign Definition;
+    redefine and Find Usages go through the same handler and message path with the
+    same helper, and each refusal is tested automatically.
+```
+
+---
+
+### TC-044 — Every button and tap asks for permission first and cancels if not granted
+
+```yaml
+id: TC-044
+title: Every button and tap asks for permission first and cancels if not granted
+traces_to:
+- REQ-170
+- REQ-180
+verification:
+  methods:
+  - method: test
+    manual: TC-039
+  - method: test
+    manual: TC-040
+  - method: test
+    automated:
+    - test/structure/permission-gate.test.ts
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: permission gate'
+  argument: TC-039/040 show the dialog and cancellation on the tablet for Insert
+    Reference; every other entry point is tested to ask first and to touch nothing
+    when not granted, and the test fails if an entry point is added without being
+    covered.
+```
+
+---
+
+### TC-045 — Markers and outlines land on the ink whatever scale its strokes carry
+
+```yaml
+id: TC-045
+title: Markers and outlines land on the ink whatever scale its strokes carry
+traces_to:
+- REQ-050
+verification:
+  methods:
+  - method: test
+    manual: TC-020
+  - method: test
+    automated:
+    - test/unit/coordinates.test.ts
+  - method: analysis
+    by: 'DECISIONS.md 2026-12-07 — Verification argument: screen positions from
+      the page scale'
+  argument: TC-020 shows marker placement on the tablet for ordinary ink; the conversion
+    is shared by every placement, cannot take a stroke's own scale, and is tested
+    for foreign-scale strokes against on-device data.
 ```

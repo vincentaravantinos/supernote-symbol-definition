@@ -22,8 +22,6 @@ TC-011
 TC-030
 TC-031
 TC-028
-TC-029
-TC-042
 TC-033
 
 ## 2. Orphans — same note: erase a term to create orphans.
@@ -31,12 +29,10 @@ TC-020
 TC-022
 TC-025
 TC-027
-TC-041
 TC-023
 TC-024
 TC-037
 TC-038
-TC-026
 
 ## 3. Refusals — 2 terms on one page, plus one copy-pasted duplicate.
 TC-002
