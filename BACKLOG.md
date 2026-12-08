@@ -20,6 +20,7 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
+| [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
 
 ---
 
@@ -27,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-054](CRS/CR-054.md) | CR   | Done   | One "Term Operations" lasso button for all selection actions |
 | [B-060](BUGS/B-060.md)  | Bug  | Fixed  | Tapping a reference sometimes never navigated — worked around: the plugin jumps itself |
 | [B-080](BUGS/B-080.md)  | Bug  | Fixed  | Tapping a just-defined term showed no spotlight (TC-007) |
 | [CR-051](CRS/CR-051.md) | CR   | Done   | Interleave expected results with test steps (format + runner) |

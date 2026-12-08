@@ -14,11 +14,48 @@ recognised text name. The user recognises their own handwriting in the picker.
 
 ## Core operations
 
+### The Term Operations button
+**Trigger**: user lassoes something and presses **Term Operations** — the
+plugin's only lasso-toolbar button. Defining, redefining, assigning a
+definition, recovering an orphaned term and finding usages all start
+here; which of them apply depends on what is lassoed.
+
+**Outcome**:
+- **REQ-350**: The plugin adds exactly one button to the lasso toolbar,
+  **Term Operations**.
+- **REQ-360**: If exactly one operation applies to the selection,
+  pressing Term Operations performs it directly, without asking which.
+- **REQ-370**: If several operations apply, pressing Term Operations
+  shows a pop-up listing them.
+- **REQ-380**: Choosing an operation in that pop-up performs it.
+- **REQ-390**: The pop-up can be closed without choosing, leaving the
+  note unchanged.
+- **REQ-400**: Plain handwriting, with no ink belonging to an existing
+  term, applies one operation: define a term.
+- **REQ-410**: A selection that includes a term — its ≝ marker, its own
+  ink or its definition — applies find usages.
+- **REQ-420**: If that selection also includes new ink — handwriting
+  that is none of the term's marker, own ink or definition — redefining
+  the term applies too.
+- **REQ-423**: If the selection includes some, but not all, of the
+  term's own ink, redefining the term applies too.
+- **REQ-426**: When redefining would only remove ink (REQ-423 without new
+  ink), its choice says so — e.g. "Redefine (remove unselected strokes)".
+- **REQ-430**: If the selection includes the term's ≝ marker together
+  with new ink, assigning a definition applies too.
+- **REQ-433**: If the selection includes the term's ≝ marker together
+  with part of its definition, assigning a definition applies too.
+- **REQ-440**: If the selection includes the term's ≝ marker, no new ink
+  and none of its definition, and the term has a definition, detaching
+  the definition applies too — the choice is labelled "Detach
+  definition".
+- **REQ-450**: A selection of orphaned references applies one operation:
+  recover the orphaned term — which asks the user to confirm before
+  changing anything (REQ-096).
+
 ### Define a term
 **Trigger**: user lassoes plain handwriting — nothing tagged as an existing
-term's ≝ marker or term ink — and presses **(Re)Define Term**.
-This section only handles the "Define" case (a fresh term). The "Re-"
-(redefining an existing one) is handled in the next section.
+term's ≝ marker or term ink — and presses **Term Operations** (REQ-400).
 
 **Outcome**:
 - **REQ-010**: The lassoed strokes become a new term, identified
@@ -159,10 +196,10 @@ not found at the page the reference's navigation currently targets.
   REQ-121.
 
 ### Redefine a term
-**Trigger**: there is no separate button — redefinition shares the
-**(Re)Define Term** button with fresh terms. The user lassoes
-*any strokes* that include the term's ≝ marker and presses
-**(Re)Define Term**. Beyond the marker, the lasso may include some or
+**Trigger**: the user lassoes *any strokes* that include the term's ≝
+marker, own ink or definition, presses **Term Operations**, and (when
+offered a choice, REQ-420) chooses to redefine. Beyond the marker, the
+lasso may include some or
 all of the former term's own strokes (to extend or partially keep the old
 ink), none of them (if erased by hand first), or a mix of both — as long as
 the marker is selected, the plugin treats it as a redefinition. That means
@@ -210,10 +247,8 @@ was, then lasso the ≝ marker together with the new ink.
 
 ### Assign a definition to a term
 **Trigger**: user lassoes ink together with an existing term's ≝
-marker and presses **Assign Definition** — a separate
-lasso-toolbar button from **(Re)Define Term**, available on the same
-kind of selection (selection must include the ≝ marker). The lassoed
-ink may be freshly drawn, a previously-assigned definition the
+marker, presses **Term Operations** and chooses to assign a definition
+(REQ-430, REQ-433). The lassoed ink may be freshly drawn, a previously-assigned definition the
 user wants to keep (in full or in part), or a mix of both.
 
 **Outcome**:
@@ -226,22 +261,12 @@ user wants to keep (in full or in part), or a mix of both.
 - **REQ-106**: If the term already had a definition assigned,
   assigning a new one replaces it — a term has at most one
   definition at a time.
-- **REQ-107**: Redefining a term's own ink ("(Re)Define Term") does
+- **REQ-107**: Redefining a term's own ink does
   not remove or change its already-assigned definition.
 - **REQ-111**: If the selection contains ≝ markers belonging to more
   than one distinct term, the operation is refused with a message
   asking the user to select one term's marker at a time.
-- **REQ-112**: If the selection contains the ≝ marker but no ink that
-  becomes a definition per REQ-105, and the term has no
-  definition assigned, the operation is refused with a message
-  asking the user to include the ink meant to become the definition.
-- **REQ-116**: If the selection contains the ≝ marker but no ink that
-  becomes a definition per REQ-105, and the term has a definition
-  assigned, the user is asked to confirm before it's removed —
-  confirming reverts the term to having none ("unassign definition");
-  declining leaves the existing definition
-  untouched.
-- **REQ-119**: Unassigning a term's definition (REQ-116) leaves
+- **REQ-119**: Detaching a term's definition (REQ-440) leaves
   the ink itself on the page — only its status as that term's
   definition is removed. The user can still see and reuse those
   strokes afterward as ordinary handwriting (e.g. lasso them again for
@@ -252,7 +277,7 @@ user wants to keep (in full or in part), or a mix of both.
   too — nothing the user re-selects is discarded.
 - **REQ-113**: If more than one physical copy of the term's own ink
   exists (e.g. from copy-pasting it), the operation is
-  refused with the same message "(Re)Define Term" already gives in
+  refused with the same message redefining already gives in
   that situation (REQ-048), instead of guessing which copy is
   authoritative.
 - **REQ-114**: If a term with a definition assigned later
@@ -263,7 +288,7 @@ user wants to keep (in full or in part), or a mix of both.
 
 ### Recover an orphaned term
 **Trigger**: user lassoes a single orphaned reference — a reference whose
-term currently doesn't exist — and presses **(Re)Define Term**.
+term currently doesn't exist — and presses **Term Operations** (REQ-450).
 No new ink is needed.
 
 **Outcome**:
@@ -273,7 +298,7 @@ No new ink is needed.
 - **REQ-095**: If the single referenced term still exists (i.e. it
   isn't actually orphaned), nothing is created or
   changed — the user is told this is a reference, not something
-  (Re)Define Term can act on directly, and pointed at tapping it
+  Term Operations can act on directly, and pointed at tapping it
   to jump to the term instead.
 - **REQ-096**: Otherwise, before creating anything the user is shown an
   explanation of what is about to happen and must confirm — declining
@@ -286,7 +311,7 @@ No new ink is needed.
 - **REQ-099**: Every reference to that term — including the one used
   as the source — stops being orphaned: its ⚠ marker is removed, since
   the term exists again.
-- **REQ-100**: Every reference to that term — including the one used
+- **REQ-340**: Every reference to that term — including the one used
   as the source — goes to the recreated term when tapped.
 
 ### Orphaned references (automatic, per-tap)
@@ -357,10 +382,9 @@ Reference**).
   pressing Refresh.
 
 ### Find usages
-**Trigger**: user lassoes a term's own ink — the selection must include
-the ≝ marker, the same recognition **Redefine** uses to identify which
-term is meant — and presses **Find Usages**, a button distinct
-from **(Re)Define Term**.
+**Trigger**: user lassoes a term — its ≝ marker, own ink or definition —
+presses **Term Operations** and, when offered a choice, chooses to find
+usages (REQ-410).
 
 **Outcome**:
 - **REQ-070**: The plugin scans the whole note (every page) for every

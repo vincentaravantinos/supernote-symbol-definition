@@ -1601,3 +1601,30 @@ view for the spotlight.
   tracking of our own. Worth a CR after the release.
 
 **Constraint**: `jumpToPage` needs the plugin view closed (SDK_DOC.md §6).
+
+## 2026-12-08 — CR-054 one "Term Operations" lasso button
+
+**Decision**: a single lasso button; `termOperations.classify` decides
+from the selection which operations apply (REQ-400–450). One → run it;
+several → a choice pop-up. The operations themselves are today's code,
+moved into `runDefine`/`runRedefine`/`runAssign`/`runUsages`/
+`runRecover`. Choosing uses the quick `ensureHealthy` (liveness only);
+redefine/assign still force the full scan before writing (B-046), so Find
+Usages stays fast (REQ-240).
+
+**Alternatives rejected**:
+- *Keep three buttons*: the user had to know which one fit a selection;
+  two of them took the same kind of selection.
+- *Pre-select by where the new ink is*: too vague for little value (user).
+- *Full scan before choosing*: makes every Find Usages pay for a scan.
+
+## 2026-12-08 — Verification argument: Term Operations
+
+Every lasso action goes through one button, and the choice pop-up lists
+only `classify`'s output — enforced by `test/structure/term-operations
+.test.ts` (one type-2 registration; `openChoice(c.ops)` the only call).
+So: which operations each selection offers is covered by automated tests
+(`test/unit/term-operations.test.ts`), single-vs-choice, close-writes-
+nothing and detach-without-asking by `test/actions/term-operations
+.test.ts`; the pop-up itself (render, pen tap, choose/close) is manual
+once (TC-049), as is the button in the toolbar (TC-047).

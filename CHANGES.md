@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **One lasso button, "Term Operations"**, replaces "(Re)Define Term",
+  "Assign Definition" and "Find Usages". It does what fits your selection:
+  plain handwriting is defined right away; with a term in the selection,
+  you pick from the options that apply (redefine, assign or detach its
+  definition, find usages).
+- New: **Detach definition** — the definition's ink stays on the page as
+  ordinary writing. No confirmation needed anymore.
+- Redefining a term by selecting only part of its ink is now labelled
+  "Redefine (remove unselected strokes)".
 - **Find Orphans** and **Find Usages** now show their results in a pop-up
   list instead of adding a report page to your note. Each entry shows the
   reference with the writing around it; tap it to go to that page.
