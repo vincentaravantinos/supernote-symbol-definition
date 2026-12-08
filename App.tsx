@@ -249,12 +249,12 @@ export default function App(): React.JSX.Element | null {
   // mode === 'picker'
   return (
     <View key="picker" style={styles.backdrop} onLayout={() => reassertPenBlock('picker')}>
-      <View style={styles.card}>
+      <View style={[styles.card, styles.pickerCard]}>
         <Text style={styles.title}>Terms</Text>
         <View style={styles.section}>
         <Text style={styles.sectionTitle}>Insert reference to a term</Text>
         {symbols.length === 0 && <Text style={styles.messageText}>No terms defined yet.</Text>}
-        <ScrollView style={styles.list}>
+        <ScrollView style={styles.pickerList}>
           {symbols.map((sym, i) => (
             <TouchableOpacity
               key={sym.id}
@@ -329,7 +329,10 @@ const styles = StyleSheet.create({
   title: {fontSize: 18, fontWeight: '700', color: '#000000', textAlign: 'center'},
   sub: {marginLeft: 10, fontSize: 15, color: '#000000'},
   messageText: {fontSize: 15, color: '#000000', textAlign: 'center'},
-  list: {maxHeight: 320},
+  // B-082: like the result lists — the card grows to 85% of the screen,
+  // then the list shrinks and scrolls; the buttons stay inside the card.
+  pickerCard: {maxHeight: Dimensions.get('window').height * 0.85},
+  pickerList: {flexShrink: 1},
   row: {
     paddingVertical: 8,
     paddingHorizontal: 8,
@@ -340,7 +343,7 @@ const styles = StyleSheet.create({
   },
   rowText: {fontSize: 16, color: '#000000'},
   // CR-055: frames the term picker apart from the buttons below it.
-  section: {borderWidth: 1, borderColor: '#bbbbbb', borderRadius: 10, padding: 8, marginVertical: 10},
+  section: {flexShrink: 1, borderWidth: 1, borderColor: '#bbbbbb', borderRadius: 10, padding: 8, marginVertical: 10},
   sectionTitle: {fontSize: 15, color: '#000000', textAlign: 'center', marginBottom: 8}, // same font as the buttons
   preview: {width: 120, height: 80},
   cancelBtn: {
