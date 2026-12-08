@@ -1543,3 +1543,23 @@ by its signature. The conversion is unit-tested for native and
 foreign-scale strokes against on-device data
 (`test/unit/coordinates.test.ts`); placement on the tablet is seen
 manually where markers and highlights appear (TC-020, TC-004).
+
+## 2026-12-08 — B-078 re-assert the pen block after each pop-up is laid out
+
+**Decision**: each interactive pop-up (picker, result lists, message,
+confirm, spotlight) has its own root `key` and calls `reassertPenBlock`
+from `onLayout`: `showPluginView()` now and +300 ms, skipped once that
+pop-up is gone (counter bumped on every mode change).
+
+**Alternatives rejected**:
+- *Register buttons with `showType: 2` (fullscreen)*: tried on-device —
+  only shifted the race (the host's own early show made ours usually land
+  last); 1 of 5 still leaked.
+- *Re-send once right after setting the pop-up state*: lands before the
+  host's content detection, which then lifts the block again.
+- *Clean up the stray dot afterwards (B-026's old approach)*: needs a
+  note write per tap and can't tell the dot from intended ink.
+
+**Constraint**: the host lifts the pen block when it detects plugin
+content (undocumented; asked Ratta via FEEDBACK.md) — the last
+`showPluginView` before the user taps must come after that detection.

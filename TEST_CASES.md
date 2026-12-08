@@ -1440,3 +1440,36 @@ verification:
     is shared by every placement, cannot take a stroke's own scale, and is tested
     for foreign-scale strokes against on-device data.
 ```
+
+---
+
+### TC-046 — Pen taps on the plugin's pop-ups leave no ink on the page
+
+```yaml
+id: TC-046
+title: Pen taps on the plugin's pop-ups leave no ink on the page
+traces_to:
+- B-078 (no REQ — pen/host input robustness, not plugin behavior; same class as
+  TC-038's B-036 trace)
+steps:
+- With the pen selected as the drawing tool, press "Insert Reference" and tap Cancel
+  with the pen.
+- Press "Insert Reference" again and tap a term with the pen.
+- Press "Find Orphans" (with at least one orphan) and tap an entry with the pen.
+- Finger-tap a term to show its spotlight, then dismiss the spotlight with a pen
+  tap.
+expected:
+- Step 1 leaves no mark on the page where the pen tapped.
+- Step 2 inserts the reference and leaves no mark where the pen tapped.
+- Step 3 opens the entry's page and leaves no mark where the pen tapped.
+- Step 4 dismisses the spotlight and leaves no mark where the pen tapped.
+last_result:
+  date: '2026-12-08'
+  checks:
+  - &id001
+    status: pass
+    note: null
+  - *id001
+  - *id001
+  - *id001
+```

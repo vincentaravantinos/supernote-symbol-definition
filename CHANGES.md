@@ -14,6 +14,8 @@
   the right of the reference instead of next to it, and tapping such a
   reference didn't respond. Markers already placed in the wrong spot stay
   where they are — erase them by hand.
+- Fixed: tapping the plugin's pop-ups with the pen (e.g. Cancel or a term
+  in Insert Reference) could leave a small dot on the page underneath.
 
 ## v1.0.1
 

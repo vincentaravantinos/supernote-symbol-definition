@@ -19,6 +19,7 @@
 | [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v1.0.0 ships |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
+| [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 
 ---
 
@@ -26,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-078](BUGS/B-078.md)  | Bug  | Fixed  | Pen tap on Insert Reference picker (and sometimes Find Orphans list) leaves a stray dot |
 | [CR-048](CRS/CR-048.md) | CR   | Done   | Automated test infrastructure (Jest + fake SDK) and first verification arguments |
 | [B-077](BUGS/B-077.md)  | Bug  | Fixed  | Some orphans' ⚠ marker (and list entry) sit above/right of the reference |
 | [CR-001](CRS/CR-001.md) | CR   | Done   | Orphan and usages reports as a cached, navigable pop-up list instead of generated note pages                         |
