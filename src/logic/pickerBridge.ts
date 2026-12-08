@@ -1,7 +1,8 @@
+import {PluginManager} from 'sn-plugin-lib';
 import {SymbolRecord} from '../model/types';
 import type {ResultList} from './resultLists';
 
-type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results';
+export type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results';
 
 // CR-001: what the user did with a result list.
 export type ResultChoice = {jump: number} | 'refresh' | null;
@@ -38,7 +39,12 @@ let _resolveConfirm: ((result: boolean) => void) | null = null;
 let _resolveHighlight: (() => void) | null = null;
 let _resolveResults: ((choice: ResultChoice) => void) | null = null;
 
+// Bumped whenever a different pop-up (mode) is shown — tells a pending
+// reassertPenBlock re-send that its pop-up was replaced (B-078).
+let _shownSeq = 0;
+
 function setState(next: Partial<PickerState>) {
+  if (next.mode !== undefined && next.mode !== state.mode) _shownSeq++;
   state = {...state, ...next};
   _listener?.();
 }
@@ -79,6 +85,22 @@ export function updateBusyText(text: string): void {
 export function openPicker(symbols: SymbolRecord[]): Promise<string | null> {
   setState({mode: 'picker', symbols, cacheBust: Date.now()});
   return new Promise(resolve => { _resolve = resolve; });
+}
+
+// B-078: the host blocks the pen under our view on showPluginView, then
+// lifts the block when its touch-region logic detects our content — a pen
+// tap on a pop-up would also land as ink on the page. Re-send
+// showPluginView once the pop-up is laid out, and again 300 ms later for a
+// detection that comes after; never once that pop-up is gone (a late
+// showPluginView would reopen an empty view).
+export function reassertPenBlock(mode: Mode): void {
+  if (state.mode !== mode) return;
+  const seq = _shownSeq;
+  const send = () => {
+    if (state.mode === mode && _shownSeq === seq) PluginManager.showPluginView().catch(() => {});
+  };
+  send();
+  setTimeout(send, 300);
 }
 
 // Called from App.tsx when the user taps a symbol row or Cancel.

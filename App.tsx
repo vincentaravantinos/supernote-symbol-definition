@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Dimensions, Image, PixelRatio, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, HighlightRect} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, reassertPenBlock, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, HighlightRect} from './src/logic/pickerBridge';
 import type {ResultEntry, ResultList} from './src/logic/resultLists';
 import {RESULT_STRIP_PAGE_WIDTH, RESULT_STRIP_ABOVE, RESULT_STRIP_BELOW, RESULT_STRIP_SCALE} from './src/constants';
 
@@ -75,7 +75,7 @@ export function ResultsView({list, cacheBust, failed, onPreviewError}: {
   const orphans = list.kind === 'orphans';
   const entryCount = list.groups.reduce((n, g) => n + g.entries.length, 0);
   return (
-    <View style={styles.backdrop}>
+    <View key="results" style={styles.backdrop} onLayout={() => reassertPenBlock('results')}>
       <View style={[styles.card, styles.resultsCard]}>
         <Text style={styles.title}>{orphans ? 'Orphaned references' : 'Usages'}</Text>
         <View style={styles.resultsBar}>
@@ -125,6 +125,9 @@ export function ResultsView({list, cacheBust, failed, onPreviewError}: {
   );
 }
 
+// B-078: every pop-up you tap gets its own root `key` (so it's a fresh view
+// and onLayout fires — React would otherwise reuse the busy view's root) and
+// re-asserts the host's pen block once laid out (pickerBridge.ts).
 export default function App(): React.JSX.Element | null {
   const [, forceUpdate] = useState(0);
   // Orphan-group previews whose file turned out missing — text instead.
@@ -155,6 +158,8 @@ export default function App(): React.JSX.Element | null {
     const bands = computeSpotlightBands(highlightRects, winW, winH);
     return (
       <TouchableOpacity
+        key="highlight"
+        onLayout={() => reassertPenBlock('highlight')}
         style={styles.highlightBackdrop}
         activeOpacity={1}
         onPress={() => dismissHighlight()}>
@@ -193,7 +198,7 @@ export default function App(): React.JSX.Element | null {
 
   if (mode === 'message') {
     return (
-      <View style={styles.backdrop}>
+      <View key="message" style={styles.backdrop} onLayout={() => reassertPenBlock('message')}>
         <View style={styles.card}>
           <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.messageText}>{message}</Text>
@@ -207,7 +212,7 @@ export default function App(): React.JSX.Element | null {
 
   if (mode === 'confirm') {
     return (
-      <View style={styles.backdrop}>
+      <View key="confirm" style={styles.backdrop} onLayout={() => reassertPenBlock('confirm')}>
         <View style={styles.card}>
           <Text style={styles.title}>Term Definition</Text>
           <Text style={styles.messageText}>{message}</Text>
@@ -224,7 +229,7 @@ export default function App(): React.JSX.Element | null {
 
   // mode === 'picker'
   return (
-    <View style={styles.backdrop}>
+    <View key="picker" style={styles.backdrop} onLayout={() => reassertPenBlock('picker')}>
       <View style={styles.card}>
         <Text style={styles.title}>Insert Reference</Text>
         <ScrollView style={styles.list}>
