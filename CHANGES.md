@@ -19,6 +19,11 @@
 - Fixed: recovering an orphaned term removed the links from its
   references — their writing stayed, but no longer led anywhere. They now
   point at the recovered term.
+- Fixed: right after defining a term, tapping it sometimes did nothing
+  until you left the page and came back.
+- Fixed: tapping a reference sometimes didn't take you to its term until
+  you reopened the note. The plugin now goes there itself when that
+  happens.
 
 ## v1.0.1
 

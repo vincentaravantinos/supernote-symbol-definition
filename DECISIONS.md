@@ -1579,3 +1579,25 @@ as the other three link rebuilds.
 
 **Constraint**: one link per stroke (SDK_DOC.md §4). The bounded gap — a
 reference unlinked until Repair Terms if interrupted — is accepted.
+
+## 2026-12-08 — B-060 jump ourselves when a reference's link doesn't
+
+**Decision**: a reference tap still relies on the native stroke link; when
+the page hasn't changed after the short poll, `navigateToDefinition`
+closes the view, calls `jumpToPage(defPage)`, polls again and reopens the
+view for the spotlight.
+
+**Alternatives rejected**:
+- *Find and fix the root cause first*: host behaviour, not reproducible
+  on demand; the host lists the link and the tap is inside it, yet no
+  jump. Weeks of B-060 history without a confirmed cause.
+- *Insert links via `insertPageElements` instead*: A/B on-device showed
+  no difference.
+- *Drop native links, navigate only ourselves* (deferred, not rejected):
+  removes a class of link bugs and simplifies the spotlight, but makes
+  our hit-test the only path (it misses on references moved by hand,
+  where the native link still works), loses navigation without the
+  plugin (other devices, export), and needs an underline and duplicate
+  tracking of our own. Worth a CR after the release.
+
+**Constraint**: `jumpToPage` needs the plugin view closed (SDK_DOC.md §6).

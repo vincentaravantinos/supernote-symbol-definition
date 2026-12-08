@@ -10,7 +10,6 @@
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                                               |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)                                      |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity                                    |
-| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference shows "Working…" but never navigates — reopened: now every cross-page tap fails            |
 | [B-063](BUGS/B-063.md)  | Bug  | Parked  | Ink stays disabled after dismissing a spotlight while a different app was in the foreground (closePluginView ruled out) |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
@@ -20,6 +19,7 @@
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
+| [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 
 ---
 
@@ -27,6 +27,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-060](BUGS/B-060.md)  | Bug  | Fixed  | Tapping a reference sometimes never navigated — worked around: the plugin jumps itself |
+| [B-080](BUGS/B-080.md)  | Bug  | Fixed  | Tapping a just-defined term showed no spotlight (TC-007) |
 | [CR-051](CRS/CR-051.md) | CR   | Done   | Interleave expected results with test steps (format + runner) |
 | [B-079](BUGS/B-079.md)  | Bug  | Fixed  | Recovering an orphaned term removed the links from all its references |
 | [B-078](BUGS/B-078.md)  | Bug  | Fixed  | Pen tap on Insert Reference picker (and sometimes Find Orphans list) leaves a stray dot |
