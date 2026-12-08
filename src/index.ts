@@ -25,8 +25,7 @@ import {duplicateCopiesRefusal} from './logic/refusals';
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
 // ink stroke on the page underneath (B-026/B-036).
 // State update before showPluginView(), same as showBusy() elsewhere
-// (SDK_DOC.md "showPluginView()'s return value doesn't guarantee a visible
-// refresh") — otherwise the reveal can paint the stale pre-message content
+// (SDK_DOC.md §7: showPluginView() doesn't guarantee a repaint) — otherwise the reveal can paint the stale pre-message content
 // and nothing then forces a second paint.
 //
 // B-057/B-045: `viewAlreadyOpen` lets a caller that already has the view

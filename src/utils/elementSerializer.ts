@@ -217,7 +217,7 @@ export function strokesBoundingBoxEMR(
   return {minX, minY, maxX, maxY};
 }
 
-// Convert an EMR bounding box to a screen-px rect. From SDK_DOC (lassoElements section):
+// Convert an EMR bounding box to a screen-px rect (SDK_DOC.md §3, Coordinates):
 //   screen.x = (W-1) - emrY * (W-1) / pageMaxY
 //   screen.y =  emrX * (H-1) / pageMaxX
 // EMR x-axis maps to screen y-axis; EMR y-axis maps to screen x-axis (swapped).
