@@ -1,6 +1,5 @@
 import {PluginCommAPI, PluginManager, PluginFileAPI} from 'sn-plugin-lib';
 import {
-  BTN_DEFINE_ID, BTN_DEFINE_NAME, BTN_USAGES_ID, BTN_ASSIGN_ID,
   BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ,
 } from './constants';
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
@@ -10,9 +9,8 @@ import {useSymbolAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {assignDefinitionAction} from './logic/assignDefinitionAction';
 import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
-import {SymbolTable} from './model/types';
-import {resolveSymbolElementsOnPage} from './logic/resolve';
-import {openResults, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {getElements} from './logic/resolve';
+import {openResults, openChoice, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
@@ -20,6 +18,7 @@ import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} fr
 import {recoverOrphanAction} from './logic/recoverOrphanAction';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {duplicateCopiesRefusal} from './logic/refusals';
+import {classify, findDefSymbolIds, findRefSymbolIds, TermOp} from './logic/termOperations';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -80,68 +79,6 @@ function cleanupOrphanedPicker(): void {
     cancelPending();
     releaseBusy();
   }
-}
-
-// ---- selection helpers ------------------------------------------------------
-
-// True if the lasso contains any TD_REF strokes (and no def strokes).
-function isGoToSelection(elements: any[]): boolean {
-  let hasDef = false, hasRef = false;
-  for (const el of elements) {
-    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
-    const k = parseTag(el?.userData).kind;
-    if (k === 'def' || k === 'defm') hasDef = true;
-    else if (k === 'ref') hasRef = true;
-  }
-  return hasRef && !hasDef;
-}
-
-// Return the symbolId of any ink already tagged as belonging to an existing
-// symbol — its TD_DEF/TD_DEFM own ink, its TD_DEFCONTENT definition content
-// (CR-025), or its ≝ marker (a TEXT element tagged TD_DEFMARK) — found in
-// the lasso, or null if none is present. REQ-040: any of these identifies
-// "this selection concerns symbol X" so the user doesn't need to think
-// about precisely which part of a symbol they lassoed.
-function findDefSymbolId(elements: any[]): string | null {
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    if (el?.type === ELEMENT_TYPES.STROKE && (tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent')) return tag.id;
-    if (el?.type === ELEMENT_TYPES.TEXT && tag.kind === 'defmark') return tag.id;
-  }
-  return null;
-}
-
-// CR-025: distinct symbol ids whose own ink (def/defm), definition content
-// (defcontent), or ≝ marker is present in the lasso — used by Assign
-// Definition to Symbol (REQ-111) to detect a selection spanning more than
-// one symbol. Deliberately matches on name/content ink alone too, same as
-// findDefSymbolId (singular, used by (Re)Define/Find Usages) — confirmed
-// with the user this is intentional: selecting only a symbol's own ink (no
-// marker) still resolves that symbol, and since none of that ink counts as
-// content (REQ-105 excludes it), it falls into the REQ-112/REQ-116
-// refuse-or-confirm-unassign branch like any other contentStrokes-empty
-// selection.
-function findDefSymbolIds(elements: any[]): string[] {
-  const ids = new Set<string>();
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    if (el?.type === ELEMENT_TYPES.STROKE && (tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent')) ids.add(tag.id);
-    if (el?.type === ELEMENT_TYPES.TEXT && tag.kind === 'defmark') ids.add(tag.id);
-  }
-  return Array.from(ids);
-}
-
-// CR-004: distinct symbol ids referenced by the lasso's own ref-tagged
-// stroke elements (a selection isGoToSelection already confirmed is
-// reference-only, no def content).
-function findRefSymbolIds(elements: any[]): string[] {
-  const ids = new Set<string>();
-  for (const el of elements) {
-    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
-    const tag = parseTag(el?.userData);
-    if (tag.kind === 'ref') ids.add(tag.id);
-  }
-  return Array.from(ids);
 }
 
 // ---- motion listener --------------------------------------------------------
@@ -418,15 +355,25 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   })().finally(() => { _highlightInFlight = false; });
 }
 
-// ---- lasso button handler --------------------------------------------------
+// ---- Term Operations lasso button (CR-054) ------------------------------------
 
-export async function handleLassoButton(buttonId: number): Promise<void> {
+// Whether the plugin view is open — shared by the operations below so a
+// result message can reuse it (B-057).
+interface ViewState { shown: boolean }
+async function ensureView(v: ViewState): Promise<void> {
+  if (v.shown) return;
+  try { await PluginManager.showPluginView(); v.shown = true; } catch {}
+}
+
+// REQ-400–450: one button; the selection decides which operations apply.
+// One → run it; several → let the user choose (REQ-360–390).
+export async function handleTermOperationsButton(): Promise<void> {
   cleanupOrphanedPicker();
   preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) return; // already processing — running op's busy view is visible
   const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
-  let viewShown = false;
+  const view: ViewState = {shown: false};
   let resultMessage: string | null = null;
 
   try {
@@ -451,235 +398,41 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
 
     const typeCounts: Record<string, number> = {};
     for (const el of elements) typeCounts[el?.type] = (typeCounts[el?.type] ?? 0) + 1;
-    console.log(`${LOG} button=${buttonId} page=${page} elements=${elements.length} types=${JSON.stringify(typeCounts)} build=${BUILD_TAG}`);
+    console.log(`${LOG} Term Operations page=${page} elements=${elements.length} types=${JSON.stringify(typeCounts)} build=${BUILD_TAG}`);
 
     try {
-      if (buttonId === BTN_DEFINE_ID) {
-        if (isGoToSelection(elements)) {
-          const refSymbolIds = findRefSymbolIds(elements);
-          if (refSymbolIds.length > 1) {
-            resultMessage = 'Lasso references to only one term at a time to recover an orphaned term.';
-          } else {
-            const [refSymbolId] = refSymbolIds;
-            const {table: refTable} = await ensureHealthy(filePath);
-            if (refTable.symbols.find(s => s.id === refSymbolId)) {
-              // REQ-095: still a live symbol — nothing to recover here.
-              resultMessage = 'This is a reference, not a term — tap it with your finger to jump to the term instead.';
-            } else {
-              // REQ-096: orphaned — confirm before creating anything. Show
-              // the view now so the confirm dialog is actually visible (it
-              // stays open for the busy overlay below too if confirmed —
-              // no close/reopen needed in between).
-              try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-              const confirmed = await showConfirm('This action will recreate that term next to this reference.', 'Create term');
-              if (confirmed) {
-                showBusy();
-                const sourceStrokes = elements.filter(el => {
-                  if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-                  const tag = parseTag(el?.userData);
-                  return tag.kind === 'ref' && tag.id === refSymbolId;
-                });
-                resultMessage = await recoverOrphanAction(filePath, page, refSymbolId, sourceStrokes);
-              }
-            }
-          }
-        } else {
-          // REQ-142: determine every symbol id this selection's tags point
-          // at, then (if any) heal/scan before deciding define vs redefine —
-          // a tag whose symbol is actually gone must not be treated as
-          // "belongs to an existing symbol" (REQ-040), so liveness has to be
-          // known before this decision, not just before the write.
-          const rawIds = findDefSymbolIds(elements);
-          let symbolId: string | null = null;
-          let healedTable: SymbolTable | null = null;
-          let duplicateDefs: Map<string, number[]> = new Map();
-          let proceed = true;
-          let contentStrokes: any[] = [];
-          let liveIds: Set<string> = new Set();
+      // REQ-142: whether tagged ink belongs to a term that still exists. A
+      // quick check is enough to choose; redefine/assign rescan the whole
+      // note before writing (B-046), as before.
+      let liveIds = new Set<string>();
+      let pageEls: any[] = [];
+      if (findDefSymbolIds(elements).length > 0) {
+        showBusy();
+        await ensureView(view);
+        liveIds = liveSymbolIds((await ensureHealthy(filePath)).table);
+        const res: any = await getElements(filePath, page);
+        pageEls = res?.success ? (res.result ?? []) : [];
+      }
 
-          if (rawIds.length > 0) {
-            // Show busy view immediately so the user gets feedback before the scan below.
-            showBusy();
-            try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-            // B-046: force the full disambiguating scan whenever the
-            // selection touches any def-ish tag — needed both to catch a
-            // cross-page copy-pasted duplicate before collecting refs to
-            // rewrite, and (REQ-142) to know reliably which of these ids,
-            // if any, still have a live definition. Resequenced earlier than
-            // before so a dead tag can't short-circuit ahead of it.
-            const healthy = await ensureHealthy(filePath, {forceFullScan: true});
-            healedTable = healthy.table;
-            duplicateDefs = healthy.duplicateDefs;
-            liveIds = liveSymbolIds(healedTable);
-            const liveRawIds = rawIds.filter(id => liveIds.has(id));
-
-            // REQ-118 (B-053): more than one *still-live* symbol touched by
-            // this selection is a genuine conflict — a dead id no longer
-            // counts (REQ-142).
-            if (liveRawIds.length > 1) {
-              resultMessage = 'Lasso one term\'s ink at a time to redefine it.';
-              proceed = false;
-            } else if (liveRawIds.length === 1) {
-              [symbolId] = liveRawIds;
-              // B-054 extension: this scan already re-read every page's tags
-              // fresh — piggyback on that cost to clear stale hit-rects
-              // note-wide (catches ink moved by hand, cheap since it's just
-              // in-memory Map/Set deletes).
-              invalidateAllLoadedPages();
-              // Redefine: every stroke in the selection is the new name ink,
-              // tagged or not — a subset of old tagged strokes means "keep
-              // only this part"; untagged strokes are fresh ink; both can be
-              // mixed. REQ-117: except the symbol's own definition content
-              // (CR-025) — if swept in, it's left untouched, not converted
-              // into name ink. REQ-142: a defcontent tag for a *different*,
-              // now-dead symbol doesn't count — that ink is ordinary now and
-              // does become part of the new name ink.
-              contentStrokes = elements.filter(el => {
-                if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-                const tag = parseTag(el?.userData);
-                return !(tag.kind === 'defcontent' && tag.id === symbolId);
-              });
-              if (contentStrokes.length === 0) {
-                resultMessage =
-                  `You pressed ${BTN_DEFINE_NAME} on an already-defined term. This lets you rename it, ` +
-                  'but you haven\'t selected any new name — lasso the new (or kept) ink together with ' +
-                  'the ≝ marker and try again.';
-                proceed = false;
-              }
-              // No confirmation dialog — the underline + ≝ marker (and the
-              // button name itself) already make it
-              // clear this redefines existing content. An earlier version
-              // asked for confirmation here; dropped as redundant, and it
-              // also sidesteps a pen/EMR-vs-touch quirk where tapping a
-              // native dialog's buttons with the pen left a stray mark on
-              // the page underneath (B-026, DECISIONS.md 2026-07-22).
-            }
-            // else: every tagged id in the selection is dead (REQ-142) —
-            // symbolId stays null and this falls through to a fresh define
-            // below, exactly like an untagged selection.
-          }
-
-          if (proceed) {
-            if (!viewShown) {
-              // Plain fresh define (no tags at all) skipped the scan above,
-              // so busy/view haven't been shown yet.
-              showBusy();
-              try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-            }
-            if (symbolId) {
-              // B-048/REQ-048: more than one physical definition for this
-              // symbol is a genuine conflict — refuse rather than guess
-              // which copy is authoritative (confirmed on-device: guessing
-              // wrong corrupts both copies).
-              const dupPages = duplicateDefs.get(symbolId);
-              if (dupPages) {
-                resultMessage = duplicateCopiesRefusal(dupPages, 'redefining');
-              } else {
-                resultMessage = await renameAction(filePath, page, symbolId, contentStrokes, healedTable!);
-              }
-            } else {
-              // REQ-142: defineAction (REQ-140/141) only accepts truly
-              // untagged strokes and refuses outright on anything else — it
-              // has no notion of liveness. A dead tag found above must be
-              // neutralized here (on strokes) or dropped (a lone dead ≝
-              // marker, which never becomes part of any definition's ink
-              // anyway) before calling it, or it would wrongly refuse ink
-              // this operation just decided counts as ordinary.
-              for (const el of elements) {
-                if (el?.type === ELEMENT_TYPES.STROKE) {
-                  const tag = parseTag(el?.userData);
-                  if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && !liveIds.has(tag.id)) {
-                    el.userData = '';
-                  }
-                }
-              }
-              const freshElements = elements.filter(el => {
-                if (el?.type === ELEMENT_TYPES.TEXT) {
-                  const tag = parseTag(el?.userData);
-                  if (tag.kind === 'defmark' && !liveIds.has(tag.id)) return false;
-                }
-                return true;
-              });
-              resultMessage = await defineAction(filePath, page, freshElements);
-            }
-          }
+      const c = classify(elements, pageEls, liveIds);
+      if (c.kind === 'references') resultMessage = await runRecover(filePath, page, elements, view);
+      else if (c.kind === 'refusal') resultMessage = c.message;
+      else if (c.kind === 'define') resultMessage = await runDefine(filePath, page, elements, liveIds, view);
+      else {
+        let op: TermOp | null = c.ops[0].op;
+        if (c.ops.length > 1) {
+          await ensureView(view);
+          op = await openChoice(c.ops);
         }
-      } else if (buttonId === BTN_USAGES_ID) {
-        const symbolId = findDefSymbolId(elements);
-        if (!symbolId) {
-          resultMessage = 'Lasso a term\'s own ink (including its ≝ marker) and try again.';
-        } else {
-          showBusy();
-          try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-          const out = await showResultList(() => cachedUsages(filePath, symbolId), () => gatherUsages(filePath, symbolId));
-          resultMessage = out.message;
-          if (out.viewClosed) viewShown = false;
-        }
-      } else if (buttonId === BTN_ASSIGN_ID) {
-        const rawIds = findDefSymbolIds(elements);
-        if (rawIds.length === 0) {
-          resultMessage = 'Lasso a term\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
-        } else {
-          showBusy();
-          try { await PluginManager.showPluginView(); viewShown = true; } catch {}
-          // Same rationale as redefine (B-046): force the full disambiguating
-          // scan so a duplicate definition is caught before assigning
-          // content — also (REQ-142) needed to know which of these tagged
-          // ids, if any, still have a live definition.
-          const {table: healedTable, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
-          const liveIds = liveSymbolIds(healedTable);
-          const liveRawIds = rawIds.filter(id => liveIds.has(id));
-
-          if (liveRawIds.length === 0) {
-            // REQ-142: every tagged id in the selection is dead — no
-            // different than a selection with no marker at all.
-            resultMessage = 'Lasso a term\'s own ink together with its ≝ marker, plus the ink meant to become its definition, and try again.';
-          } else if (liveRawIds.length > 1) {
-            resultMessage = 'Lasso one term\'s marker at a time to assign its definition.';
-          } else {
-            const [symbolId] = liveRawIds;
-            // REQ-105/REQ-115: anything lassoed that isn't the symbol's own
-            // name ink counts as content — fresh ink, previously-assigned
-            // content the user re-selected, or (REQ-142) ink left behind by
-            // a different, now-dead symbol. The live symbol's own def/defm
-            // ink is excluded even if swept into the selection.
-            const contentStrokes = elements.filter(el => {
-              if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-              const tag = parseTag(el?.userData);
-              if (tag.kind === 'unknown') return true;
-              if (tag.kind === 'defcontent' && tag.id === symbolId) return true;
-              if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && tag.id !== symbolId) {
-                return !liveIds.has(tag.id);
-              }
-              return false;
-            });
-            // B-054 extension: same rationale as the redefine call site above.
-            invalidateAllLoadedPages();
-            const dupPages = duplicateDefs.get(symbolId);
-            if (dupPages) {
-              resultMessage = duplicateCopiesRefusal(dupPages, 'assigning a definition'); // REQ-113
-            } else if (contentStrokes.length === 0) {
-              const existingContent = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
-              if (existingContent.length === 0) {
-                resultMessage = 'Lasso some ink to become the definition, alongside the ≝ marker.';
-              } else {
-                const confirmed = await showConfirm('This will unassign the definition for that term.', 'OK');
-                if (confirmed) {
-                  showBusy();
-                  resultMessage = await assignDefinitionAction(filePath, page, symbolId, []);
-                }
-              }
-            } else {
-              resultMessage = await assignDefinitionAction(filePath, page, symbolId, contentStrokes);
-            }
-          }
-        }
+        if (op === 'redefine') resultMessage = await runRedefine(filePath, page, elements, c.symbolId, view);
+        else if (op === 'assign' || op === 'detach') resultMessage = await runAssign(filePath, page, elements, c.symbolId, op === 'detach', view);
+        else if (op === 'usages') resultMessage = await runUsages(filePath, c.symbolId, view);
       }
     } finally {
       for (const el of elements) { try { el.recycle?.(); } catch {} }
     }
   } catch (e) {
-    console.error(`${LOG} handleLassoButton error`, e);
+    console.error(`${LOG} handleTermOperationsButton error`, e);
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
@@ -694,13 +447,127 @@ export async function handleLassoButton(buttonId: number): Promise<void> {
       // B-057: don't close now if a result message is about to reuse this
       // same view — showResultMessage(text, viewShown) below transitions
       // it directly instead, avoiding the close-then-reopen race.
-      if (viewShown && !resultMessage) {
+      if (view.shown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }
     }
   }
 
-  if (resultMessage) await showResultMessage(resultMessage, viewShown);
+  if (resultMessage) await showResultMessage(resultMessage, view.shown);
+}
+
+// REQ-094–097 (CR-004): recover an orphaned term from its reference, or
+// explain a live reference (REQ-095).
+async function runRecover(filePath: string, page: number, elements: any[], view: ViewState): Promise<string | null> {
+  const refSymbolIds = findRefSymbolIds(elements);
+  if (refSymbolIds.length > 1) return 'Lasso references to only one term at a time to recover an orphaned term.';
+  const [refSymbolId] = refSymbolIds;
+  const {table: refTable} = await ensureHealthy(filePath);
+  if (refTable.symbols.find(s => s.id === refSymbolId)) {
+    // REQ-095: still a live symbol — nothing to recover here.
+    return 'This is a reference, not a term — tap it with your finger to jump to the term instead.';
+  }
+  // REQ-096: orphaned — confirm before creating anything. The view stays
+  // open for the busy overlay below too if confirmed.
+  await ensureView(view);
+  const confirmed = await showConfirm('This action will recreate that term next to this reference.', 'Create term');
+  if (!confirmed) return null;
+  showBusy();
+  const sourceStrokes = elements.filter(el => {
+    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+    const tag = parseTag(el?.userData);
+    return tag.kind === 'ref' && tag.id === refSymbolId;
+  });
+  return recoverOrphanAction(filePath, page, refSymbolId, sourceStrokes);
+}
+
+// REQ-010–013: a fresh term from plain ink (REQ-400).
+async function runDefine(filePath: string, page: number, elements: any[], liveIds: Set<string>, view: ViewState): Promise<string | null> {
+  showBusy();
+  await ensureView(view);
+  // REQ-142: defineAction (REQ-140/141) only accepts truly untagged strokes
+  // and refuses outright on anything else — it has no notion of liveness.
+  // A dead tag must be neutralized here (on strokes) or dropped (a lone
+  // dead ≝ marker) before calling it, or it would wrongly refuse ink that
+  // counts as ordinary.
+  for (const el of elements) {
+    if (el?.type === ELEMENT_TYPES.STROKE) {
+      const tag = parseTag(el?.userData);
+      if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && !liveIds.has(tag.id)) {
+        el.userData = '';
+      }
+    }
+  }
+  const freshElements = elements.filter(el => {
+    if (el?.type === ELEMENT_TYPES.TEXT) {
+      const tag = parseTag(el?.userData);
+      if (tag.kind === 'defmark' && !liveIds.has(tag.id)) return false;
+    }
+    return true;
+  });
+  return defineAction(filePath, page, freshElements);
+}
+
+// REQ-040–048 (REQ-420/423): every stroke in the selection becomes the new
+// name ink — a subset of the old strokes means "keep only this part" —
+// except the term's own definition (REQ-117), left untouched if swept in.
+async function runRedefine(filePath: string, page: number, elements: any[], symbolId: string, view: ViewState): Promise<string | null> {
+  showBusy();
+  await ensureView(view);
+  // B-046: full disambiguating scan — catches a copy-pasted duplicate
+  // before collecting refs to rewrite.
+  const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
+  if (!liveSymbolIds(table).has(symbolId)) return 'This term no longer exists — lasso it again.';
+  // B-054 extension: the scan re-read every page's tags — clear stale
+  // hit-rects note-wide (catches ink moved by hand).
+  invalidateAllLoadedPages();
+  const contentStrokes = elements.filter(el => {
+    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+    const tag = parseTag(el?.userData);
+    return !(tag.kind === 'defcontent' && tag.id === symbolId);
+  });
+  // B-048/REQ-048: two physical copies of the term — refuse rather than guess
+  // which is authoritative (guessing wrong corrupts both copies).
+  const dupPages = duplicateDefs.get(symbolId);
+  if (dupPages) return duplicateCopiesRefusal(dupPages, 'redefining');
+  return renameAction(filePath, page, symbolId, contentStrokes, table);
+}
+
+// REQ-105–115 (REQ-430/433), and detaching (REQ-440, no confirmation).
+async function runAssign(filePath: string, page: number, elements: any[], symbolId: string, detach: boolean, view: ViewState): Promise<string | null> {
+  showBusy();
+  await ensureView(view);
+  // Same rationale as redefine (B-046).
+  const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
+  const liveIds = liveSymbolIds(table);
+  if (!liveIds.has(symbolId)) return 'This term no longer exists — lasso it again.';
+  invalidateAllLoadedPages();
+  const dupPages = duplicateDefs.get(symbolId);
+  if (dupPages) return duplicateCopiesRefusal(dupPages, 'assigning a definition'); // REQ-113
+  if (detach) return assignDefinitionAction(filePath, page, symbolId, []);
+  // REQ-105/115: anything lassoed that isn't the term's own name ink is the
+  // definition — fresh ink, re-selected definition, or (REQ-142) ink left
+  // behind by a different, now-gone term.
+  const contentStrokes = elements.filter(el => {
+    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
+    const tag = parseTag(el?.userData);
+    if (tag.kind === 'unknown') return true;
+    if (tag.kind === 'defcontent' && tag.id === symbolId) return true;
+    if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && tag.id !== symbolId) {
+      return !liveIds.has(tag.id);
+    }
+    return false;
+  });
+  return assignDefinitionAction(filePath, page, symbolId, contentStrokes);
+}
+
+// REQ-070–078: the term's usages as a result list.
+async function runUsages(filePath: string, symbolId: string, view: ViewState): Promise<string | null> {
+  showBusy();
+  await ensureView(view);
+  const out = await showResultList(() => cachedUsages(filePath, symbolId), () => gatherUsages(filePath, symbolId));
+  if (out.viewClosed) view.shown = false;
+  return out.message;
 }
 
 // ---- sidebar button handler ------------------------------------------------
@@ -751,13 +618,13 @@ export async function handleSidebarButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
     // a newer invocation has already taken over.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
       // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleLassoButton's identical comment.
+      // this same view — see handleTermOperationsButton's identical comment.
       if (viewShown && !resultMessage) { try { await PluginManager.closePluginView(); } catch {} }
     }
   }
@@ -827,13 +694,13 @@ export async function handleInspectOrphansButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
     // a newer invocation has already taken over.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
       // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleLassoButton's identical comment.
+      // this same view — see handleTermOperationsButton's identical comment.
       if (viewShown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }
@@ -889,13 +756,13 @@ export async function handleRepairButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleLassoButton — skip cleanup entirely if
+    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
     // a newer invocation has already taken over.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
       // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleLassoButton's identical comment.
+      // this same view — see handleTermOperationsButton's identical comment.
       if (viewShown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }

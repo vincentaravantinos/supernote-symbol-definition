@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Dimensions, Image, PixelRatio, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, reassertPenBlock, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, HighlightRect} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, reassertPenBlock, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, chooseOperation, HighlightRect} from './src/logic/pickerBridge';
 import type {ResultEntry, ResultList} from './src/logic/resultLists';
 import {RESULT_STRIP_PAGE_WIDTH, RESULT_STRIP_ABOVE, RESULT_STRIP_BELOW, RESULT_STRIP_SCALE} from './src/constants';
 
@@ -138,7 +138,7 @@ export default function App(): React.JSX.Element | null {
     return () => setPickerListener(null);
   }, []);
 
-  const {mode, symbols, cacheBust, message, highlightRects, confirmLabel, results} = getPickerState();
+  const {mode, symbols, cacheBust, message, highlightRects, confirmLabel, results, choices} = getPickerState();
 
   if (mode === 'idle') return null;
 
@@ -204,6 +204,25 @@ export default function App(): React.JSX.Element | null {
           <Text style={styles.messageText}>{message}</Text>
           <TouchableOpacity style={styles.cancelBtn} onPress={() => dismissMessage()}>
             <Text style={styles.cancelText}>OK</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  // CR-054: the Term Operations choice (REQ-370–390).
+  if (mode === 'choice') {
+    return (
+      <View key="choice" style={styles.backdrop} onLayout={() => reassertPenBlock('choice')}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Term Operations</Text>
+          {choices.map(c => (
+            <TouchableOpacity key={c.label} style={styles.confirmBtn} onPress={() => chooseOperation(c.op)}>
+              <Text style={styles.confirmText}>{c.label}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={styles.cancelBtn} onPress={() => chooseOperation(null)}>
+            <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
         </View>
       </View>

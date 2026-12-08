@@ -1,11 +1,11 @@
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r11';
+export const BUILD_TAG = 's1r12';
 
-// Lasso-toolbar button (type 2). Also handles redefining an existing term
-// (detected from selection content) — no separate rename button.
-export const BTN_DEFINE_ID   = 201;
-export const BTN_DEFINE_NAME = '(Re)Define Term';
+// CR-054: the plugin's only lasso-toolbar button (type 2) — define,
+// redefine, assign/detach a definition, recover, find usages (REQ-350).
+export const BTN_TERM_OPS_ID   = 201;
+export const BTN_TERM_OPS_NAME = 'Term Operations';
 
 // Sidebar buttons (type 1).
 export const BTN_USE_ID   = 204;
@@ -16,17 +16,6 @@ export const BTN_INSPECT_NAME = 'Find Orphans';
 // only ever run opportunistically as a side effect.
 export const BTN_REPAIR_ID   = 206;
 export const BTN_REPAIR_NAME = 'Repair Terms';
-
-// Lasso-toolbar button (type 2), like BTN_DEFINE_ID — selection must include
-// a term's ≝ marker (CR-002).
-export const BTN_USAGES_ID   = 202;
-export const BTN_USAGES_NAME = 'Find Usages';
-
-// Lasso-toolbar button (type 2), like BTN_DEFINE_ID/BTN_USAGES_ID — selection
-// must include a term's ≝ marker plus the ink meant to become its
-// definition (CR-025).
-export const BTN_ASSIGN_ID   = 203;
-export const BTN_ASSIGN_NAME = 'Assign Definition';
 
 export const PERM_FILE_WRITE  = 'plugin.permission.FILE:WRITE';
 export const PERM_FILE_DELETE = 'plugin.permission.FILE:DELETE';

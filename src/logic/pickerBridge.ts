@@ -1,8 +1,9 @@
 import {PluginManager} from 'sn-plugin-lib';
 import {SymbolRecord} from '../model/types';
 import type {ResultList} from './resultLists';
+import type {TermOp, TermOpOption} from './termOperations';
 
-export type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results';
+export type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results' | 'choice';
 
 // CR-001: what the user did with a result list.
 export type ResultChoice = {jump: number} | 'refresh' | null;
@@ -29,15 +30,18 @@ interface PickerState {
   // Cancel which is always the same.
   confirmLabel: string;
   results: ResultList | null;
+  // CR-054: the Term Operations choice (REQ-370).
+  choices: TermOpOption[];
 }
 
-let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK', results: null};
+let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK', results: null, choices: []};
 let _listener: (() => void) | null = null;
 let _resolve: ((id: string | null) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
 let _resolveConfirm: ((result: boolean) => void) | null = null;
 let _resolveHighlight: (() => void) | null = null;
 let _resolveResults: ((choice: ResultChoice) => void) | null = null;
+let _resolveChoice: ((op: TermOp | null) => void) | null = null;
 
 // Bumped whenever a different pop-up (mode) is shown — tells a pending
 // reassertPenBlock re-send that its pop-up was replaced (B-078).
@@ -169,6 +173,21 @@ export function openResults(results: ResultList): Promise<ResultChoice> {
   return new Promise(resolve => { _resolveResults = resolve; });
 }
 
+// CR-054: show the operations a selection offers; resolves with the chosen
+// one, or null when closed (REQ-380/390).
+export function openChoice(choices: TermOpOption[]): Promise<TermOp | null> {
+  setState({mode: 'choice', choices});
+  return new Promise(resolve => { _resolveChoice = resolve; });
+}
+
+// Called from App.tsx when the user taps an operation or Cancel.
+export function chooseOperation(op: TermOp | null): void {
+  const resolve = _resolveChoice;
+  _resolveChoice = null;
+  setIdle();
+  resolve?.(op);
+}
+
 // Called from App.tsx when the user taps an entry, Refresh, or Close.
 export function chooseResult(choice: ResultChoice): void {
   const resolve = _resolveResults;
@@ -193,7 +212,7 @@ export function dismissHighlight(): void {
 // again once the view is gone) — as opposed to still-running background
 // work, which isn't gated by view visibility and may yet finish on its own.
 export function isAwaitingInput(): boolean {
-  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null || _resolveResults !== null;
+  return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null || _resolveResults !== null || _resolveChoice !== null;
 }
 
 // Called by the toolbar handlers in src/index.ts (B-039) when a new press
@@ -216,10 +235,13 @@ export function cancelPending(): void {
   _resolveHighlight = null;
   const resolveResults = _resolveResults;
   _resolveResults = null;
+  const resolveChoice = _resolveChoice;
+  _resolveChoice = null;
   setIdle();
   resolve?.(null);
   resolveMessage?.();
   resolveConfirm?.(false);
   resolveHighlight?.();
   resolveResults?.(null);
+  resolveChoice?.(null);
 }

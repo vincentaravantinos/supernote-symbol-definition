@@ -5,17 +5,15 @@
 import {AppRegistry, Image} from 'react-native';
 import {name as appName} from './app.json';
 import App from './App';
-import {handleLassoButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionDown, onMotionUp} from './src/index';
+import {handleTermOperationsButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionDown, onMotionUp} from './src/index';
 import {cleanupPluginDir} from './src/utils/fileStorage';
 import {PluginManager} from 'sn-plugin-lib';
 import {
   LOG,
   BUILD_TAG,
-  BTN_DEFINE_ID, BTN_DEFINE_NAME,
+  BTN_TERM_OPS_ID, BTN_TERM_OPS_NAME,
   BTN_USE_ID,    BTN_USE_NAME,
   BTN_INSPECT_ID, BTN_INSPECT_NAME,
-  BTN_USAGES_ID, BTN_USAGES_NAME,
-  BTN_ASSIGN_ID, BTN_ASSIGN_NAME,
   BTN_REPAIR_ID, BTN_REPAIR_NAME,
 } from './src/constants';
 
@@ -28,25 +26,11 @@ PluginManager.getPluginDirPath().then(dir => { if (dir) cleanupPluginDir(dir); }
 const icon = Image.resolveAssetSource(require('./assets/icon.png')).uri;
 
 PluginManager.registerButton(2, ['NOTE'], {
-  id: BTN_DEFINE_ID, name: BTN_DEFINE_NAME, icon,
+  id: BTN_TERM_OPS_ID, name: BTN_TERM_OPS_NAME, icon,
   editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
 }).then(
-  res => console.log(`${LOG} registerButton DEFINE:`, res),
-  err => console.log(`${LOG} registerButton DEFINE err:`, err),
-);
-PluginManager.registerButton(2, ['NOTE'], {
-  id: BTN_USAGES_ID, name: BTN_USAGES_NAME, icon,
-  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
-}).then(
-  res => console.log(`${LOG} registerButton USAGES:`, res),
-  err => console.log(`${LOG} registerButton USAGES err:`, err),
-);
-PluginManager.registerButton(2, ['NOTE'], {
-  id: BTN_ASSIGN_ID, name: BTN_ASSIGN_NAME, icon,
-  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
-}).then(
-  res => console.log(`${LOG} registerButton ASSIGN:`, res),
-  err => console.log(`${LOG} registerButton ASSIGN err:`, err),
+  res => console.log(`${LOG} registerButton TERM_OPS:`, res),
+  err => console.log(`${LOG} registerButton TERM_OPS err:`, err),
 );
 PluginManager.registerButton(1, ['NOTE'], {
   id: BTN_USE_ID, name: BTN_USE_NAME, icon,
@@ -74,8 +58,8 @@ PluginManager.registerButtonListener({
   onButtonPress: event => {
     console.log(`${LOG} onButtonPress id=${event?.id} name=${event?.name}`);
     const id = event?.id;
-    if (id === BTN_DEFINE_ID || id === BTN_USAGES_ID || id === BTN_ASSIGN_ID) {
-      handleLassoButton(id);
+    if (id === BTN_TERM_OPS_ID) {
+      handleTermOperationsButton();
     } else if (id === BTN_USE_ID) {
       handleSidebarButton();
     } else if (id === BTN_INSPECT_ID) {

@@ -9,16 +9,13 @@ import {world} from '../fakes/snPluginLib';
 import {freshWorld} from '../helpers/scenario';
 import {getPickerState} from '../../src/logic/pickerBridge';
 import {
-  handleLassoButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionUp, onMotionDown,
+  handleTermOperationsButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionUp, onMotionDown,
 } from '../../src/index';
-import {BTN_DEFINE_ID, BTN_USAGES_ID, BTN_ASSIGN_ID} from '../../src/constants';
 
 const NOTE_ACCESS = /^(getElements|insertElements|deleteElements|modifyElements|getLassoElements|getNoteTotalPageNum|generateNotePng|lassoElements)/;
 
 const ENTRY_POINTS: Record<string, () => Promise<void>> = {
-  '(Re)Define Term': () => handleLassoButton(BTN_DEFINE_ID),
-  'Find Usages': () => handleLassoButton(BTN_USAGES_ID),
-  'Assign Definition': () => handleLassoButton(BTN_ASSIGN_ID),
+  'Term Operations': () => handleTermOperationsButton(),
   'Insert Reference': () => handleSidebarButton(),
   'Find Orphans': () => handleInspectOrphansButton(),
   'Repair Terms': () => handleRepairButton(),
@@ -56,5 +53,5 @@ test('every entry point wired in index.js is covered above', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../index.js'), 'utf8');
   const imported = (src.match(/import \{([^}]*)\} from '\.\/src\/index'/) ?? [])[1] ?? '';
   const wired = imported.split(',').map(s => s.trim()).filter(Boolean).sort();
-  expect(wired).toEqual(['handleInspectOrphansButton', 'handleLassoButton', 'handleRepairButton', 'handleSidebarButton', 'onMotionDown', 'onMotionUp']);
+  expect(wired).toEqual(['handleInspectOrphansButton', 'handleRepairButton', 'handleSidebarButton', 'handleTermOperationsButton', 'onMotionDown', 'onMotionUp']);
 });
