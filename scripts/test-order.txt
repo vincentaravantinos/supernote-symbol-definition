@@ -7,6 +7,7 @@
 ## 1. Core loop — one note: 2 terms, references on 3 pages. Keep reusing it.
 TC-001
 TC-047
+TC-052
 TC-003
 TC-004
 TC-005
@@ -31,6 +32,7 @@ TC-020
 TC-022
 TC-025
 TC-027
+TC-053
 TC-023
 TC-024
 TC-037
@@ -49,6 +51,7 @@ TC-032
 TC-034
 TC-035
 TC-036
+TC-054
 TC-039
 TC-040
 

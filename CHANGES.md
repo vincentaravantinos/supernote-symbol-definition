@@ -7,6 +7,10 @@
   plain handwriting is defined right away; with a term in the selection,
   you pick from the options that apply (redefine, assign or detach its
   definition, find usages).
+- **One toolbar button, "Terms"**, replaces "Insert Reference", "Find
+  Orphans" and "Repair Terms". It opens the term picker as before; **Find
+  orphans** and **Repair terms** are buttons below the list. The picker
+  now also opens in a note with no terms yet.
 - New: **Detach definition** — the definition's ink stays on the page as
   ordinary writing. No confirmation needed anymore.
 - Redefining a term by selecting only part of its ink is now labelled

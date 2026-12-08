@@ -66,13 +66,27 @@ term's ≝ marker or term ink — and presses **Term Operations** (REQ-400).
 - **REQ-012**: The term's ink is underlined. The ≝
   marker is the sole way to tell a term (underline + ≝) apart from a
   reference (underlined link).
-- **REQ-013**: The term becomes available for use ("Insert Reference")
+- **REQ-013**: The term becomes available for use (the Terms picker)
   everywhere in the note.
 
+### The Terms button
+**Trigger**: user presses **Terms** — the plugin's only toolbar button
+(not lasso-dependent).
+
+**Outcome**:
+- **REQ-460**: The plugin adds exactly one button to the toolbar,
+  **Terms**.
+- **REQ-470**: Pressing Terms opens the term picker (REQ-020).
+- **REQ-480**: The picker has a **Find orphans** button, which runs
+  "Inspect orphaned references".
+- **REQ-490**: The picker has a **Repair terms** button, which runs
+  "Repair terms".
+- **REQ-500**: With no terms defined, the picker opens anyway and says
+  so in place of the list.
+
 ### Use a term (insert a reference)
-**Trigger**: user presses the plugin's **Insert Reference** button (sidebar
-/ toolbar, not lasso-dependent), picks a term from a list of all terms
-defined in the file.
+**Trigger**: user presses **Terms** (REQ-470) and picks a term from the
+list of all terms defined in the file.
 
 **Outcome**:
 - **REQ-020**: The picker shows a visual preview of each defined term's
@@ -353,9 +367,8 @@ ink (a reference whose term currently doesn't exist).
   as if it had no effect, rather than guessing.
 
 ### Inspect orphaned references (manual, note-wide)
-**Trigger**: user presses the plugin's **Find Orphans** button
-(sidebar / toolbar, not lasso-dependent, distinct from **New Term
-Reference**).
+**Trigger**: user presses **Terms**, then **Find orphans** in the picker
+(REQ-480).
 
 **Outcome**:
 - REQ-031 (see "Use a term" above) also applies here: the scan
@@ -374,7 +387,7 @@ Reference**).
 - **REQ-063**: Orphaned references are grouped by term; each group
   starts with a small ink preview of that term, so the user can
   recognize which term is gone the same way they'd recognize it in the
-  "Insert Reference" picker.
+  Terms picker.
 - **REQ-270**: If the scan finds no orphaned references, the list says so
   ("No orphaned references.") instead of appearing empty.
 - **REQ-310**: After an orphaned term is recovered, it no longer appears
@@ -412,7 +425,7 @@ usages (REQ-410).
   authoritative.
 
 ### Result lists (orphans and usages)
-A result list is either the list of orphaned references (Find Orphans)
+A result list is either the list of orphaned references (Find orphans)
 or the list of a term's usages (Find Usages).
 
 - **REQ-210**: The results are shown in a pop-up list.
@@ -433,8 +446,8 @@ or the list of a term's usages (Find Usages).
   again and shows the updated results.
 
 ### Repair terms (manual, note-wide)
-**Trigger**: user presses the plugin's **Repair Terms** button (sidebar,
-not lasso-dependent).
+**Trigger**: user presses **Terms**, then **Repair terms** in the picker
+(REQ-490).
 
 **Outcome**:
 - **REQ-160**: The plugin re-checks every term's and every reference's

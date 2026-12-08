@@ -1628,3 +1628,17 @@ So: which operations each selection offers is covered by automated tests
 nothing and detach-without-asking by `test/actions/term-operations
 .test.ts`; the pop-up itself (render, pen tap, choose/close) is manual
 once (TC-049), as is the button in the toolbar (TC-047).
+
+## 2026-12-08 — CR-055 one "Terms" toolbar button: the picker, with two extra actions
+
+**Decision**: the toolbar button opens the term picker directly; Find
+orphans and Repair terms are buttons inside it. `handleTermsButton`
+releases busy (view kept open) and then calls the existing orphan/repair
+handlers unchanged.
+
+**Alternatives rejected**:
+- *A plain action menu (like Term Operations)*: adds a tap to inserting a
+  reference — by far the most frequent action — to tidy away two rare ones.
+- *Run orphans/repair inside the Terms handler's busy token*: they'd hit
+  their own "Busy — please wait." guard; duplicating their bodies instead
+  would fork two handlers.

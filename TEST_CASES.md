@@ -28,8 +28,8 @@ steps:
   - do: Finger-tap the term's own ink directly.
     expect: Tapping it shows the spotlight immediately, with no navigation and no
       delay.
-  - do: Open "Insert Reference" from the sidebar.
-    expect: The term appears in the "Insert Reference" picker with a preview
+  - do: Press "Terms" in the toolbar.
+    expect: The term appears in the "Terms" picker with a preview
       matching what you wrote.
 last_result:
   date: null
@@ -79,7 +79,7 @@ traces_to:
 steps:
   - Define a very narrow term (e.g. a single short symbol or character) as well
     as a normal-width one, on a different page.
-  - do: Press "Insert Reference", pick the narrow term from the picker.
+  - do: Press "Terms", pick the narrow term from the picker.
     expect:
       - A copy of the term's own ink appears at a fixed insertion point.
       - The inserted copy is underlined, with no ≝ marker.
@@ -93,18 +93,8 @@ steps:
       tight against it — for the narrow term (step 2) just as much as the
       normal-width one (step 5).
 last_result:
-  date: 2026-12-08
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -150,19 +140,15 @@ steps:
   - From a page with a reference, finger-tap the reference to trigger the
     spotlight.
   - do: Without tapping to dismiss it, press a sidebar or lasso-toolbar button (e.g.
-      "Insert Reference").
+      "Terms").
     expect: The button press does nothing — no picker, no message, no "Busy — please
       wait." — the spotlight is still showing.
   - do: Tap anywhere to dismiss the spotlight, then press the same button again.
     expect: The tap dismisses the spotlight; the button press right after it
       proceeds normally.
 last_result:
-  date: 2026-12-08
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -182,19 +168,15 @@ steps:
   - Cut the term's own ink by hand and paste it onto a different page (not via
     any plugin button).
   - Trigger a scan by performing any plugin operation unrelated to this term
-    (e.g. define a different term elsewhere, or press "Find Orphans").
+    (e.g. define a different term elsewhere, or press "Terms" → "Find orphans").
   - do: Finger-tap the term's ink at its new position, then finger-tap its former
       position.
     expect:
       - The first tap (new position) shows the spotlight correctly.
       - The second tap (former, now-empty position) does nothing.
 last_result:
-  date: 2026-12-08
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -213,7 +195,7 @@ steps:
     expect: The tap shows the spotlight correctly.
   - By hand (native lasso, outside the plugin), move the definition's ink to a
     different spot.
-  - do: Press "Repair Terms" in the sidebar.
+  - do: Press "Terms", then "Repair terms".
     expect: Shows a message confirming the recheck completed.
   - do: Finger-tap the term again, then finger-tap the definition's old, now-empty
       spot.
@@ -749,7 +731,7 @@ steps:
   - Create at least two orphaned references to the same term on one page, and at
     least one orphaned reference to a different term on another page — all on
     pages you are not currently viewing.
-  - do: Press "Find Orphans" and watch the "Working…" indicator throughout.
+  - do: Press "Terms" → "Find orphans" and watch the "Working…" indicator throughout.
     expect: '"Working…" appears immediately and names its progress (e.g. "Marking
       orphan N of M on page X of Y").'
   - do: Look at the list that appears.
@@ -806,8 +788,8 @@ traces_to:
   - REQ-260
   - REQ-220
 steps:
-  - In a note with orphaned references, press "Find Orphans", then Close.
-  - do: Wait a few minutes, then press "Find Orphans" again.
+  - In a note with orphaned references, press "Terms" → "Find orphans", then Close.
+  - do: Wait a few minutes, then press "Terms" → "Find orphans" again.
     expect: Shows the list within about a second, with an "Updated … ago" line
       matching roughly how long ago step 1 ran.
   - do: Press Refresh.
@@ -882,7 +864,7 @@ traces_to:
   - REQ-023
   - REQ-024
 steps:
-  - Insert a reference via "Insert Reference".
+  - Insert a reference via "Terms".
   - Copy and paste that reference's ink (device copy/paste, not the plugin) to
     create a second visual copy on the page.
   - Perform any other plugin operation (e.g. define a different term elsewhere)
@@ -935,7 +917,7 @@ steps:
   - Define a term, use it as a reference.
   - Power off the device (or force-stop the note app/plugin host).
   - Power back on, reopen the note.
-  - do: Press "Insert Reference" and tap the reference to go to its term.
+  - do: Press "Terms" and tap the reference to go to its term.
     expect:
       - The picker still lists the term.
       - Tapping the reference still navigates to the correct page.
@@ -957,7 +939,7 @@ steps:
   - Define a term on some page, and use it as a reference on a later page.
   - Insert or delete a page anywhere before the term's own page (e.g. via the
     device's own page-management UI, not the plugin).
-  - do: Press "Insert Reference" and tap the reference to go to its term.
+  - do: Press "Terms" and tap the reference to go to its term.
     expect:
       - The term is still listed.
       - The reference still navigates to the term correctly.
@@ -979,7 +961,7 @@ steps:
   - Define a term on some page, with several other pages after it in the note.
   - Delete pages from the note such that the term's own page index would now be
     beyond the note's new total page count.
-  - do: Press "Insert Reference".
+  - do: Press "Terms".
     expect: The term still appears in the picker with a working preview, and
       inserting a reference still succeeds — the plugin finds the term on its
       actual current page instead of reporting it missing.
@@ -1007,7 +989,7 @@ steps:
     any copy method other than Supernote's own "duplicate note" feature) to
     produce note B containing the same tagged ink but no corresponding entry in
     the plugin's own storage.
-  - do: Open note B and press "Insert Reference" (or any other plugin operation).
+  - do: Open note B and press "Terms" (or any other plugin operation).
     expect:
       - On the first operation, the plugin detects it has no record for note B,
         scans its content, finds the existing term(s) and reference(s), restores
@@ -1033,7 +1015,7 @@ traces_to:
   - REQ-090
 steps:
   - Define a term in note A.
-  - do: Open a different note, B, and press "Insert Reference".
+  - do: Open a different note, B, and press "Terms".
     expect: The term defined in note A does not appear in note B's picker.
 last_result:
   date: null
@@ -1081,21 +1063,22 @@ traces_to:
     behavior)
   - B-045 (no REQ — same reason)
 steps:
-  - do: Run "Find Orphans" with at least one orphaned reference present, then
-      pen-tap the resulting message's OK button.
+  - do: Press "Terms" → "Repair terms", then pen-tap the resulting message's OK
+      button.
     expect: The message displays correctly in the plugin's own view (not a native
       dialog); pen-tapping OK leaves no stray ink stroke on the page underneath.
-  - do: While one operation is still busy, press a different sidebar button so it
+  - do: While one operation is still busy, press the other plugin button so it
       hits the "Busy — please wait." guard.
     expect: The notice displays correctly in the plugin's own view and disappears on
       its own after a short delay, without needing a tap.
   - Lasso a text-box-only selection and press "Term Operations" several times in
     quick succession (fast back-to-back, minimal pause between presses).
-  - do: Press "Insert Reference" on a note with no defined terms, several times in
-      quick succession.
+  - do: On a note with no defined terms, press "Terms" and Cancel, several times
+      in quick succession.
     expect:
-      - Every attempt in steps 3-4 shows its result message fully rendered, with
-        a visible OK button you can tap to dismiss it.
+      - Every attempt in step 3 shows its result message fully rendered, with a
+        visible OK button you can tap to dismiss it; every attempt in step 4
+        opens the picker fully rendered, saying no terms are defined.
       - After each dismissal, drawing/note interaction works normally — never
         left stuck or unresponsive.
 last_result:
@@ -1115,12 +1098,12 @@ traces_to:
   - REQ-180
 steps:
   - In the device settings, remove all of the plugin's permissions.
-  - do: Open a note that already has a defined term. Press "Insert Reference".
+  - do: Open a note that already has a defined term. Press "Terms".
     expect: Shows a permission dialog before anything else happens.
   - do: When the permission dialog appears, press Cancel.
     expect: Cancels the action — no message, nothing inserted — and the plugin's
       other buttons still respond normally afterward.
-  - do: Press "Insert Reference" again and confirm the permission dialog appears
+  - do: Press "Terms" again and confirm the permission dialog appears
       again.
     expect: Shows the permission dialog again rather than doing nothing.
 last_result:
@@ -1137,11 +1120,11 @@ traces_to:
   - REQ-200
 steps:
   - In the device settings, remove all of the plugin's permissions.
-  - Open a note that already has a defined term. Press "Insert Reference".
+  - Open a note that already has a defined term. Press "Terms".
   - do: From the permission dialog, go to the device settings, grant all the
       plugin's permissions, then return to the note.
     expect: Returning to the note shows no message, and nothing was inserted.
-  - do: Without restarting the plugin or the device, press "Insert Reference" again
+  - do: Without restarting the plugin or the device, press "Terms" again
       and insert a reference to the term.
     expect: Inserts the reference normally, with no permission dialog.
 last_result:
@@ -1287,12 +1270,12 @@ traces_to:
   - B-078 (no REQ — pen/host input robustness, not plugin behavior; same class
     as TC-038's B-036 trace)
 steps:
-  - do: With the pen selected as the drawing tool, press "Insert Reference" and tap
+  - do: With the pen selected as the drawing tool, press "Terms" and tap
       Cancel with the pen.
     expect: Leaves no mark on the page where the pen tapped.
-  - do: Press "Insert Reference" again and tap a term with the pen.
+  - do: Press "Terms" again and tap a term with the pen.
     expect: Inserts the reference and leaves no mark where the pen tapped.
-  - do: Press "Find Orphans" (with at least one orphan) and tap an entry with the
+  - do: Press "Terms" → "Find orphans" (with at least one orphan) and tap an entry with the
       pen.
     expect: Opens the entry's page and leaves no mark where the pen tapped.
   - do: Finger-tap a term to show its spotlight, then dismiss the spotlight with a
@@ -1393,4 +1376,58 @@ verification:
     - {method: test, automated: ["REQ-380/440: choosing Detach definition detaches it without asking"]}
   argument: TC-016 walks the whole detach on the tablet; the automated test
     adds that no confirmation is asked and the definition is gone.
+```
+
+---
+
+## Group: Terms toolbar button
+
+### TC-052 — The plugin has one toolbar button
+
+```yaml
+id: TC-052
+title: The plugin has one toolbar button, Terms, which opens the picker
+traces_to: [REQ-460, REQ-470]
+steps:
+  - do: In a note with defined terms, open the toolbar.
+    expect: The plugin shows exactly one button, "Terms".
+  - do: Press "Terms".
+    expect: The picker opens, listing the note's terms, with "Find orphans",
+      "Repair terms" and "Cancel" below the list.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-053 — Find orphans and Repair terms from the picker
+
+```yaml
+id: TC-053
+title: The picker's Find orphans and Repair terms buttons run them
+traces_to: [REQ-480, REQ-490]
+steps:
+  - do: Press "Terms", then "Find orphans".
+    expect: The orphan list appears (or says none were found) — no "Busy —
+      please wait." in between.
+  - Close the list.
+  - do: Press "Terms", then "Repair terms".
+    expect: A message confirms the recheck has completed.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-054 — The picker with no terms
+
+```yaml
+id: TC-054
+title: With no terms, the picker still opens and says so
+traces_to: [REQ-500]
+steps:
+  - do: In a new note with no terms, press "Terms".
+    expect: The picker opens and says no terms are defined, in place of the
+      list; "Find orphans", "Repair terms" and "Cancel" are there.
+last_result:
+  date: null
+  checks: null
 ```
