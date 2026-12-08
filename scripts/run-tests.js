@@ -8,6 +8,7 @@ const path = require('path');
 const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
+const { expectations, isPending, remainingChunks, formatError } = require('./test-cases-lib');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
@@ -68,7 +69,7 @@ function clearAll(cases) {
 
 // Entry kinds (roles.md, Test Engineer): `outline` (planned, not yet
 // executable), `verification` (covered by other evidence — automated
-// tests, analysis, inspection), or a manual case (steps/expected).
+// tests, analysis, inspection), or a manual case (steps with do/expect).
 function isManual(tc) {
   return !tc.data.outline && !tc.data.verification;
 }
@@ -77,23 +78,11 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-// A case is fully recorded once every expected check has an answer from
-// the most recent run. Fewer checks (or none) means pending, whether
-// because it was never run or a prior run was quit partway through.
-function isPending(tc) {
-  const n = tc.data.last_result?.checks?.length ?? 0;
-  return n < tc.data.expected.length;
-}
-
 function printCase(tc) {
-  const { id, title, traces_to, known_limitation, steps, expected } = tc.data;
+  const { id, title, traces_to, known_limitation } = tc.data;
   console.log(`\n=== ${id} — ${title} ===`);
   console.log(`Traces to: ${Array.isArray(traces_to) ? traces_to.join(', ') : traces_to}`);
   if (known_limitation) console.log(known_limitation);
-  console.log('\nSteps:');
-  steps.forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
-  console.log('\nExpected:');
-  expected.forEach((e, i) => console.log(`  ${i + 1}. ${e}`));
 }
 
 // Ask p/f/s/q for one check. Returns { status, note } or 'quit'.
@@ -113,21 +102,27 @@ async function askOne(prompt, checkText, index, total) {
   return { status: 'fail', note: noteLine ? noteLine.trim() || null : null };
 }
 
-// Runs every check in one test case, resuming from the next unanswered
-// check if it was left partial by an earlier run.
+// CR-051: walks the case step by step — the actions leading up to each
+// expectation, then that expectation, asked right there. Resumes at the
+// next unanswered check if an earlier run stopped partway.
 async function ask(prompt, tc) {
   printCase(tc);
+  const total = expectations(tc).length;
   const checks = tc.data.last_result?.checks ? [...tc.data.last_result.checks] : [];
-  for (let i = checks.length; i < tc.data.expected.length; i++) {
-    const result = await askOne(prompt, tc.data.expected[i], i + 1, tc.data.expected.length);
-    if (result === 'quit') {
-      if (checks.length > 0) {
-        tc.data.last_result = { date: today(), checks };
-        tc.touched = true;
+  for (const chunk of remainingChunks(tc)) {
+    console.log('');
+    for (const { n, text } of chunk.steps) console.log(`  ${n}. ${text}`);
+    for (let i = 0; i < chunk.expect.length; i++) {
+      const result = await askOne(prompt, `Expect: ${chunk.expect[i]}`, chunk.firstCheck + i + 1, total);
+      if (result === 'quit') {
+        if (checks.length > 0) {
+          tc.data.last_result = { date: today(), checks };
+          tc.touched = true;
+        }
+        return 'quit';
       }
-      return 'quit';
+      checks.push(result);
     }
-    checks.push(result);
   }
   tc.data.last_result = { date: today(), checks };
   tc.touched = true;
@@ -187,6 +182,12 @@ async function main() {
   const content = fs.readFileSync(FILE, 'utf8');
   const all = loadCases(content);
   const cases = all.filter(isManual);
+  const errors = cases.map(formatError).filter(Boolean);
+  if (errors.length > 0) {
+    console.error(`TEST_CASES.md has ${errors.length} case(s) the runner can't ask — nothing run, nothing written:\n  ` + errors.join('\n  '));
+    process.exitCode = 1;
+    return;
+  }
   const outlines = all.filter(tc => tc.data.outline);
   const verified = all.filter(tc => tc.data.verification);
   if (verified.length > 0) {

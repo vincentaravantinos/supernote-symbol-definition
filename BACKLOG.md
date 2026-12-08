@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-051](CRS/CR-051.md) | CR   | Done   | Interleave expected results with test steps (format + runner) |
 | [B-079](BUGS/B-079.md)  | Bug  | Fixed  | Recovering an orphaned term removed the links from all its references |
 | [B-078](BUGS/B-078.md)  | Bug  | Fixed  | Pen tap on Insert Reference picker (and sometimes Find Orphans list) leaves a stray dot |
 | [CR-048](CRS/CR-048.md) | CR   | Done   | Automated test infrastructure (Jest + fake SDK) and first verification arguments |
