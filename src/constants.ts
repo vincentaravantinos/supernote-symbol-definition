@@ -1,6 +1,6 @@
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r8';
+export const BUILD_TAG = 's1r11';
 
 // Lasso-toolbar button (type 2). Also handles redefining an existing term
 // (detected from selection content) — no separate rename button.

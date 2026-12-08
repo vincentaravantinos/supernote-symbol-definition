@@ -138,7 +138,13 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   _loaded.add(page);
 
   const res: any = await getElements(filePath, page);
-  if (!res?.success) return;
+  if (!res?.success) {
+    // B-080: unmark, or the page stays "loaded" with no tap areas and every
+    // tap on it misses until the user leaves the page.
+    _loaded.delete(page);
+    console.warn(`${LOG} refRectCache: read failed page=${page} — will retry on next tap`, res);
+    return;
+  }
   const elements: any[] = res.result ?? [];
 
   // Build a map from refId → all strokes belonging to that ref, and a
