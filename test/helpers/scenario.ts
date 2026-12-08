@@ -2,9 +2,8 @@
 // world — the same code paths the user triggers on the tablet.
 import {world} from '../fakes/snPluginLib';
 import {defineAction} from '../../src/logic/defineAction';
-import {useSymbolAction} from '../../src/logic/useSymbolAction';
+import {insertReferenceAction} from '../../src/logic/useSymbolAction';
 import {getOrCreateTable} from '../../src/logic/symbolTable';
-import {getPickerState, selectSymbol} from '../../src/logic/pickerBridge';
 
 export function freshWorld(pages = 4): void {
   world.reset();
@@ -30,14 +29,11 @@ export async function defineTerm(page: number, x = 3000, y = 3000): Promise<stri
   return id;
 }
 
-// Press Insert Reference on `page` and pick `symbolId` in the picker.
+// Press Terms on `page` and pick `symbolId` in the picker (the insertion
+// itself; the picker flow is covered in terms-button.test.ts).
 export async function insertReference(page: number, symbolId: string): Promise<void> {
   world.currentPage = page;
-  const done = useSymbolAction(world.currentFile, page);
-  for (let i = 0; i < 50 && getPickerState().mode !== 'picker'; i++) await Promise.resolve();
-  if (getPickerState().mode !== 'picker') throw new Error('picker did not open');
-  selectSymbol(symbolId);
-  const msg = await done;
+  const msg = await insertReferenceAction(world.currentFile, page, await getOrCreateTable(world.currentFile), symbolId);
   if (msg) throw new Error(`insert refused: ${msg}`);
 }
 

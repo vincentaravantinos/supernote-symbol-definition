@@ -5,16 +5,14 @@
 import {AppRegistry, Image} from 'react-native';
 import {name as appName} from './app.json';
 import App from './App';
-import {handleTermOperationsButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionDown, onMotionUp} from './src/index';
+import {handleTermOperationsButton, handleTermsButton, onMotionDown, onMotionUp} from './src/index';
 import {cleanupPluginDir} from './src/utils/fileStorage';
 import {PluginManager} from 'sn-plugin-lib';
 import {
   LOG,
   BUILD_TAG,
   BTN_TERM_OPS_ID, BTN_TERM_OPS_NAME,
-  BTN_USE_ID,    BTN_USE_NAME,
-  BTN_INSPECT_ID, BTN_INSPECT_NAME,
-  BTN_REPAIR_ID, BTN_REPAIR_NAME,
+  BTN_TERMS_ID, BTN_TERMS_NAME,
 } from './src/constants';
 
 AppRegistry.registerComponent(appName, () => App);
@@ -33,25 +31,11 @@ PluginManager.registerButton(2, ['NOTE'], {
   err => console.log(`${LOG} registerButton TERM_OPS err:`, err),
 );
 PluginManager.registerButton(1, ['NOTE'], {
-  id: BTN_USE_ID, name: BTN_USE_NAME, icon,
+  id: BTN_TERMS_ID, name: BTN_TERMS_NAME, icon,
   editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
 }).then(
-  res => console.log(`${LOG} registerButton USE (sidebar):`, res),
-  err => console.log(`${LOG} registerButton USE (sidebar) err:`, err),
-);
-PluginManager.registerButton(1, ['NOTE'], {
-  id: BTN_INSPECT_ID, name: BTN_INSPECT_NAME, icon,
-  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
-}).then(
-  res => console.log(`${LOG} registerButton INSPECT (sidebar):`, res),
-  err => console.log(`${LOG} registerButton INSPECT (sidebar) err:`, err),
-);
-PluginManager.registerButton(1, ['NOTE'], {
-  id: BTN_REPAIR_ID, name: BTN_REPAIR_NAME, icon,
-  editDataTypes: [0, 1, 2, 3, 4, 5], showType: 0,
-}).then(
-  res => console.log(`${LOG} registerButton REPAIR (sidebar):`, res),
-  err => console.log(`${LOG} registerButton REPAIR (sidebar) err:`, err),
+  res => console.log(`${LOG} registerButton TERMS (sidebar):`, res),
+  err => console.log(`${LOG} registerButton TERMS (sidebar) err:`, err),
 );
 
 PluginManager.registerButtonListener({
@@ -60,12 +44,8 @@ PluginManager.registerButtonListener({
     const id = event?.id;
     if (id === BTN_TERM_OPS_ID) {
       handleTermOperationsButton();
-    } else if (id === BTN_USE_ID) {
-      handleSidebarButton();
-    } else if (id === BTN_INSPECT_ID) {
-      handleInspectOrphansButton();
-    } else if (id === BTN_REPAIR_ID) {
-      handleRepairButton();
+    } else if (id === BTN_TERMS_ID) {
+      handleTermsButton();
     }
   },
 });

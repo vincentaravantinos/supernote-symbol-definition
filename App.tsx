@@ -5,7 +5,7 @@
 
 import React, {useState, useEffect} from 'react';
 import {Dimensions, Image, PixelRatio, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {getPickerState, setPickerListener, selectSymbol, reassertPenBlock, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, chooseOperation, HighlightRect} from './src/logic/pickerBridge';
+import {getPickerState, setPickerListener, selectSymbol, chooseAction, reassertPenBlock, dismissMessage, resolveConfirm, dismissHighlight, chooseResult, chooseOperation, HighlightRect} from './src/logic/pickerBridge';
 import type {ResultEntry, ResultList} from './src/logic/resultLists';
 import {RESULT_STRIP_PAGE_WIDTH, RESULT_STRIP_ABOVE, RESULT_STRIP_BELOW, RESULT_STRIP_SCALE} from './src/constants';
 
@@ -250,7 +250,10 @@ export default function App(): React.JSX.Element | null {
   return (
     <View key="picker" style={styles.backdrop} onLayout={() => reassertPenBlock('picker')}>
       <View style={styles.card}>
-        <Text style={styles.title}>Insert Reference</Text>
+        <Text style={styles.title}>Terms</Text>
+        <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Insert reference to a term</Text>
+        {symbols.length === 0 && <Text style={styles.messageText}>No terms defined yet.</Text>}
         <ScrollView style={styles.list}>
           {symbols.map((sym, i) => (
             <TouchableOpacity
@@ -271,6 +274,13 @@ export default function App(): React.JSX.Element | null {
             </TouchableOpacity>
           ))}
         </ScrollView>
+        </View>
+        <TouchableOpacity style={styles.cancelBtn} onPress={() => chooseAction('orphans')}>
+          <Text style={styles.cancelText}>Find orphans</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.cancelBtn} onPress={() => chooseAction('repair')}>
+          <Text style={styles.cancelText}>Repair terms</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.cancelBtn} onPress={() => selectSymbol(null)}>
           <Text style={styles.cancelText}>Cancel</Text>
         </TouchableOpacity>
@@ -321,12 +331,17 @@ const styles = StyleSheet.create({
   messageText: {fontSize: 15, color: '#000000', textAlign: 'center'},
   list: {maxHeight: 320},
   row: {
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#cccccc',
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    borderRadius: 8,
   },
   rowText: {fontSize: 16, color: '#000000'},
+  // CR-055: frames the term picker apart from the buttons below it.
+  section: {borderWidth: 1, borderColor: '#bbbbbb', borderRadius: 10, padding: 8, marginVertical: 10},
+  sectionTitle: {fontSize: 15, color: '#000000', textAlign: 'center', marginBottom: 8}, // same font as the buttons
   preview: {width: 120, height: 80},
   cancelBtn: {
     borderWidth: 1,

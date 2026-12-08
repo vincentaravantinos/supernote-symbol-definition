@@ -9,14 +9,14 @@ import {world} from '../fakes/snPluginLib';
 import {freshWorld} from '../helpers/scenario';
 import {getPickerState} from '../../src/logic/pickerBridge';
 import {
-  handleTermOperationsButton, handleSidebarButton, handleInspectOrphansButton, handleRepairButton, onMotionUp, onMotionDown,
+  handleTermOperationsButton, handleTermsButton, handleInspectOrphansButton, handleRepairButton, onMotionUp, onMotionDown,
 } from '../../src/index';
 
 const NOTE_ACCESS = /^(getElements|insertElements|deleteElements|modifyElements|getLassoElements|getNoteTotalPageNum|generateNotePng|lassoElements)/;
 
 const ENTRY_POINTS: Record<string, () => Promise<void>> = {
   'Term Operations': () => handleTermOperationsButton(),
-  'Insert Reference': () => handleSidebarButton(),
+  'Terms': () => handleTermsButton(),
   'Find Orphans': () => handleInspectOrphansButton(),
   'Repair Terms': () => handleRepairButton(),
   'finger tap': async () => { await onMotionDown(); await onMotionUp(500, 500); },
@@ -53,5 +53,5 @@ test('every entry point wired in index.js is covered above', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../index.js'), 'utf8');
   const imported = (src.match(/import \{([^}]*)\} from '\.\/src\/index'/) ?? [])[1] ?? '';
   const wired = imported.split(',').map(s => s.trim()).filter(Boolean).sort();
-  expect(wired).toEqual(['handleInspectOrphansButton', 'handleRepairButton', 'handleSidebarButton', 'handleTermOperationsButton', 'onMotionDown', 'onMotionUp']);
+  expect(wired).toEqual(['handleTermOperationsButton', 'handleTermsButton', 'onMotionDown', 'onMotionUp']);
 });

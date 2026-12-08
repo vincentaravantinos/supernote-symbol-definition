@@ -5,12 +5,12 @@ import {
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
-import {useSymbolAction} from './logic/useSymbolAction';
+import {insertReferenceAction} from './logic/useSymbolAction';
 import {renameAction} from './logic/renameAction';
 import {assignDefinitionAction} from './logic/assignDefinitionAction';
 import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
 import {getElements} from './logic/resolve';
-import {openResults, openChoice, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
@@ -572,7 +572,9 @@ async function runUsages(filePath: string, symbolId: string, view: ViewState): P
 
 // ---- sidebar button handler ------------------------------------------------
 
-export async function handleSidebarButton(): Promise<void> {
+// CR-055 (REQ-460–500): the only toolbar button — opens the Terms picker,
+// which inserts a reference or hands over to Find orphans / Repair terms.
+export async function handleTermsButton(): Promise<void> {
   cleanupOrphanedPicker();
   preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
@@ -581,6 +583,7 @@ export async function handleSidebarButton(): Promise<void> {
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
   let viewShown = false;
+  let next: 'orphans' | 'repair' | null = null;
 
   try {
     if (!(await ensureNotePermission())) return;
@@ -611,10 +614,12 @@ export async function handleSidebarButton(): Promise<void> {
     // (redefine) is already caught where it matters.
     const {table: healedTable} = await ensureHealthy(filePath);
 
-    console.log(`${LOG} sidebar "Use Symbol" fired page=${page} build=${BUILD_TAG}`);
-    resultMessage = await useSymbolAction(filePath, page, healedTable);
+    console.log(`${LOG} Terms page=${page} build=${BUILD_TAG}`);
+    const choice = await openPicker(healedTable.symbols); // REQ-500: opens even with none
+    if (typeof choice === 'string') resultMessage = await insertReferenceAction(filePath, page, healedTable, choice);
+    else if (choice) next = choice.action;
   } catch (e) {
-    console.error(`${LOG} handleSidebarButton error`, e);
+    console.error(`${LOG} handleTermsButton error`, e);
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
@@ -625,11 +630,15 @@ export async function handleSidebarButton(): Promise<void> {
       setIdle();
       // B-057: don't close now if a result message is about to reuse
       // this same view — see handleTermOperationsButton's identical comment.
-      if (viewShown && !resultMessage) { try { await PluginManager.closePluginView(); } catch {} }
+      // CR-055: a hand-over keeps the view open — no close/reopen flicker.
+      if (viewShown && !resultMessage && !next) { try { await PluginManager.closePluginView(); } catch {} }
     }
   }
 
   if (resultMessage) await showResultMessage(resultMessage, viewShown);
+  // CR-055: busy is released above, so these don't hit "Busy — please wait."
+  if (next === 'orphans') await handleInspectOrphansButton();
+  else if (next === 'repair') await handleRepairButton();
 }
 
 // ---- result lists (CR-001) ---------------------------------------------------

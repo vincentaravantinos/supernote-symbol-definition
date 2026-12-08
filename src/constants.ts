@@ -1,21 +1,16 @@
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r12';
+export const BUILD_TAG = 's1r13';
 
 // CR-054: the plugin's only lasso-toolbar button (type 2) — define,
 // redefine, assign/detach a definition, recover, find usages (REQ-350).
 export const BTN_TERM_OPS_ID   = 201;
 export const BTN_TERM_OPS_NAME = 'Term Operations';
 
-// Sidebar buttons (type 1).
-export const BTN_USE_ID   = 204;
-export const BTN_USE_NAME = 'Insert Reference';
-export const BTN_INSPECT_ID   = 205;
-export const BTN_INSPECT_NAME = 'Find Orphans';
-// CR-038: manually triggers the same full self-heal scan other operations
-// only ever run opportunistically as a side effect.
-export const BTN_REPAIR_ID   = 206;
-export const BTN_REPAIR_NAME = 'Repair Terms';
+// CR-055: the plugin's only toolbar button (type 1) — the Terms picker,
+// with Find orphans and Repair terms (REQ-460).
+export const BTN_TERMS_ID   = 204;
+export const BTN_TERMS_NAME = 'Terms';
 
 export const PERM_FILE_WRITE  = 'plugin.permission.FILE:WRITE';
 export const PERM_FILE_DELETE = 'plugin.permission.FILE:DELETE';

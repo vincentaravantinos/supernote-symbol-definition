@@ -12,6 +12,10 @@ test('index.js registers exactly one lasso-toolbar button (REQ-350)', () => {
   expect(read('index.js').match(/registerButton\(2,/g) ?? []).toHaveLength(1);
 });
 
+test('index.js registers exactly one toolbar button (REQ-460)', () => {
+  expect(read('index.js').match(/registerButton\(1,/g) ?? []).toHaveLength(1);
+});
+
 test("the choice pop-up is only opened with classify's operations", () => {
   const calls = read('src/index.ts').match(/openChoice\([^)]*\)/g) ?? [];
   expect(calls).toEqual(['openChoice(c.ops)']);

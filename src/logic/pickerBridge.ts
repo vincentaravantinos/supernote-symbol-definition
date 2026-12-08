@@ -8,6 +8,9 @@ export type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlig
 // CR-001: what the user did with a result list.
 export type ResultChoice = {jump: number} | 'refresh' | null;
 
+// CR-055: the Terms picker — a term's id, one of its two buttons, or null.
+export type PickerChoice = string | {action: 'orphans' | 'repair'} | null;
+
 export interface HighlightRect {
   left: number;
   top: number;
@@ -36,7 +39,7 @@ interface PickerState {
 
 let state: PickerState = {mode: 'idle', symbols: [], cacheBust: 0, message: '', highlightRects: [], confirmLabel: 'OK', results: null, choices: []};
 let _listener: (() => void) | null = null;
-let _resolve: ((id: string | null) => void) | null = null;
+let _resolve: ((choice: PickerChoice) => void) | null = null;
 let _resolveMessage: (() => void) | null = null;
 let _resolveConfirm: ((result: boolean) => void) | null = null;
 let _resolveHighlight: (() => void) | null = null;
@@ -84,9 +87,9 @@ export function updateBusyText(text: string): void {
   if (state.mode === 'busy') setState({message: text});
 }
 
-// Show the symbol picker and return a Promise that resolves with the chosen
-// symbol id, or null if the user cancels.
-export function openPicker(symbols: SymbolRecord[]): Promise<string | null> {
+// Show the Terms picker (CR-055) and return a Promise that resolves with the
+// chosen term's id, Find orphans / Repair terms, or null if cancelled.
+export function openPicker(symbols: SymbolRecord[]): Promise<PickerChoice> {
   setState({mode: 'picker', symbols, cacheBust: Date.now()});
   return new Promise(resolve => { _resolve = resolve; });
 }
@@ -113,6 +116,14 @@ export function selectSymbol(id: string | null): void {
   _resolve = null;
   setIdle();
   resolve?.(id);
+}
+
+// CR-055: the picker's Find orphans / Repair terms buttons.
+export function chooseAction(action: 'orphans' | 'repair'): void {
+  const resolve = _resolve;
+  _resolve = null;
+  setIdle();
+  resolve?.({action});
 }
 
 // Show a result/info message in the plugin's own view (not a native dialog —

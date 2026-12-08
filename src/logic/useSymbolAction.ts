@@ -3,27 +3,21 @@ import {LOG, ELEMENT_TYPES} from '../constants';
 import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {getOrCreateTable, addRef} from './symbolTable';
+import {addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
-import {openPicker, showBusy} from './pickerBridge';
+import {showBusy} from './pickerBridge';
 import {cacheRefRect} from './refRectCache';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {forgetUsages} from './resultLists';
 
-export async function useSymbolAction(
+// CR-055: inserts a reference to the term chosen in the Terms picker (the
+// picker itself is opened by handleTermsButton).
+export async function insertReferenceAction(
   filePath: string,
   currentPage: number,
-  preloadedTable?: SymbolTable,
+  table: SymbolTable,
+  selectedId: string,
 ): Promise<string | null> {
-  // 1. Load table and offer picker. CR-007: use the caller's already-loaded
-  // table (e.g. from ensureHealthy) instead of re-reading it here.
-  const table = preloadedTable ?? await getOrCreateTable(filePath);
-  if (table.symbols.length === 0) return 'No terms defined yet.';
-
-  const selectedId = await openPicker(table.symbols);
-  if (!selectedId) return null; // cancelled
-
-  // Switch UI back to busy while we do the insertion.
   showBusy();
 
   const sym = table.symbols.find(s => s.id === selectedId);
