@@ -1,4 +1,4 @@
-import {freshWorld, defineTerm, insertReference, eraseTerm, copyPasteTerm, writeInk} from '../helpers/scenario';
+import {freshWorld, defineTerm, insertReference, eraseTerm, copyPasteTerm, writeInk, referenceStrokes} from '../helpers/scenario';
 import {gatherUsages, gatherOrphans, cachedUsages, cachedOrphans} from '../../src/logic/resultLists';
 import {renameAction} from '../../src/logic/renameAction';
 import {recoverOrphanAction} from '../../src/logic/recoverOrphanAction';
@@ -72,8 +72,8 @@ describe('Find Orphans', () => {
     eraseTerm(0, a);
     await gatherOrphans(file());
     expect(cachedOrphans(file())!.groups).toHaveLength(1);
-    const newInk = writeInk(3, 3000, 3000);
-    const msg = await recoverOrphanAction(file(), 3, a, [newInk]);
+    world.currentPage = 1;
+    const msg = await recoverOrphanAction(file(), 1, a, referenceStrokes(1, a));
     expect(msg).toBeNull();
     expect(cachedOrphans(file())!.groups).toHaveLength(0);
   });

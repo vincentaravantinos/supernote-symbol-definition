@@ -61,3 +61,22 @@ export function copyPasteTerm(fromPage: number, toPage: number, symbolId: string
   const {PluginFileAPI} = require('../fakes/snPluginLib');
   PluginFileAPI.insertElements(world.currentFile, toPage, termElements(fromPage, symbolId));
 }
+
+// A reference's own strokes on a page — what the user lassoes to recover
+// an orphaned term from that reference.
+export function referenceStrokes(page: number, symbolId: string): any[] {
+  const {parseTag} = require('../../src/utils/tags');
+  return world.note().pages[page].filter((e: any) => {
+    const t = parseTag(e.userData);
+    return t.kind === 'ref' && t.id === symbolId;
+  });
+}
+
+// The term's links on a page: [{refId, destPage}].
+export function termLinks(page: number, symbolId: string): Array<{refId: string; destPage: number}> {
+  const {parseTag} = require('../../src/utils/tags');
+  return world.note().pages[page]
+    .map((e: any) => ({e, t: parseTag(e.userData)}))
+    .filter(({t}: any) => t.kind === 'reflink' && t.id === symbolId)
+    .map(({e, t}: any) => ({refId: t.refId, destPage: e.link.destPage}));
+}

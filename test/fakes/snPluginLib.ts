@@ -59,6 +59,7 @@ export const world = {
   // FAULTS (documented SDK quirks, SDK_DOC.md)
   failNextReads: 0,                       // getElements returns success:false
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
+  dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
   // Call log: every SDK call, for order/absence assertions.
   calls: [] as string[],
 
@@ -75,6 +76,7 @@ export const world = {
     this.lasso = [];
     this.failNextReads = 0;
     this.dropNextWrites = 0;
+    this.dropNextDeletes = 0;
     this.calls = [];
   },
 
@@ -124,11 +126,19 @@ export const PluginFileAPI = {
   async insertElements(path: string, page: number, els: any[]) {
     log(`insertElements:${page}`);
     if (world.dropNextWrites > 0) { world.dropNextWrites--; return ok(); }
+    // A stroke belongs to at most one link: a link over strokes another link
+    // on the page already covers is refused, nothing inserted (B-079 logcat:
+    // code 513 "already occupied by another link or title").
+    const taken = new Set(world.note(path).pages[page].flatMap((e: any) => e.link?.controlTrailNums ?? []));
+    if (els.some(el => (el.link?.controlTrailNums ?? []).some((n: number) => taken.has(n)))) {
+      return {success: false, error: {code: 513, message: 'The strokes referenced by this link are already occupied by another link or title, so related APIs cannot be called.'}};
+    }
     insert(path, page, els);
     return ok();
   },
   async deleteElements(path: string, page: number, nums: number[]) {
     log(`deleteElements:${page}`);
+    if (world.dropNextDeletes > 0) { world.dropNextDeletes--; return ok(); }
     const p = world.note(path).pages[page];
     world.note(path).pages[page] = p.filter(e => !nums.includes(e.numInPage));
     return ok();

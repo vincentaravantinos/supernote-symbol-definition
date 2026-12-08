@@ -227,15 +227,27 @@ async function relinkRefsOnPage(
     if (linkEl) newLinks.push(linkEl);
   }
 
-  // Insert before delete (crash-safe ordering, same as every other write here).
-  // Not gated on .success — unreliable for stroke links specifically
-  // (SDK_DOC.md). Logged unconditionally for a diagnostic trail without
-  // false-positive "failed" claims.
-  if (newLinks.length > 0) {
-    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, newLinks);
-    console.log(`${LOG} relinkRefsOnPage: link insertElements settled`, linkInsRes);
-  }
+  // B-079: a stroke belongs to one link only — the SDK refuses (code 513) a
+  // new link over strokes the old link still covers, so the old links go
+  // first. The flush + re-read catches a delete that reported success
+  // without landing, which would get the new link refused all the same.
   if (toDelete.size > 0) {
     await PluginFileAPI.deleteElements(filePath, refPage, Array.from(toDelete));
+    await PluginNoteAPI.saveCurrentNote();
+    const after: any = await getElements(filePath, refPage);
+    const still = (after?.success ? (after.result ?? []) : [])
+      .filter((el: any) => toDelete.has(el.numInPage))
+      .map((el: any) => el.numInPage as number);
+    if (still.length > 0) {
+      console.warn(`${LOG} relinkRefsOnPage: delete didn't land for [${still.join(',')}] on page=${refPage} — retrying`);
+      await PluginFileAPI.deleteElements(filePath, refPage, still);
+      await PluginNoteAPI.saveCurrentNote();
+    }
+  }
+  if (newLinks.length > 0) {
+    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, newLinks);
+    if (!linkInsRes?.success) {
+      console.error(`${LOG} relinkRefsOnPage: link insert refused on page=${refPage} — references left unlinked until Repair Terms`, linkInsRes);
+    }
   }
 }
