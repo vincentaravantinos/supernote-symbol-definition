@@ -286,6 +286,8 @@ No new ink is needed.
 - **REQ-099**: Every reference to that term — including the one used
   as the source — stops being orphaned: its ⚠ marker is removed, since
   the term exists again.
+- **REQ-100**: Every reference to that term — including the one used
+  as the source — goes to the recreated term when tapped.
 
 ### Orphaned references (automatic, per-tap)
 **Trigger**: the user finger-taps directly on an orphaned reference's own

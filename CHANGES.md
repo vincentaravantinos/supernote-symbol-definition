@@ -16,6 +16,9 @@
   where they are — erase them by hand.
 - Fixed: tapping the plugin's pop-ups with the pen (e.g. Cancel or a term
   in Insert Reference) could leave a small dot on the page underneath.
+- Fixed: recovering an orphaned term removed the links from its
+  references — their writing stayed, but no longer led anywhere. They now
+  point at the recovered term.
 
 ## v1.0.1
 

@@ -1563,3 +1563,19 @@ pop-up is gone (counter bumped on every mode change).
 **Constraint**: the host lifts the pen block when it detects plugin
 content (undocumented; asked Ratta via FEEDBACK.md) — the last
 `showPluginView` before the user taps must come after that detection.
+
+## 2026-12-08 — B-079 link rebuilds stay delete-first
+
+**Decision**: Recover Orphan's relink deletes the old links and ⚠ markers,
+flushes (`saveCurrentNote`), re-reads and retries the delete once if a
+link survived, then inserts the new links — the same delete-first order
+as the other three link rebuilds.
+
+**Alternatives rejected**:
+- *Insert the new link first (CR-045's proposal)*: impossible — the SDK
+  refuses a link over strokes another link covers (error 513).
+- *Delete then insert without the flush/re-read*: a delete can report
+  success without landing; the insert is then refused all the same.
+
+**Constraint**: one link per stroke (SDK_DOC.md §4). The bounded gap — a
+reference unlinked until Repair Terms if interrupted — is accepted.

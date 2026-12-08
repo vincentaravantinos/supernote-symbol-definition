@@ -10,7 +10,7 @@
 | [B-044](BUGS/B-044.md)  | Bug  | Parked  | No highlight outline after tapping a reference (TC-003 regression)                                               |
 | [B-049](BUGS/B-049.md)  | Bug  | Parked  | Generate Orphan Report fails to create report content (TC-009, many groups)                                      |
 | [B-050](BUGS/B-050.md)  | Bug  | Parked  | Native SIGSEGV in librecgnition.so during handwriting/area-selection activity                                    |
-| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference sometimes shows "Working…" but never navigates (only reactivation fixes it)                  |
+| [B-060](BUGS/B-060.md)  | Bug  | Parked  | Tapping a reference shows "Working…" but never navigates — reopened: now every cross-page tap fails            |
 | [B-063](BUGS/B-063.md)  | Bug  | Parked  | Ink stays disabled after dismissing a spotlight while a different app was in the foreground (closePluginView ruled out) |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-079](BUGS/B-079.md)  | Bug  | Fixed  | Recovering an orphaned term removed the links from all its references |
 | [B-078](BUGS/B-078.md)  | Bug  | Fixed  | Pen tap on Insert Reference picker (and sometimes Find Orphans list) leaves a stray dot |
 | [CR-048](CRS/CR-048.md) | CR   | Done   | Automated test infrastructure (Jest + fake SDK) and first verification arguments |
 | [B-077](BUGS/B-077.md)  | Bug  | Fixed  | Some orphans' ⚠ marker (and list entry) sit above/right of the reference |

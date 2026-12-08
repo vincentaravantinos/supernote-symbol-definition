@@ -748,6 +748,7 @@ traces_to:
   - REQ-097
   - REQ-098
   - REQ-099
+  - REQ-100
   - REQ-109
 steps:
   - Define two terms, A and B, each referenced on at least one other page; erase
@@ -763,6 +764,8 @@ steps:
   - Finger-tap A's own newly recreated ink directly.
   - Check A's other reference(s) elsewhere in the note, including any already
     ⚠-marked and any not yet tapped.
+  - Finger-tap each reference to A, on every page, including the one used in
+    step 5.
 expected:
   - Step 2 is refused with a message asking to select references to only one
     term at a time — nothing created.
@@ -778,6 +781,7 @@ expected:
   - "Step 7: every reference to A — including the one used as the recovery
     source, and any others (already ⚠-marked or not) — stops being orphaned;
     existing ⚠ markers are removed."
+  - "Step 8: every tap goes to A's recreated ink, on its page."
 last_result:
   date: 2026-08-07
   checks:
