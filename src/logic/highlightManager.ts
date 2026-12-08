@@ -171,7 +171,19 @@ let _hlGeneration = 0;
 // still always run regardless, since they're harmless either way.
 export async function navigateToDefinition(filePath: string, defPage: number): Promise<boolean> {
   console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
-  const landed = await pollForPage(defPage);
+  let landed = await pollForPage(defPage);
+  if (!landed) {
+    // B-060: the host sometimes doesn't follow a link it knows about, even
+    // with the tap inside it (cause unknown). Jump ourselves — with our
+    // view closed, as jumpToPage requires (SDK_DOC.md §6) — then reopen it
+    // for the spotlight.
+    console.warn(`${LOG} navigateToDefinition: link didn't navigate — jumping to page ${defPage} (B-060)`);
+    try { await PluginManager.closePluginView(); } catch {}
+    const res: any = await PluginCommAPI.jumpToPage(defPage);
+    if (!res?.success) console.error(`${LOG} navigateToDefinition: jumpToPage(${defPage}) failed`, res);
+    landed = await pollForPage(defPage);
+    try { await PluginManager.showPluginView(); } catch {}
+  }
   console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
   await PluginCommAPI.reloadFile();
   // One-time cleanup of any leftover GEO highlight from before CR-018 —
