@@ -21,7 +21,6 @@
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
-| [B-081](BUGS/B-081.md)  | Bug  | Pending | The term picker scrolls the wrong way |
 
 ---
 
@@ -29,6 +28,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-082](BUGS/B-082.md)  | Bug  | Fixed  | With many terms, the Terms picker's buttons spilled out of the pop-up |
+| [B-081](BUGS/B-081.md)  | Bug  | Closed | The term picker scrolls the wrong way — not a bug (same as native lists) |
 | [CR-055](CRS/CR-055.md) | CR   | Done   | One "Terms" toolbar button: the picker, with Find orphans and Repair terms |
 | [CR-054](CRS/CR-054.md) | CR   | Done   | One "Term Operations" lasso button for all selection actions |
 | [B-060](BUGS/B-060.md)  | Bug  | Fixed  | Tapping a reference sometimes never navigated — worked around: the plugin jumps itself |

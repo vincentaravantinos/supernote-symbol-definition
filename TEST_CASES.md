@@ -1387,13 +1387,18 @@ verification:
 ```yaml
 id: TC-052
 title: The plugin has one toolbar button, Terms, which opens the picker
-traces_to: [REQ-460, REQ-470]
+traces_to: [REQ-460, REQ-470, REQ-480, REQ-490]
 steps:
   - do: In a note with defined terms, open the toolbar.
     expect: The plugin shows exactly one button, "Terms".
   - do: Press "Terms".
     expect: The picker opens, listing the note's terms, with "Find orphans",
       "Repair terms" and "Cancel" below the list.
+  - Cancel. Define terms until the picker no longer grows when opened (about
+    15).
+  - do: Press "Terms" and scroll the list to its end.
+    expect: The list scrolls inside its frame; "Find orphans", "Repair terms"
+      and "Cancel" stay inside the pop-up the whole time.
 last_result:
   date: null
   checks: null
