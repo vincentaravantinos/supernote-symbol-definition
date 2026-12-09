@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Picking an entry in the Find usages or Find orphans list now also
+  spotlights that reference on its page.
 - Fixed: an operation could stay stuck on "Working…" forever when the
   tablet didn't finish reloading the note; it now carries on.
 - Fixed: redefining a term could occasionally make a reference on the

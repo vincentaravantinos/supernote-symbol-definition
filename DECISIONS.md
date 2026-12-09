@@ -1688,3 +1688,16 @@ path, with each injected quirk (`test/actions/ref-links.test.ts`, grid +
 drift / off-page / damaged-reference cases). Link writing is host-dependent,
 so each path keeps its own manual case on the tablet (TC-003, TC-008/009,
 TC-022, TC-023, TC-030/031, TC-055).
+
+## 2026-12-09 — CR-059 waiting for a page: link tap vs. programmatic jump
+
+**Decision**: after a tapped link the plugin checks 5 times (B-070: it
+lands at once or never); after its own `jumpToPage` it checks up to 300
+times (~2 s) — the jump takes longer to land (s1r27 gave up at 40 ms).
+Both loops have no timer: JS timers don't fire while the tablet is idle
+(SDK_DOC.md §6; a timed pause stalled the loop in s1r28) — structure
+check in `test/structure/ref-links.test.ts`. Spotlight rects go through
+one pixel→overlay conversion (`toOverlayRect`), shared by term and list.
+
+**Alternatives rejected**: one poll length for both (too slow to give up
+on dead links, or too short for jumps); a timed pause between checks.

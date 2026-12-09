@@ -904,8 +904,10 @@ steps:
   - do: Tap one entry.
     expect: Closes the list and opens the page containing that reference.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-09
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1604,4 +1606,26 @@ verification:
     its handling of every known tablet quirk is tested on each path
     (automated grid); link writing depends on the tablet, so each path keeps
     its own manual case.
+```
+
+### TC-058 — A picked entry is spotlighted on its page
+
+```yaml
+id: TC-058
+title: Picking an entry in a result list spotlights that reference on its page
+traces_to: [REQ-280]
+steps:
+  - Have a term with references on two pages, and at least one orphaned
+    reference to another term.
+  - do: Lasso the term's ≝ marker, press "Term Operations" (Find usages), tap
+      the entry for the reference on the other page.
+    expect: That page opens, and the spotlight's window is around exactly that
+      reference, with the same margin a tapped term gets.
+  - Tap anywhere to dismiss.
+  - do: Press "Terms" → "Find orphans", tap an orphan's entry.
+    expect: Its page opens, and the spotlight's window is around exactly that
+      orphaned reference.
+last_result:
+  date: null
+  checks: null
 ```

@@ -26,6 +26,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-059](CRS/CR-059.md) | CR   | Done   | Tapping a usage/orphan in the list spotlights that reference on its page |
 | [CR-053](CRS/CR-053.md) | CR   | Done   | Test runner captures logcat and hands a failure straight to Claude |
 | [B-087](BUGS/B-087.md)  | Bug  | Fixed  | A redefine could make a reference on the term's own page vanish |
 | [B-086](BUGS/B-086.md)  | Bug  | Fixed  | An operation could stay stuck on "Working…" (reloadFile hang) |

@@ -439,6 +439,8 @@ or the list of a term's usages (Find Usages).
   written to its left and right on its page.
 - **REQ-065**: Tapping an entry closes the list and opens the page
   containing that reference.
+- **REQ-280**: On that page, the reference the entry stands for is shown
+  with the same temporary spotlight a term gets (REQ-032).
 - **REQ-220**: The list can be closed without choosing an entry, leaving
   the user on the page they were on.
 - **REQ-240**: Requesting the same result list again in the same note —
