@@ -88,6 +88,8 @@ function cleanupOrphanedPicker(): void {
 
 let _motionPage = -1;
 let _motionFile: string | null = null;
+let _pageCount = -1;            // B-088
+let _countFile: string | null = null;
 let _highlightInFlight = false;
 
 // Records the page/file at finger-down time. No getElements calls here —
@@ -136,6 +138,19 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     console.log(`${LOG} [B-044] onMotionUp: page/file guard bailed page=${page} _motionPage=${_motionPage} fileMatch=${filePath === _motionFile}`);
     return;
   }
+
+  // B-088: a page inserted or deleted renumbers the pages after it — the
+  // same page number can now hold different content, with no page change
+  // seen. A changed page count clears every page's cached tap areas.
+  // (Here, after the permission check — not in onMotionDown.)
+  const countRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  const count: number = countRes?.success ? countRes.result : -1;
+  if (count >= 0 && filePath === _countFile && count !== _pageCount) {
+    console.log(`${LOG} onMotionUp: page count ${_pageCount}→${count} — tap areas cleared (B-088)`);
+    invalidateAllLoadedPages();
+  }
+  _pageCount = count;
+  _countFile = filePath;
 
   // B-027: a plain tap (not a swipe) on a page-turn-sensitive native UI
   // zone can still trigger a native page transition (onTurnPageClick ->
