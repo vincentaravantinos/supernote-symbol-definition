@@ -50,8 +50,8 @@ export function findRefSymbolIds(elements: any[]): string[] {
   return Array.from(ids);
 }
 
-// `pageElements`: the current page (the lassoed term is on it) — for the
-// term's total own ink and whether it has a definition. `liveIds`: terms
+// `pageElements`: the current page (the lassoed term is on it) — whether
+// the term has a definition. `liveIds`: terms
 // that still exist (REQ-142: ink of a gone term counts as plain ink).
 export function classify(selection: any[], pageElements: any[], liveIds: Set<string>): Classification {
   if (isGoToSelection(selection)) return {kind: 'references'};
@@ -69,19 +69,18 @@ export function classify(selection: any[], pageElements: any[], liveIds: Set<str
     else if (t.kind === 'defcontent' && t.id === id) defSel++;
     else if (t.kind === 'unknown' || ((t.kind === 'def' || t.kind === 'defm' || t.kind === 'defcontent') && !liveIds.has(t.id))) newInk++;
   }
-  let ownTotal = 0, hasDefinition = false;
+  let hasDefinition = false;
   for (const el of pageElements) {
     if (!isStroke(el)) continue;
     const t: any = parseTag(el?.userData);
-    if (isOwn(t, id)) ownTotal++;
     if (t.kind === 'defcontent' && t.id === id) hasDefinition = true;
   }
 
   const ops: TermOpOption[] = [];
   if (newInk > 0) ops.push({op: 'redefine', label: 'Redefine term'});                          // REQ-420
-  else if (ownSel > 0 && ownSel < ownTotal) {
-    ops.push({op: 'redefine', label: 'Redefine (remove unselected strokes)'});                  // REQ-423/426
-  }
+  // REQ-423/426: not compared with the strokes now on the page — the user
+  // may have erased the unwanted ones by hand first (B-083).
+  else if (ownSel > 0) ops.push({op: 'redefine', label: 'Redefine (keep only selected strokes)'});
   if (marker && (newInk > 0 || defSel > 0)) ops.push({op: 'assign', label: 'Assign definition'}); // REQ-430/433
   else if (marker && hasDefinition) ops.push({op: 'detach', label: 'Detach definition'});        // REQ-440
   ops.push({op: 'usages', label: 'Find usages'});                                              // REQ-410

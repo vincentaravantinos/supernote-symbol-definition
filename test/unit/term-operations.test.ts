@@ -29,16 +29,21 @@ test('REQ-410: the marker alone, term without definition → find usages only', 
   expect(ops([MARK('T')], noDefPage)).toEqual(['Find usages']);
 });
 
-test('REQ-410: own ink without marker, nothing else → find usages only', () => {
-  expect(ops(own('T', 3))).toEqual(['Find usages']);
+test('REQ-410/423: own ink without marker, nothing else → keep-only redefine, find usages', () => {
+  expect(ops(own('T', 3))).toEqual(['Redefine (keep only selected strokes)', 'Find usages']);
 });
 
 test('REQ-420: own ink + new ink, no marker → redefine, find usages', () => {
   expect(ops([...own('T', 3), S()])).toEqual(['Redefine term', 'Find usages']);
 });
 
-test('REQ-423/426: marker + some of the own ink, no new ink → shrink-redefine, labelled', () => {
-  expect(ops([MARK('T'), ...own('T', 2)])).toEqual(['Redefine (remove unselected strokes)', 'Detach definition', 'Find usages']);
+test('REQ-423/426: marker + some of the own ink, no new ink → keep-only redefine, labelled', () => {
+  expect(ops([MARK('T'), ...own('T', 2)])).toEqual(['Redefine (keep only selected strokes)', 'Detach definition', 'Find usages']);
+});
+
+test('REQ-423: a stroke erased by hand first, the rest + marker → keep-only redefine (B-083)', () => {
+  const erasedPage = [...own('T', 1), MARK('T')]; // the term had 2 strokes; one erased by hand
+  expect(ops([MARK('T'), ...own('T', 1)], erasedPage)).toEqual(['Redefine (keep only selected strokes)', 'Find usages']);
 });
 
 test('REQ-420/430: marker + new ink → redefine, assign, find usages', () => {
@@ -53,8 +58,8 @@ test('REQ-440: marker alone, term with a definition → detach, find usages', ()
   expect(ops([MARK('T')])).toEqual(['Detach definition', 'Find usages']);
 });
 
-test('all of the own ink + marker, no new ink → nothing to redefine', () => {
-  expect(ops([MARK('T'), ...own('T', 3)])).toEqual(['Detach definition', 'Find usages']);
+test('REQ-423: all of the own ink + marker, no new ink → keep-only redefine too', () => {
+  expect(ops([MARK('T'), ...own('T', 3)])).toEqual(['Redefine (keep only selected strokes)', 'Detach definition', 'Find usages']);
 });
 
 test('REQ-450: references only → the recover / live-reference path', () => {
