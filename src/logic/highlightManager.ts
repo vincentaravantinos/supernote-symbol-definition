@@ -301,12 +301,18 @@ async function spotlightRects(rects: HighlightRect[], myGen: number, caller: str
 // CR-059 (REQ-280): open a result-list entry's page and spotlight that
 // reference. jumpToPage needs the view closed (SDK_DOC.md §6); the view is
 // reopened for the overlay. No arrival → no spotlight (same rule as a tap).
-export async function jumpAndSpotlight(page: number, r: ScreenRect): Promise<boolean> {
-  const myGen = ++_hlGeneration;
+// Our own jump: view closed first (SDK_DOC.md §6), then wait for arrival.
+// Leaves the view closed. Returns whether the page landed.
+export async function jumpToPageAndWait(page: number, callerLabel: string): Promise<boolean> {
   try { await PluginManager.closePluginView(); } catch {}
   const res: any = await PluginCommAPI.jumpToPage(page);
-  if (!res?.success) console.error(`${LOG} jumpAndSpotlight: jumpToPage(${page}) failed`, res);
-  if (!(await pollForPage(page, JUMP_POLLS))) return false;
+  if (!res?.success) console.error(`${LOG} ${callerLabel}: jumpToPage(${page}) failed`, res);
+  return pollForPage(page, JUMP_POLLS);
+}
+
+export async function jumpAndSpotlight(page: number, r: ScreenRect): Promise<boolean> {
+  const myGen = ++_hlGeneration;
+  if (!(await jumpToPageAndWait(page, 'jumpAndSpotlight'))) return false;
   try { await PluginManager.showPluginView(); } catch {}
   await spotlightRects([toOverlayRect(r, ENTRY_PAD_PX)], myGen, 'jumpAndSpotlight');
   return true;

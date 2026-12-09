@@ -75,6 +75,8 @@ export const world = {
   unflushedDeletes: new Set<number>(),
   // Call log: every SDK call, for order/absence assertions.
   calls: [] as string[],
+  // Files on the tablet's disk (preview PNGs): what an Image can load.
+  files: new Set<string>(),
 
   reset(): void {
     this.notes.clear();
@@ -97,6 +99,7 @@ export const world = {
     this.pendingJump = null;
     this.unflushedDeletes = new Set<number>();
     this.calls = [];
+    this.files = new Set<string>();
   },
 
   note(path?: string, pages = 3): Note {
@@ -225,7 +228,7 @@ export const PluginCommAPI = {
   async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
   async lassoElements(_rect: any) { log('lassoElements'); return ok(true); },
   async setLassoBoxState(_s: number) { log('setLassoBoxState'); return ok(); },
-  async generateLassoPreview(imagePath: string) { log('generateLassoPreview'); return ok({imagePath}); },
+  async generateLassoPreview(imagePath: string) { log('generateLassoPreview'); world.files.add(imagePath); return ok({imagePath}); },
 };
 
 export const PluginManager = {

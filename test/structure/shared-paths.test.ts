@@ -45,3 +45,14 @@ test('only ResultsView renders a result list', () => {
 test('only duplicateCopiesRefusal words the duplicate-copies refusal', () => {
   expect(callSites(/more than one physical copy/g)).toEqual(['src/logic/refusals.ts×1']);
 });
+
+// CR-060 (REQ-164): Repair terms restores previews through repairPreviews,
+// which captures only via the shared captureLassoPreview (Rename's path).
+test('Repair terms restores previews via repairPreviews → captureLassoPreview', () => {
+  const idx = sources().find(s => s.file === 'src/index.ts')!.text;
+  const fn = idx.slice(idx.indexOf('export async function handleRepairButton('));
+  expect(fn.slice(0, fn.indexOf('\n}\n')).includes('repairPreviews(')).toBe(true);
+  const pr = sources().find(s => s.file === 'src/logic/previewRepair.ts')!.text;
+  expect(pr.includes('captureLassoPreview(')).toBe(true);
+  expect(pr.includes('generateLassoPreview')).toBe(false);
+});

@@ -12,6 +12,7 @@ import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symb
 import {getElements} from './logic/resolve';
 import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending, jumpAndSpotlight} from './logic/highlightManager';
+import {repairPreviews} from './logic/previewRepair';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
 import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} from './logic/resultLists';
@@ -814,6 +815,8 @@ export async function handleRepairButton(): Promise<void> {
     const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
     // REQ-162 (CR-058): every reference that lost its link gets it back.
     await relinkLostReferences(filePath, repaired);
+    // REQ-164 (CR-060): every term gets its ink preview back.
+    await repairPreviews(filePath, repaired);
     // B-068: without this, ink moved by hand stays invisible to tap
     // detection at its new position (and wrongly still reacts at its
     // old one) even after this button claims to have repaired things —
