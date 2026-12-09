@@ -14,14 +14,13 @@
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
-| [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v1.0.0 ships |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-057](CRS/CR-057.md) | CR   | Logged  | Wait for just-written ink wherever the current page is read back right after a write (B-084 follow-up) |
 | [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
+| [B-086](BUGS/B-086.md)  | Bug  | Pending | Redefine never finishes — stuck on "Working…" (reloadFile hangs) |
 
 ---
 
@@ -29,6 +28,10 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-085](BUGS/B-085.md)  | Bug  | Fixed  | After a redefine, references on another page lost their links |
+| [CR-058](CRS/CR-058.md) | CR   | Done   | One shared reference-link writer; Repair terms rebuilds lost links |
+| [CR-057](CRS/CR-057.md) | CR   | Superseded | Folded into CR-058 |
+| [CR-045](CRS/CR-045.md) | CR   | Superseded | Folded into CR-058 |
 | [B-083](BUGS/B-083.md)  | Bug  | Fixed  | Shrinking a term after erasing strokes by hand offered no redefine |
 | [B-084](BUGS/B-084.md)  | Bug  | Fixed  | After a redefine, one reference got the new ink but no link (TC-031) |
 | [B-074](BUGS/B-074.md)  | Bug  | Fixed  | Freshly inserted reference sometimes had no link (same cause as B-084) |

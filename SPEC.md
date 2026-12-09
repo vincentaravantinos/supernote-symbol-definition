@@ -255,6 +255,9 @@ was, then lasso the ≝ marker together with the new ink.
 - **REQ-047**: Redefining a term (REQ-044) with a handful of
   references completes within roughly ten to fifteen seconds, not
   minutes.
+- **REQ-049**: After a redefine, every reference lies entirely within its
+  page — if the new ink would stick out past an edge, the reference is
+  shifted just enough to stay on the page.
 - **REQ-048**: If more than one physical copy of the same term's own ink
   exists (e.g. from copy-pasting it), redefining that term
   is refused with a message telling the user to delete all but one
@@ -456,6 +459,12 @@ or the list of a term's usages (Find Usages).
   moved — the same correction that otherwise only happens as a side
   effect of some other operation (REQ-101/102) — without requiring the
   user to perform an unrelated operation just to trigger it.
+- **REQ-162**: Every reference that shows its term's ink but no longer
+  has a link (no underline, tapping it does nothing) has a working link
+  to its term again afterwards.
+- **REQ-163**: Every reference lying partly or entirely outside its page
+  is moved back onto it, by the smallest shift that brings it fully
+  inside.
 - **REQ-161**: A message confirms the recheck has completed.
 
 ## Persistence requirements

@@ -1642,3 +1642,49 @@ handlers unchanged.
 - *Run orphans/repair inside the Terms handler's busy token*: they'd hit
   their own "Busy — please wait." guard; duplicating their bodies instead
   would fork two handlers.
+
+## 2026-12-09 — CR-058 one shared reference-link writer
+
+**Decision**: `refLinks.linkReferences` is the only code that writes
+reference links. Every path writes its own strokes, then calls it: save
+(before writing) → read until the strokes are visible → delete stale links
+(overlapping or tagged), save (B-079: an insert right after a delete lands
+nothing otherwise), re-read, retry the delete → insert **one link per
+call**, check → save (otherwise links on a page other than the one shown
+stay invisible until the note is reopened — removed once in the cleanup,
+regression seen on-device, restored) → read back and verify each reference has exactly one link,
+on its strokes, to its term's page; one more round for failures. Repair
+terms rebuilds references lying off the page, then relinks every unlinked
+reference. Redefine places references on
+their old *ink* (not the padding dot — that made them creep, B-085) and
+keeps them on the page.
+
+**Alternatives rejected**:
+- *Patch each path as it breaks* (B-074, B-079, B-084, B-085): the same
+  bug kept coming back through the next path.
+- *Trust the insert's reported result*: refusals went unnoticed for months.
+- *Delete off-page leftovers*: can't tell them from real references;
+  rebuilding them loses nothing.
+- Dropped during the 2026-12-09 cleanup (hypotheses disproved on-device):
+  "unsaved delete → 502" in the fake;
+  rebuilding references still refused after a retry ("damaged strokes" —
+  the rebuilt copy was refused too, it was off the page); re-reading the
+  term's strokes on insert; `resolveRefInstanceOnPage`'s `waitForStrokes`.
+
+**Constraint**: tablet quirks — 513 one link per stroke; empty reads right
+after writes on the current page; deletes/writes reporting success without
+landing; a batch of links fails whole on one bad link (502); links over
+off-page strokes are refused. Two saves follow writes, each with
+on-device evidence (after deleting stale links: B-079; after inserting
+links: links on other pages invisible otherwise) — SDK_DOC.md §2's "never
+save right after a write" is narrowed accordingly.
+
+## 2026-12-09 — Verification argument: one link writer
+
+Every link-writing path (insert, redefine, recover, disambiguation, moved
+term, Repair terms) goes through `linkReferences` — enforced by
+`test/structure/ref-links.test.ts`. Its quirk handling is tested on every
+path, with each injected quirk (`test/actions/ref-links.test.ts`, grid +
+drift / off-page / damaged-reference cases). Link writing is host-dependent,
+so each path keeps its own manual case on the tablet (TC-003, TC-008/009,
+TC-022, TC-023, TC-030/031, TC-055).

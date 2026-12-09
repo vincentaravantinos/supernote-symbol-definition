@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed: references could lose their link (underline and tap-to-jump) after
+  redefining a term, recovering one, or copy-pasting a reference. Every
+  link is now checked after it's written and retried if needed.
+- **Repair terms** now also gives every reference that lost its link a
+  working link again, and brings back references that had slipped off
+  the page.
+- Fixed: references crept a little on every redefine and could end up past
+  the page edge, where they couldn't be seen or tapped.
 - **One lasso button, "Term Operations"**, replaces "(Re)Define Term",
   "Assign Definition" and "Find Usages". It does what fits your selection:
   plain handwriting is defined right away; with a term in the selection,

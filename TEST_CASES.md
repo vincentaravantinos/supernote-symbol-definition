@@ -29,11 +29,19 @@ steps:
     expect: Tapping it shows the spotlight immediately, with no navigation and no
       delay.
   - do: Press "Terms" in the toolbar.
-    expect: The term appears in the "Terms" picker with a preview
-      matching what you wrote.
+    expect: The term appears in the "Terms" picker with a preview matching what you
+      wrote.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -93,8 +101,18 @@ steps:
       tight against it — for the narrow term (step 2) just as much as the
       normal-width one (step 5).
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -147,8 +165,12 @@ steps:
     expect: The tap dismisses the spotlight; the button press right after it
       proceeds normally.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -175,8 +197,12 @@ steps:
       - The first tap (new position) shows the spotlight correctly.
       - The second tap (former, now-empty position) does nothing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -251,8 +277,16 @@ steps:
     expect: The reference on the other page also now shows the new ink, underlined
       to match its new size.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -268,16 +302,22 @@ traces_to:
 steps:
   - Pick a term with at least one reference on another page. On its own page,
     write additional new ink near (not erasing) the old ink.
-  - do: Lasso the old ink, the ≝ marker, and the new ink all together, press
-      "Term Operations", choose "Redefine term".
+  - do: Lasso the old ink, the ≝ marker, and the new ink all together, press "Term
+      Operations", choose "Redefine term".
     expect:
       - The term now shows both the old ink and the new ink together (nothing
         deleted) as its updated ink.
       - The marker and underline are resized to match the combined ink.
       - The reference on the other page shows the same combined ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -316,16 +356,18 @@ traces_to:
   - REQ-104
 steps:
   - Define a term and use it as a reference on several (5+) different pages.
-  - Redefine that term (new ink with its ≝ marker, "Term Operations",
-    "Redefine term").
+  - Redefine that term (new ink with its ≝ marker, "Term Operations", "Redefine
+    term").
   - do: Watch the "Working…" indicator for the whole operation, start to finish.
     expect: The indicator's text changes more than once as the operation progresses
       — first reflecting the initial scan ("Scanning page N of M…"), then the
       per-page reference rebuild ("Updating references (page N of K)…") — not
       just the scan followed by a long stretch of unchanging text.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -350,8 +392,12 @@ steps:
     expect: Tapping the term shows a two-window spotlight — one around its own ink,
       one around the newly assigned definition.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -375,8 +421,12 @@ steps:
         — nothing discarded.
       - The spotlight's definition window covers the combined ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -392,8 +442,8 @@ steps:
   - Define two terms, A and B, on the same page.
   - Lasso a selection that includes both A's and B's ≝ markers.
   - do: Press "Term Operations".
-    expect: Refused with a message asking to lasso one term at a time.
-      Neither term's definition changes.
+    expect: Refused with a message asking to lasso one term at a time. Neither
+      term's definition changes.
 last_result:
   date: null
   checks: null
@@ -439,11 +489,19 @@ steps:
   - do: Tap the term.
     expect: Only the term's own window shows — no definition window.
   - do: Lasso the former definition ink, press "Term Operations".
-    expect: It is defined as a new term — the ink was still on the page as
-      ordinary writing.
+    expect: It is defined as a new term — the ink was still on the page as ordinary
+      writing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -491,8 +549,12 @@ steps:
       is left untouched as the term's definition — it does not become part of
       the new name ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -521,6 +583,10 @@ steps:
 last_result:
   date: 2026-12-08
   checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
     - status: pass
       note: null
 ```
@@ -741,7 +807,8 @@ steps:
   - Create at least two orphaned references to the same term on one page, and at
     least one orphaned reference to a different term on another page — all on
     pages you are not currently viewing.
-  - do: Press "Terms" → "Find orphans" and watch the "Working…" indicator throughout.
+  - do: Press "Terms" → "Find orphans" and watch the "Working…" indicator
+      throughout.
     expect: '"Working…" appears immediately and names its progress (e.g. "Marking
       orphan N of M on page X of Y").'
   - do: Look at the list that appears.
@@ -798,7 +865,8 @@ traces_to:
   - REQ-260
   - REQ-220
 steps:
-  - In a note with orphaned references, press "Terms" → "Find orphans", then Close.
+  - In a note with orphaned references, press "Terms" → "Find orphans", then
+    Close.
   - do: Wait a few minutes, then press "Terms" → "Find orphans" again.
     expect: Shows the list within about a second, with an "Updated … ago" line
       matching roughly how long ago step 1 ran.
@@ -826,7 +894,8 @@ traces_to:
   - REQ-065
 steps:
   - Define a term and insert 3+ references to it across different pages.
-  - do: Lasso the term's own ink (including its ≝ marker) and press "Term Operations".
+  - do: Lasso the term's own ink (including its ≝ marker) and press "Term
+      Operations".
     expect: A pop-up offers "Redefine (keep only selected strokes)" and "Find
       usages" (plus "Detach definition" if the term has a definition).
   - do: Choose "Find usages".
@@ -886,8 +955,10 @@ steps:
     expect: The report lists two independent orphaned references, not one — each
       with its own entry, not merged with the other's count or preview.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -913,8 +984,9 @@ steps:
 last_result:
   date: 2026-12-09
   checks:
-    - status: pass
-      note: Failed first (B-084); passed after the fix — 3 redefines with pasted copies, all references with new ink and link.
+    - status: fail
+      note: one of the references does not show a link, only the strokes. Two other
+        references (included the copy pasted ones) were renamed normally though.
     - status: pass
       note: null
 ```
@@ -1057,8 +1129,7 @@ steps:
     expect: Creates a brand-new term from the leftover ink — no refusal.
   - do: Repeat step 1 for a second, separate term to get a second piece of leftover
       ink. Lasso it together with a different, still-live term's ≝ marker and
-      some fresh ink, press "Term Operations"
-      and choose "Assign definition".
+      some fresh ink, press "Term Operations" and choose "Assign definition".
     expect: Accepts the leftover ink as part of the live term's new definition —
       neither refused nor silently dropped.
 last_result:
@@ -1084,14 +1155,14 @@ steps:
       button.
     expect: The message displays correctly in the plugin's own view (not a native
       dialog); pen-tapping OK leaves no stray ink stroke on the page underneath.
-  - do: While one operation is still busy, press the other plugin button so it
-      hits the "Busy — please wait." guard.
+  - do: While one operation is still busy, press the other plugin button so it hits
+      the "Busy — please wait." guard.
     expect: The notice displays correctly in the plugin's own view and disappears on
       its own after a short delay, without needing a tap.
   - Lasso a text-box-only selection and press "Term Operations" several times in
     quick succession (fast back-to-back, minimal pause between presses).
-  - do: On a note with no defined terms, press "Terms" and Cancel, several times
-      in quick succession.
+  - do: On a note with no defined terms, press "Terms" and Cancel, several times in
+      quick succession.
     expect:
       - Every attempt in step 3 shows its result message fully rendered, with a
         visible OK button you can tap to dismiss it; every attempt in step 4
@@ -1120,8 +1191,7 @@ steps:
   - do: When the permission dialog appears, press Cancel.
     expect: Cancels the action — no message, nothing inserted — and the plugin's
       other buttons still respond normally afterward.
-  - do: Press "Terms" again and confirm the permission dialog appears
-      again.
+  - do: Press "Terms" again and confirm the permission dialog appears again.
     expect: Shows the permission dialog again rather than doing nothing.
 last_result:
   date: null
@@ -1141,8 +1211,8 @@ steps:
   - do: From the permission dialog, go to the device settings, grant all the
       plugin's permissions, then return to the note.
     expect: Returning to the note shows no message, and nothing was inserted.
-  - do: Without restarting the plugin or the device, press "Terms" again
-      and insert a reference to the term.
+  - do: Without restarting the plugin or the device, press "Terms" again and insert
+      a reference to the term.
     expect: Inserts the reference normally, with no permission dialog.
 last_result:
   date: null
@@ -1287,13 +1357,13 @@ traces_to:
   - B-078 (no REQ — pen/host input robustness, not plugin behavior; same class
     as TC-038's B-036 trace)
 steps:
-  - do: With the pen selected as the drawing tool, press "Terms" and tap
-      Cancel with the pen.
+  - do: With the pen selected as the drawing tool, press "Terms" and tap Cancel with
+      the pen.
     expect: Leaves no mark on the page where the pen tapped.
   - do: Press "Terms" again and tap a term with the pen.
     expect: Inserts the reference and leaves no mark where the pen tapped.
-  - do: Press "Terms" → "Find orphans" (with at least one orphan) and tap an entry with the
-      pen.
+  - do: Press "Terms" → "Find orphans" (with at least one orphan) and tap an entry
+      with the pen.
     expect: Opens the entry's page and leaves no mark where the pen tapped.
   - do: Finger-tap a term to show its spotlight, then dismiss the spotlight with a
       pen tap.
@@ -1312,13 +1382,16 @@ last_result:
 ```yaml
 id: TC-047
 title: The plugin has one lasso button, Term Operations
-traces_to: [REQ-350]
+traces_to:
+  - REQ-350
 steps:
   - do: Lasso some handwriting and look at the lasso toolbar.
     expect: The plugin shows exactly one button, "Term Operations".
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
 ```
 
 ### TC-048 — A single applicable operation runs directly
@@ -1346,21 +1419,30 @@ verification:
 ```yaml
 id: TC-049
 title: Several operations show a choice; choosing runs it, closing changes nothing
-traces_to: [REQ-370, REQ-380, REQ-390]
+traces_to:
+  - REQ-370
+  - REQ-380
+  - REQ-390
 steps:
   - Pick a term with no definition; write some new ink next to it.
   - do: Lasso the term's ≝ marker together with the new ink, press "Term
       Operations".
-    expect: A pop-up lists "Redefine term", "Assign definition", "Find usages",
-      and Cancel.
+    expect: A pop-up lists "Redefine term", "Assign definition", "Find usages", and
+      Cancel.
   - do: Tap Cancel with the pen.
-    expect: The pop-up closes, nothing on the page changes, and no dot is left
-      where the pen tapped.
+    expect: The pop-up closes, nothing on the page changes, and no dot is left where
+      the pen tapped.
   - do: Repeat step 2, then choose "Find usages".
     expect: The term's usages list opens.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-050 — Which operations a selection offers
@@ -1404,21 +1486,30 @@ verification:
 ```yaml
 id: TC-052
 title: The plugin has one toolbar button, Terms, which opens the picker
-traces_to: [REQ-460, REQ-470, REQ-480, REQ-490]
+traces_to:
+  - REQ-460
+  - REQ-470
+  - REQ-480
+  - REQ-490
 steps:
   - do: In a note with defined terms, open the toolbar.
     expect: The plugin shows exactly one button, "Terms".
   - do: Press "Terms".
-    expect: The picker opens, listing the note's terms, with "Find orphans",
-      "Repair terms" and "Cancel" below the list.
-  - Cancel. Define terms until the picker no longer grows when opened (about
-    15).
+    expect: The picker opens, listing the note's terms, with "Find orphans", "Repair
+      terms" and "Cancel" below the list.
+  - Cancel. Define terms until the picker no longer grows when opened (about 15).
   - do: Press "Terms" and scroll the list to its end.
-    expect: The list scrolls inside its frame; "Find orphans", "Repair terms"
-      and "Cancel" stay inside the pop-up the whole time.
+    expect: The list scrolls inside its frame; "Find orphans", "Repair terms" and
+      "Cancel" stay inside the pop-up the whole time.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-053 — Find orphans and Repair terms from the picker
@@ -1426,11 +1517,13 @@ last_result:
 ```yaml
 id: TC-053
 title: The picker's Find orphans and Repair terms buttons run them
-traces_to: [REQ-480, REQ-490]
+traces_to:
+  - REQ-480
+  - REQ-490
 steps:
   - do: Press "Terms", then "Find orphans".
-    expect: The orphan list appears (or says none were found) — no "Busy —
-      please wait." in between.
+    expect: The orphan list appears (or says none were found) — no "Busy — please
+      wait." in between.
   - Close the list.
   - do: Press "Terms", then "Repair terms".
     expect: A message confirms the recheck has completed.
@@ -1444,12 +1537,71 @@ last_result:
 ```yaml
 id: TC-054
 title: With no terms, the picker still opens and says so
-traces_to: [REQ-500]
+traces_to:
+  - REQ-500
 steps:
   - do: In a new note with no terms, press "Terms".
-    expect: The picker opens and says no terms are defined, in place of the
-      list; "Find orphans", "Repair terms" and "Cancel" are there.
+    expect: The picker opens and says no terms are defined, in place of the list;
+      "Find orphans", "Repair terms" and "Cancel" are there.
 last_result:
   date: null
   checks: null
+```
+
+### TC-055 — Repair terms gives lost links back
+
+```yaml
+id: TC-055
+title: Repair terms gives references back their link and brings off-page ones back
+traces_to: [REQ-162, REQ-163]
+steps:
+  - Have a term with references on its own page and on another page.
+  - On the other page, remove one reference's link by hand (lasso the
+    reference, delete its link with the device's link tool) — its ink stays,
+    no underline.
+  - do: Press "Terms", then "Repair terms".
+    expect:
+      - The reference is underlined again.
+      - Tapping it goes to the term.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-056 — A redefine keeps references on the page
+
+```yaml
+id: TC-056
+title: A redefine keeps every reference on its page, where it was
+traces_to: [REQ-049]
+verification:
+  methods:
+    - {method: test, manual: TC-008}
+    - {method: test, automated: ["repeated redefines leave each reference where it is (no drift)", "REQ-049: a redefine never puts a reference past the page edge"]}
+  argument: Placement is the plugin's own maths (automated, against the edge
+    and over repeated redefines); TC-008 sees a redefine's references on the
+    tablet.
+```
+
+### TC-057 — Every link-writing path leaves working links
+
+```yaml
+id: TC-057
+title: Every operation that writes references leaves each with one working link
+traces_to: [REQ-022, REQ-046, REQ-340, REQ-162, REQ-163]
+verification:
+  methods:
+    - {method: test, manual: TC-003}
+    - {method: test, manual: TC-008}
+    - {method: test, manual: TC-022}
+    - {method: test, manual: TC-023}
+    - {method: test, manual: TC-031}
+    - {method: test, manual: TC-055}
+    - {method: test, automated: [test/actions/ref-links.test.ts]}
+    - {method: test, automated: ["only refLinks.ts builds reference links", "only strokeLink.ts creates link elements"]}
+    - {method: analysis, by: 'DECISIONS.md 2026-12-09 — Verification argument: one link writer'}
+  argument: All six paths write links through one writer (structure check);
+    its handling of every known tablet quirk is tested on each path
+    (automated grid); link writing depends on the tablet, so each path keeps
+    its own manual case.
 ```
