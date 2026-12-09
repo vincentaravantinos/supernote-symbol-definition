@@ -13,6 +13,7 @@
 | [B-063](BUGS/B-063.md)  | Bug  | Parked  | Ink stays disabled after dismissing a spotlight while a different app was in the foreground (closePluginView ruled out) |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
+| [B-089](BUGS/B-089.md)  | Bug  | Parked  | After a page insert/delete, the Terms list shows a term without its preview (TC-033)                             |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
@@ -26,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-060](CRS/CR-060.md) | CR   | Done   | Repair terms restores a term's missing preview |
 | [B-088](BUGS/B-088.md)  | Bug  | Fixed  | After inserting a page, tapping a reference on a later page gave no spotlight |
 | [CR-059](CRS/CR-059.md) | CR   | Done   | Tapping a usage/orphan in the list spotlights that reference on its page |
 | [CR-053](CRS/CR-053.md) | CR   | Done   | Test runner captures logcat and hands a failure straight to Claude |

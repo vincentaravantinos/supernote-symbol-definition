@@ -467,6 +467,8 @@ or the list of a term's usages (Find Usages).
 - **REQ-163**: Every reference lying partly or entirely outside its page
   is moved back onto it, by the smallest shift that brings it fully
   inside.
+- **REQ-164**: Every term still in the note shows its ink preview in the
+  Terms list afterwards.
 - **REQ-161**: A message confirms the recheck has completed.
 
 ## Persistence requirements

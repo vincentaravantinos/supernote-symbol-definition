@@ -1701,3 +1701,34 @@ one pixel→overlay conversion (`toOverlayRect`), shared by term and list.
 
 **Alternatives rejected**: one poll length for both (too slow to give up
 on dead links, or too short for jumps); a timed pause between checks.
+
+## 2026-12-09 — CR-060 Repair terms restores a missing preview
+
+**Decision**: Repair terms checks each term's preview by asking React
+Native to load it (`Image.getSize`; the SDK has no file-exists call). If
+it loads under the standard name, only the stored path is restored
+(silent). If not, the preview is captured again from the term's own ink
+on its page — jump there (view closed), lasso, capture, release — then
+back to the starting page.
+
+**Alternatives rejected**: re-capture every term's preview on every
+Repair (testable by hand on any note, but visits every term's page each
+time); restore the path only, never re-capture (leaves a lost file
+unrepaired). No landscape guard: Rename/Recover capture the same way
+without one.
+
+**Constraint**: `lassoElements` only works on the shown page; jumps need
+the view closed first (SDK_DOC.md §5–6).
+
+## 2026-12-09 — Verification argument: Repair terms previews
+
+Path-restore is tested on-device (TC-060). Re-capture can't be set up by
+hand (the image folder isn't reachable without root), so it rests on:
+the capture itself is the shared `captureLassoPreview` that Redefine uses
+(TC-008 checks the resulting preview); the jump is the shared
+`jumpToPageAndWait` that a result-list pick uses (TC-058); the decision logic
+(which terms, which page, back to start, lasso released) is covered by
+`test/actions/repair-previews.test.ts`; the structure check in
+`test/structure/shared-paths.test.ts` fails if Repair stops going through
+`repairPreviews` → `captureLassoPreview`.
+

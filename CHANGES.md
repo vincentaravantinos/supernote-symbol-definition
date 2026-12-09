@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Repair terms** now also gives a term its ink preview back in the
+  Terms list when it went missing.
 - Fixed: after inserting or deleting a page, tapping a reference on a
   later page could navigate without showing the spotlight.
 - Picking an entry in the Find usages or Find orphans list now also

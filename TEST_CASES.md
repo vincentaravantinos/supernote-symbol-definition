@@ -260,6 +260,7 @@ traces_to:
   - REQ-045
   - REQ-046
   - REQ-109
+  - REQ-020
 steps:
   - Pick a term with at least one reference on another page.
   - On the term's own page, erase the old ink by hand, leaving only the ≝ marker.
@@ -276,17 +277,11 @@ steps:
   - do: Visit the reference's page.
     expect: The reference on the other page also now shows the new ink, underlined
       to match its new size.
+  - do: Press "Terms".
+    expect: The term's preview shows the new ink only — no ≝ marker, no old ink.
 last_result:
-  date: 2026-12-08
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -906,6 +901,10 @@ steps:
 last_result:
   date: 2026-12-09
   checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
     - status: pass
       note: null
 ```
@@ -1629,6 +1628,59 @@ steps:
   - do: Press "Terms" → "Find orphans", tap an orphan's entry.
     expect: Its page opens, and the spotlight's window is around exactly that
       orphaned reference.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-059 — Repair terms gives every term its preview back
+
+```yaml
+id: TC-059
+title: Repair terms gives every term its preview back
+traces_to:
+  - REQ-164
+verification:
+  methods:
+    - {method: test, manual: TC-060}
+    - {method: test, manual: TC-008}
+    - {method: test, manual: TC-058}
+    - {method: test, automated: [repair-previews.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureLassoPreview"]}
+    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews"}
+  argument: Restoring a lost link to an existing image is tested by hand
+    (TC-060). A missing image can't be set up by hand; its capture is the
+    same one Redefine uses (TC-008 checks the preview), its page jump the
+    same one a result-list pick uses (TC-058), and the automated tests
+    cover which terms are captured, on which page, and the return to the
+    starting page; the structure check keeps Repair on those shared parts.
+```
+
+---
+
+### TC-060 — Repair terms brings back previews lost with the term list
+
+```yaml
+id: TC-060
+title: Repair terms brings back previews lost with the term list
+traces_to:
+  - REQ-164
+steps:
+  - Open a note with at least one term. Close it, and rename it in the file
+    manager.
+  - do: Open the renamed note and press "Terms".
+    expect:
+      - A message says the term list was rebuilt.
+      - After closing it, the terms are listed as text ("Term 1 · page N"),
+        not as ink previews.
+  - Close the list and go to a page holding no term.
+  - do: Press "Terms", then "Repair terms".
+    expect:
+      - A message confirms the recheck.
+      - You are still on the same page.
+  - do: Press "Terms".
+    expect: Every term shows its ink preview.
 last_result:
   date: null
   checks: null
