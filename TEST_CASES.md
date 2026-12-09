@@ -195,7 +195,7 @@ steps:
     expect: The tap shows the spotlight correctly.
   - By hand (native lasso, outside the plugin), move the definition's ink to a
     different spot.
-  - do: Press "Terms", then "Repair terms".
+  - do: Press "Repair Terms" in the sidebar.
     expect: Shows a message confirming the recheck completed.
   - do: Finger-tap the term again, then finger-tap the definition's old, now-empty
       spot.
@@ -206,8 +206,16 @@ steps:
         fine, not a failure.)
       - The second tap (old, empty spot) does nothing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -511,8 +519,10 @@ steps:
   - do: Tap a different term's own ink — one with no definition assigned.
     expect: Shows only the single name-rect window, no second empty window.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-08
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1355,7 +1365,7 @@ traces_to: [REQ-410, REQ-420, REQ-423, REQ-426, REQ-430, REQ-433, REQ-440]
 verification:
   methods:
     - {method: test, manual: TC-049}
-    - {method: test, automated: ["REQ-410: own ink without marker, nothing else → find usages only", "REQ-420: own ink + new ink, no marker → redefine, find usages", "REQ-423/426: marker + some of the own ink, no new ink → shrink-redefine, labelled", "REQ-420/430: marker + new ink → redefine, assign, find usages", "REQ-433: marker + part of the definition → assign, find usages", "REQ-440: marker alone, term with a definition → detach, find usages", "all of the own ink + marker, no new ink → nothing to redefine"]}
+    - {method: test, automated: ["REQ-410/423: own ink without marker, nothing else → keep-only redefine, find usages", "REQ-420: own ink + new ink, no marker → redefine, find usages", "REQ-423/426: marker + some of the own ink, no new ink → keep-only redefine, labelled", "REQ-423: a stroke erased by hand first, the rest + marker → keep-only redefine (B-083)", "REQ-420/430: marker + new ink → redefine, assign, find usages", "REQ-433: marker + part of the definition → assign, find usages", "REQ-440: marker alone, term with a definition → detach, find usages", "REQ-423: all of the own ink + marker, no new ink → keep-only redefine too"]}
     - {method: test, automated: ["index.js registers exactly one lasso-toolbar button (REQ-350)", "the choice pop-up is only opened with classify's operations"]}
     - {method: analysis, by: 'DECISIONS.md 2026-12-08 — Verification argument: Term Operations'}
   argument: The pop-up lists exactly what classify returns (structure check),

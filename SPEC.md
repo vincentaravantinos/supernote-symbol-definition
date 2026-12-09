@@ -37,10 +37,11 @@ here; which of them apply depends on what is lassoed.
 - **REQ-420**: If that selection also includes new ink — handwriting
   that is none of the term's marker, own ink or definition — redefining
   the term applies too.
-- **REQ-423**: If the selection includes some, but not all, of the
-  term's own ink, redefining the term applies too.
-- **REQ-426**: When redefining would only remove ink (REQ-423 without new
-  ink), its choice says so — e.g. "Redefine (remove unselected strokes)".
+- **REQ-423**: If the selection includes some or all of the term's own
+  ink and no new ink, redefining the term applies too — so that strokes
+  left out, or already erased by hand, are dropped from the term.
+- **REQ-426**: That choice (REQ-423) says it keeps only the selected
+  strokes — e.g. "Redefine (keep only selected strokes)".
 - **REQ-430**: If the selection includes the term's ≝ marker together
   with new ink, assigning a definition applies too.
 - **REQ-433**: If the selection includes the term's ≝ marker together

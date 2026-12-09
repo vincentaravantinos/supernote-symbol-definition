@@ -13,8 +13,9 @@
   now also opens in a note with no terms yet.
 - New: **Detach definition** — the definition's ink stays on the page as
   ordinary writing. No confirmation needed anymore.
-- Redefining a term by selecting only part of its ink is now labelled
-  "Redefine (remove unselected strokes)".
+- To shrink a term, select the strokes to keep (with or without erasing
+  the others by hand first) and choose "Redefine (keep only selected
+  strokes)".
 - **Find Orphans** and **Find Usages** now show their results in a pop-up
   list instead of adding a report page to your note. Each entry shows the
   reference with the writing around it; tap it to go to that page.

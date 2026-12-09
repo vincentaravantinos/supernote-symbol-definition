@@ -21,6 +21,7 @@
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-057](CRS/CR-057.md) | CR   | Logged  | Wait for just-written ink wherever the current page is read back right after a write (B-084 follow-up) |
 | [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
+| [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 
 ---
 
@@ -28,6 +29,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-083](BUGS/B-083.md)  | Bug  | Fixed  | Shrinking a term after erasing strokes by hand offered no redefine |
 | [B-084](BUGS/B-084.md)  | Bug  | Fixed  | After a redefine, one reference got the new ink but no link (TC-031) |
 | [B-074](BUGS/B-074.md)  | Bug  | Fixed  | Freshly inserted reference sometimes had no link (same cause as B-084) |
 | [B-082](BUGS/B-082.md)  | Bug  | Fixed  | With many terms, the Terms picker's buttons spilled out of the pop-up |
