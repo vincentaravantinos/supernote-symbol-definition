@@ -13,13 +13,13 @@
 | [B-063](BUGS/B-063.md)  | Bug  | Parked  | Ink stays disabled after dismissing a spotlight while a different app was in the foreground (closePluginView ruled out) |
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
-| [B-074](BUGS/B-074.md)  | Bug  | Parked  | Freshly inserted reference sometimes has no Link — not reliably reproducible, Repair Terms fixes it after the fact |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-045](CRS/CR-045.md) | CR   | Logged  | Reference-link rebuilds delete-before-insert, unlike every ink mutation — deliberately deferred to after v1.0.0 ships |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
+| [CR-057](CRS/CR-057.md) | CR   | Logged  | Wait for just-written ink wherever the current page is read back right after a write (B-084 follow-up) |
 | [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
 
 ---
@@ -28,6 +28,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-084](BUGS/B-084.md)  | Bug  | Fixed  | After a redefine, one reference got the new ink but no link (TC-031) |
+| [B-074](BUGS/B-074.md)  | Bug  | Fixed  | Freshly inserted reference sometimes had no link (same cause as B-084) |
 | [B-082](BUGS/B-082.md)  | Bug  | Fixed  | With many terms, the Terms picker's buttons spilled out of the pop-up |
 | [B-081](BUGS/B-081.md)  | Bug  | Closed | The term picker scrolls the wrong way — not a bug (same as native lists) |
 | [CR-055](CRS/CR-055.md) | CR   | Done   | One "Terms" toolbar button: the picker, with Find orphans and Repair terms |

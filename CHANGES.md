@@ -23,6 +23,9 @@
   reference or redefining a term updates the lists automatically.
 - Report pages created by earlier versions are left untouched — delete
   them by hand if you no longer need them.
+- Fixed: a reference on the page you're on could end up without its
+  underline and tap-to-jump — after inserting it, or after redefining its
+  term.
 - Fixed: on some references the ⚠ orphan marker appeared above and to
   the right of the reference instead of next to it, and tapping such a
   reference didn't respond. Markers already placed in the wrong spot stay

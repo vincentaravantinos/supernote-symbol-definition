@@ -8,7 +8,7 @@ import {
   buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
 } from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage, getElements} from './resolve';
+import {resolveSymbolElementsOnPage, getElements, getElementsUntil} from './resolve';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {cacheRefRect, invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
@@ -282,7 +282,13 @@ async function updateRefsOnPage(
   if (refPage === currentPage) {
     await PluginCommAPI.reloadFile();
   }
-  const postRes: any = await getElements(filePath, refPage);
+  // B-084: the read can land mid-reload and come back empty — wait until
+  // every rebuilt reference's new strokes are visible.
+  const allRebuiltFound = (els: any[]) => perRef.every(info => els.some(el => {
+    const tag = parseTag(el?.userData);
+    return (tag.kind === 'ref' || tag.kind === 'refpad') && tag.id === symbolId && tag.refId === info.refId;
+  }));
+  const postRes: any = await getElementsUntil(filePath, refPage, allRebuiltFound);
   const postEls: any[] = postRes?.success ? (postRes.result ?? []) : [];
   const postParsed = postEls.map(el => ({el, numInPage: el.numInPage as number, tag: parseTag(el?.userData)}));
 

@@ -85,7 +85,7 @@ export async function insertReferenceAction(
 
   // 9. Reload so the cache reflects the new strokes, then find their numInPage.
   await PluginCommAPI.reloadFile();
-  const inserted = await resolveRefInstanceOnPage(filePath, currentPage, sym.id, refId);
+  const inserted = await resolveRefInstanceOnPage(filePath, currentPage, sym.id, refId, {waitForStrokes: true});
   const controlNums = inserted.map(te => te.numInPage);
 
   // 10. Insert stroke link (underline + tap-to-jump to def page).

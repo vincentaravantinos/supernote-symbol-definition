@@ -58,6 +58,7 @@ export const world = {
   lasso: [] as any[],                     // what getLassoElements returns
   // FAULTS (documented SDK quirks, SDK_DOC.md)
   failNextReads: 0,                       // getElements returns success:false
+  emptyNextReads: 0,                      // getElements returns success with [] (read mid-reload, B-084)
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
   dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
   // Call log: every SDK call, for order/absence assertions.
@@ -75,6 +76,7 @@ export const world = {
     this.requestAnswer = 1;
     this.lasso = [];
     this.failNextReads = 0;
+    this.emptyNextReads = 0;
     this.dropNextWrites = 0;
     this.dropNextDeletes = 0;
     this.calls = [];
@@ -119,6 +121,7 @@ export const PluginFileAPI = {
   async getElements(page: number, path: string) {
     log(`getElements:${page}`);
     if (world.failNextReads > 0) { world.failNextReads--; return fail('read failed (injected)'); }
+    if (world.emptyNextReads > 0) { world.emptyNextReads--; return ok([]); }
     const n = world.notes.get(path);
     if (!n || !n.pages[page]) return fail('no such page');
     return ok(n.pages[page].map(clone));
