@@ -1,4 +1,5 @@
 import {PixelRatio} from 'react-native';
+import {reloadNote} from './reload';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
@@ -185,7 +186,7 @@ export async function navigateToDefinition(filePath: string, defPage: number): P
     try { await PluginManager.showPluginView(); } catch {}
   }
   console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
   // One-time cleanup of any leftover GEO highlight from before CR-018 —
   // nothing writes one going forward, so this only ever matters once per
   // page, for notes that already had a stale one from an older build.

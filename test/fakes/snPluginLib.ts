@@ -64,6 +64,7 @@ export const world = {
   writtenSinceRead: new Set<number>(),
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
   dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
+  hangNextReloads: 0,                     // reloadFile never resolves (B-086)
   // Pages deleted from since the last saveCurrentNote: an insert there lands
   // nothing, though it reports success (B-079, FEEDBACK.md: saving between
   // the delete and the insert fixes it).
@@ -87,6 +88,7 @@ export const world = {
     this.writtenSinceRead = new Set<number>();
     this.dropNextWrites = 0;
     this.dropNextDeletes = 0;
+    this.hangNextReloads = 0;
     this.unflushedDeletes = new Set<number>();
     this.calls = [];
   },
@@ -203,7 +205,8 @@ export const PluginCommAPI = {
   async getCurrentFilePath() { log('getCurrentFilePath'); return ok(world.currentFile); },
   async getCurrentPageNum() { log('getCurrentPageNum'); return ok(world.currentPage); },
   async jumpToPage(page: number) { log(`jumpToPage:${page}`); world.currentPage = page; return ok(true); },
-  async reloadFile() { log('reloadFile'); return ok(); },
+  // B-086: reloadFile can hang forever (never resolves).
+  async reloadFile() { log('reloadFile'); if (world.hangNextReloads > 0) { world.hangNextReloads--; return new Promise(() => {}); } return ok(); },
   async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
   async lassoElements(_rect: any) { log('lassoElements'); return ok(true); },
   async setLassoBoxState(_s: number) { log('setLassoBoxState'); return ok(); },

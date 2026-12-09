@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
@@ -84,7 +85,7 @@ export async function insertReferenceAction(
   }
 
   // 9. Reload so the cache reflects the new strokes, then find their numInPage.
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   // 10. Link it (underline + tap-to-jump) — CR-058: the shared writer.
   await linkReferences(filePath, currentPage, [{symbolId: sym.id, refId, destPage: sym.defPage}]);
@@ -93,7 +94,7 @@ export async function insertReferenceAction(
   forgetUsages(filePath, sym.id); // CR-001: next Find Usages rescans
 
   // 12. Final reload so link + strokes all render.
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   // 13. Warm the ref-rect cache for the primary go-to-def path (finger tap).
   if (bbox) {

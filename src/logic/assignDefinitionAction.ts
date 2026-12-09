@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG} from '../constants';
 import {buildDefContentTag} from '../utils/tags';
 import {serializeStroke, buildStroke, getPageSizeOrDefault} from '../utils/elementSerializer';
@@ -86,7 +87,7 @@ export async function assignDefinitionAction(
     await PluginFileAPI.deleteElements(filePath, page, contentStrokes.map(el => el.numInPage as number));
   }
 
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   console.log(`${LOG} assignDefinitionAction: id=${symbolId} page=${page} newStrokes=${newEls.length} unassign=${newEls.length === 0}`);
   return null;

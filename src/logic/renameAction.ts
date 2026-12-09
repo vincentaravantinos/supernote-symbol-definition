@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {SerializedStroke, SymbolTable, RefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/tags';
@@ -166,7 +167,7 @@ export async function renameAction(
 
   await upsertSymbol(filePath, {...sym, previewPath});
 
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   // [B-027] correlates with the parked native-crash investigation — a
   // crash recurring shortly after this line narrows the trigger to this
@@ -298,6 +299,10 @@ async function updateRefsOnPage(
   // instead — see DECISIONS.md/SDK_DOC.md: it fails with the same error
   // 502 "Invalid element index for the link" as modifyElements does when
   // a stroke-link and strokes are batched together, confirmed on-device.)
+  // Save before writing: the term's old ink may just have been deleted from
+  // this very page (refs on the term's own page), and an insert right after
+  // an unsaved delete can land nothing (B-079) — the reference would vanish.
+  await PluginNoteAPI.saveCurrentNote();
   const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, allNewRefEls);
   if (!insRes?.success) {
     console.error(`${LOG} updateRefsOnPage: insertElements failed page=${refPage}`, insRes);
@@ -308,7 +313,7 @@ async function updateRefsOnPage(
   // G. Link every reference on this page — CR-058: the shared writer
   // (saves after the delete above, waits for the new strokes, verifies).
   if (refPage === currentPage) {
-    await PluginCommAPI.reloadFile(); // immediate visual refresh on this page
+    await reloadNote(); // immediate visual refresh on this page
   }
   await linkReferences(filePath, refPage, perRef.map(info => ({symbolId, refId: info.refId, destPage: defPage})));
 

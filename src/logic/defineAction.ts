@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {
@@ -82,7 +83,7 @@ export async function defineAction(
   await upsertSymbol(filePath, {id, defPage: page, refs: [], previewPath});
 
   // 10. Reload so thickened strokes render.
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   // [B-027] correlates with the parked native-crash investigation — a
   // crash recurring shortly after this line narrows the trigger to this

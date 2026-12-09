@@ -103,6 +103,14 @@ export async function expectEveryReferenceLinked(): Promise<void> {
       if (links[0].link.destPage !== defPage) problems.push(`page ${page} ${k}: link to ${links[0].link.destPage}, term on ${defPage}`);
     }
   });
+  // …and no reference has vanished: every one the term records still has
+  // its strokes on its page (otherwise the checks above pass vacuously).
+  for (const sym of table.symbols) {
+    for (const ref of sym.refs) {
+      const has = world.note().pages[ref.page]?.some((e: any) => { const t = parseTag(e.userData); return t.kind === 'ref' && t.id === sym.id && t.refId === ref.refId; });
+      if (!has) problems.push(`page ${ref.page} ${sym.id}:${ref.refId}: reference vanished`);
+    }
+  }
   expect(problems).toEqual([]);
 }
 

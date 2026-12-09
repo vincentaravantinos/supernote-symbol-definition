@@ -21,3 +21,9 @@ test('only refLinks.ts builds reference links', () => {
 test('only strokeLink.ts creates link elements', () => {
   expect(uses(/createElement\(ELEMENT_TYPES\.LINK\)/)).toEqual(['src/utils/strokeLink.ts']);
 });
+
+// B-086: reloadFile can hang forever — every call goes through reloadNote's
+// time limit.
+test('only reload.ts calls reloadFile', () => {
+  expect(uses(/PluginCommAPI\.reloadFile\(/)).toEqual(['src/logic/reload.ts']);
+});

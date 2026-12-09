@@ -1,6 +1,6 @@
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r25';
+export const BUILD_TAG = 's1r26';
 
 // CR-054: the plugin's only lasso-toolbar button (type 2) — define,
 // redefine, assign/detach a definition, recover, find usages (REQ-350).

@@ -179,3 +179,14 @@ test('the writer saves after inserting links, so the tablet shows them on every 
   expect(lastInsert).toBeGreaterThan(-1);
   expect(world.calls.indexOf('saveCurrentNote', lastInsert)).toBeGreaterThan(lastInsert);
 });
+
+// B-086: reloadFile can hang forever; a redefine must still finish.
+test('a redefine finishes even when the tablet never returns from a reload', async () => {
+  const {setReloadTimeoutMs} = require('../../src/logic/reload');
+  setReloadTimeoutMs(50);
+  world.hangNextReloads = 99;
+  await redefine();
+  setReloadTimeoutMs(5000);
+  expect(getPickerState().mode).toBe('idle');
+  await expectEveryReferenceLinked();
+}, 60000);

@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG} from '../constants';
 import {OrphanRefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
@@ -126,7 +127,7 @@ export async function recoverOrphanAction(
   // cache moments before this insert, so without this call the tap-on-def
   // spotlight would never fire for the recovered symbol.
   invalidatePage(page);
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   // 7. Capture a preview PNG of the new definition (same pattern as
   // defineAction/renameAction — works here because the new definition is
@@ -161,7 +162,7 @@ export async function recoverOrphanAction(
     previewPath,
   });
 
-  await PluginCommAPI.reloadFile();
+  await reloadNote();
 
   forgetOrphanGroup(filePath, symbolId); // CR-001: resolved by the plugin itself
   console.log(`${LOG} recoverOrphanAction: recovered id=${symbolId} defPage=${page} refs=${group.refs.length}`);

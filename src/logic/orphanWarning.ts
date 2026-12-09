@@ -1,4 +1,5 @@
 import {PluginFileAPI, PluginCommAPI} from 'sn-plugin-lib';
+import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES, TAG_DEF, TAG_REF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize} from '../model/types';
 import {parseTag, buildWarnTag} from '../utils/tags';
@@ -110,7 +111,7 @@ export async function checkOrphanedRefs(
   }
 
   if (inserted > 0) {
-    await PluginCommAPI.reloadFile();
+    await reloadNote();
     console.log(`${LOG} checkOrphanedRefs: placed ${inserted} warning(s) on page=${page}`);
   }
 }
@@ -162,7 +163,7 @@ export async function markOrphanInstance(
 
   const ok = await insertWarnText(filePath, page, symbolId, refId, strokes, pageSize, existingWarnPositions);
   if (ok) {
-    await PluginCommAPI.reloadFile();
+    await reloadNote();
     console.log(`${LOG} markOrphanInstance: placed warning for ${symbolId}:${refId} on page=${page}`);
   }
 }
