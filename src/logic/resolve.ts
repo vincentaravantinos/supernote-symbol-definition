@@ -116,17 +116,12 @@ export async function resolveRefInstanceOnPage(
   page: number,
   symbolId: string,
   refId: string,
-  // waitForStrokes: the strokes were just inserted, so "none found" means
-  // the read came too early (B-084/B-074) — retry via getElementsUntil.
-  opts: {waitForStrokes?: boolean; delayMs?: number} = {},
 ): Promise<TaggedElement[]> {
   const isMine = (el: any) => {
     const tag = parseTag(el?.userData);
     return (tag.kind === 'ref' || tag.kind === 'refpad') && tag.id === symbolId && tag.refId === refId;
   };
-  const res: any = opts.waitForStrokes
-    ? await getElementsUntil(filePath, page, els => els.some(isMine), undefined, opts.delayMs)
-    : await getElements(filePath, page);
+  const res: any = await getElements(filePath, page);
   if (!res?.success) return [];
   const elements: any[] = res.result ?? [];
   const out: TaggedElement[] = [];

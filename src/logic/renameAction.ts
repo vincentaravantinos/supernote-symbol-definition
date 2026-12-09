@@ -8,8 +8,9 @@ import {
   buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
 } from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage, getElements, getElementsUntil} from './resolve';
-import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {resolveSymbolElementsOnPage, getElements} from './resolve';
+import {linkReferences} from './refLinks';
+import {shiftIntoPage} from '../utils/placement';
 import {cacheRefRect, invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {forgetUsages} from './resultLists';
@@ -175,6 +176,25 @@ export async function renameAction(
   return null;
 }
 
+// REQ-163 (CR-058): Repair terms rebuilds references lying off the page —
+// a fresh copy of the term's current ink at the same place, kept on the
+// page (REQ-049) and linked, as a redefine does. Nothing is lost: the copy
+// looks the same.
+export async function rebuildReferences(
+  filePath: string,
+  refPage: number,
+  currentPage: number,
+  defPage: number,
+  symbolId: string,
+  refIds: string[],
+): Promise<void> {
+  const own = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm']);
+  const strokes = (await Promise.all(own.map(te => serializeStroke(te.el)))).filter((x): x is NonNullable<typeof x> => x !== null);
+  if (strokes.length === 0) return;
+  console.warn(`${LOG} rebuildReferences: page=${refPage} refs=${refIds.join(',')}`);
+  await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refIds.map(refId => ({page: refPage, refId})), strokes, 1, 1);
+}
+
 // Replace every reference instance on one page with the new ink at each
 // ref's own old position (CR-007 round 2: batches all refs sharing a page
 // into one insert/delete/link-insert round trip each, instead of one set
@@ -225,17 +245,27 @@ async function updateRefsOnPage(
     }
     const oldLinkTagged = parsed.filter(te => te.tag.kind === 'reflink' && te.tag.id === symbolId && te.tag.refId === ref.refId);
 
-    // C. Get old ref bbox for placement.
+    // C. Get old ref bbox for placement — its ink only: the padding dot sits
+    // past the ink, so anchoring on it shifted the reference by the dot's
+    // offset on every redefine (B-085: references drifted off the page).
+    const oldInk = oldTagged.some(te => te.tag.kind === 'ref') ? oldTagged.filter(te => te.tag.kind === 'ref') : oldTagged;
     const oldSerialized = (
-      await Promise.all(oldTagged.map(te => serializeStroke(te.el)))
+      await Promise.all(oldInk.map(te => serializeStroke(te.el)))
     ).filter((s): s is NonNullable<typeof s> => s !== null);
     const oldRefBbox = strokesBoundingBoxEMR(oldSerialized, refPageSize);
 
-    // D. Compute this ref's own placement delta.
-    const emrDelta =
+    // D. Compute this ref's own placement delta — kept on the page (REQ-049).
+    let emrDelta =
       newBboxOnRef && oldRefBbox
         ? {x: oldRefBbox.minX - newBboxOnRef.minX, y: oldRefBbox.minY - newBboxOnRef.minY}
         : {x: 0, y: 0};
+    if (newBboxOnRef) {
+      const fit = shiftIntoPage({
+        minX: newBboxOnRef.minX + emrDelta.x, minY: newBboxOnRef.minY + emrDelta.y,
+        maxX: newBboxOnRef.maxX + emrDelta.x, maxY: newBboxOnRef.maxY + emrDelta.y,
+      }, {maxX: refMaxX, maxY: refMaxY});
+      emrDelta = {x: emrDelta.x + fit.x, y: emrDelta.y + fit.y};
+    }
 
     // E. Build this ref's new strokes, collected into the shared batch.
     const refTag = buildRefTag(symbolId, ref.refId);
@@ -275,43 +305,12 @@ async function updateRefsOnPage(
   }
   await PluginFileAPI.deleteElements(filePath, refPage, allOldNums);
 
-  // G. Rebuild the stroke link for every reference, regardless of page
-  // (B-024 — this used to be same-page only). reloadFile() is only needed
-  // here for the same-page case's immediate visual refresh; reading back
-  // the just-inserted strokes' numInPage below doesn't depend on it.
+  // G. Link every reference on this page — CR-058: the shared writer
+  // (saves after the delete above, waits for the new strokes, verifies).
   if (refPage === currentPage) {
-    await PluginCommAPI.reloadFile();
+    await PluginCommAPI.reloadFile(); // immediate visual refresh on this page
   }
-  // B-084: the read can land mid-reload and come back empty — wait until
-  // every rebuilt reference's new strokes are visible.
-  const allRebuiltFound = (els: any[]) => perRef.every(info => els.some(el => {
-    const tag = parseTag(el?.userData);
-    return (tag.kind === 'ref' || tag.kind === 'refpad') && tag.id === symbolId && tag.refId === info.refId;
-  }));
-  const postRes: any = await getElementsUntil(filePath, refPage, allRebuiltFound);
-  const postEls: any[] = postRes?.success ? (postRes.result ?? []) : [];
-  const postParsed = postEls.map(el => ({el, numInPage: el.numInPage as number, tag: parseTag(el?.userData)}));
-
-  const allLinkEls: any[] = [];
-  for (const info of perRef) {
-    const controlNums = postParsed
-      .filter(te => (te.tag.kind === 'ref' || te.tag.kind === 'refpad') && te.tag.id === symbolId && te.tag.refId === info.refId)
-      .map(te => te.numInPage);
-    if (controlNums.length > 0) {
-      const linkEl = await buildStrokeLinkEl(filePath, refPage, defPage, controlNums, symbolId, info.refId);
-      if (linkEl) allLinkEls.push(linkEl);
-    } else {
-      console.warn(`${LOG} updateRefsOnPage: inserted strokes not found for link refId=${info.refId}`);
-    }
-  }
-  if (allLinkEls.length > 0) {
-    // Not gated on .success: unreliable for stroke links specifically —
-    // can report failure/null even when it actually succeeded and
-    // rendered (SDK_DOC.md). Logged unconditionally so there's still a
-    // trace of the attempt without false-positive "failed" claims.
-    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, allLinkEls);
-    console.log(`${LOG} updateRefsOnPage: link insertElements settled`, linkInsRes);
-  }
+  await linkReferences(filePath, refPage, perRef.map(info => ({symbolId, refId: info.refId, destPage: defPage})));
 
   // H. Invalidate + re-warm refRectCache for every ref on this page.
   invalidatePage(refPage);

@@ -59,8 +59,15 @@ export const world = {
   // FAULTS (documented SDK quirks, SDK_DOC.md)
   failNextReads: 0,                       // getElements returns success:false
   emptyNextReads: 0,                      // getElements returns success with [] (read mid-reload, B-084)
+  // …but only as it happens on the tablet: a read of the current page right
+  // after a write to it (B-084: "only the current page, only right after a write").
+  writtenSinceRead: new Set<number>(),
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
   dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
+  // Pages deleted from since the last saveCurrentNote: an insert there lands
+  // nothing, though it reports success (B-079, FEEDBACK.md: saving between
+  // the delete and the insert fixes it).
+  unflushedDeletes: new Set<number>(),
   // Call log: every SDK call, for order/absence assertions.
   calls: [] as string[],
 
@@ -77,8 +84,10 @@ export const world = {
     this.lasso = [];
     this.failNextReads = 0;
     this.emptyNextReads = 0;
+    this.writtenSinceRead = new Set<number>();
     this.dropNextWrites = 0;
     this.dropNextDeletes = 0;
+    this.unflushedDeletes = new Set<number>();
     this.calls = [];
   },
 
@@ -103,7 +112,7 @@ world.reset();
 
 function log(name: string): void { world.calls.push(name); }
 
-function insert(path: string, page: number, els: any[]): any[] {
+export function insert(path: string, page: number, els: any[]): any[] {
   const p = world.note(path).pages[page];
   // numInPage: next free number on the page, never reused or renumbered
   // (assumption: B-077 logs showed links' controlTrailNums still matching
@@ -121,7 +130,10 @@ export const PluginFileAPI = {
   async getElements(page: number, path: string) {
     log(`getElements:${page}`);
     if (world.failNextReads > 0) { world.failNextReads--; return fail('read failed (injected)'); }
-    if (world.emptyNextReads > 0) { world.emptyNextReads--; return ok([]); }
+    // The reload lasts while there are empty reads left to give.
+    const midReload = page === world.currentPage && world.writtenSinceRead.has(page);
+    if (midReload && world.emptyNextReads > 0) { world.emptyNextReads--; return ok([]); }
+    world.writtenSinceRead.delete(page);
     const n = world.notes.get(path);
     if (!n || !n.pages[page]) return fail('no such page');
     return ok(n.pages[page].map(clone));
@@ -132,11 +144,26 @@ export const PluginFileAPI = {
     // A stroke belongs to at most one link: a link over strokes another link
     // on the page already covers is refused, nothing inserted (B-079 logcat:
     // code 513 "already occupied by another link or title").
+    // After a delete on this page, a link isn't accepted until the note is
+    // saved (B-085 logcat: 502 "Invalid element index for the link.
+    // Corresponding element not found").
+    // A link over strokes lying entirely off the page is refused (B-085:
+    // a reference 270–440 px past the right edge, 502 on every attempt).
+    const offPage = (n: number) => {
+      const st = world.note(path).pages[page].find((e: any) => e.numInPage === n);
+      const pts = st?.stroke?.points?._data ?? [];
+      return pts.length > 0 && pts.every((q: any) => q.x < 0 || q.y < 0 || q.x > PAGE_EMR.maxX || q.y > PAGE_EMR.maxY);
+    };
+    if (els.some(el => { const c = el.link?.controlTrailNums ?? []; return c.length > 0 && c.every(offPage); })) {
+      return {success: false, error: {code: 502, message: 'Invalid element index for the link. Corresponding element not found. Cannot call the API!'}};
+    }
+    if (world.unflushedDeletes.has(page)) return ok();
     const taken = new Set(world.note(path).pages[page].flatMap((e: any) => e.link?.controlTrailNums ?? []));
     if (els.some(el => (el.link?.controlTrailNums ?? []).some((n: number) => taken.has(n)))) {
       return {success: false, error: {code: 513, message: 'The strokes referenced by this link are already occupied by another link or title, so related APIs cannot be called.'}};
     }
     insert(path, page, els);
+    world.writtenSinceRead.add(page);
     return ok();
   },
   async deleteElements(path: string, page: number, nums: number[]) {
@@ -144,6 +171,8 @@ export const PluginFileAPI = {
     if (world.dropNextDeletes > 0) { world.dropNextDeletes--; return ok(); }
     const p = world.note(path).pages[page];
     world.note(path).pages[page] = p.filter(e => !nums.includes(e.numInPage));
+    world.unflushedDeletes.add(page);
+    world.writtenSinceRead.add(page);
     return ok();
   },
   async modifyElements(path: string, page: number, els: any[]) {
@@ -194,7 +223,7 @@ export const PluginManager = {
 };
 
 export const PluginNoteAPI = {
-  async saveCurrentNote() { log('saveCurrentNote'); return ok(); },
+  async saveCurrentNote() { log('saveCurrentNote'); world.unflushedDeletes.clear(); return ok(); },
 };
 
 export const PointUtils = {

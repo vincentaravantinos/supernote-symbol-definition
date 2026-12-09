@@ -4,10 +4,10 @@ import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {addRef} from './symbolTable';
-import {resolveSymbolElementsOnPage, resolveRefInstanceOnPage} from './resolve';
+import {resolveSymbolElementsOnPage} from './resolve';
 import {showBusy} from './pickerBridge';
 import {cacheRefRect} from './refRectCache';
-import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {linkReferences} from './refLinks';
 import {forgetUsages} from './resultLists';
 
 // CR-055: inserts a reference to the term chosen in the Terms picker (the
@@ -68,7 +68,7 @@ export async function insertReferenceAction(
 
   // CR-041/CR-042: widen the reference's underline a little — see
   // buildRefPaddingDotEl (elementSerializer.ts) for why and how. Tagged
-  // TD_REFPAD, not TD_REF (B-072) — resolveRefInstanceOnPage below still
+  // TD_REFPAD, not TD_REF (B-072) — the link writer below still
   // picks it up for controlTrailNums, but it's excluded from anything that
   // treats "this reference's own ink" as the term's own identity (recovery).
   if (bbox) {
@@ -85,22 +85,9 @@ export async function insertReferenceAction(
 
   // 9. Reload so the cache reflects the new strokes, then find their numInPage.
   await PluginCommAPI.reloadFile();
-  const inserted = await resolveRefInstanceOnPage(filePath, currentPage, sym.id, refId, {waitForStrokes: true});
-  const controlNums = inserted.map(te => te.numInPage);
 
-  // 10. Insert stroke link (underline + tap-to-jump to def page).
-  if (controlNums.length > 0) {
-    const linkEl = await buildStrokeLinkEl(filePath, currentPage, sym.defPage, controlNums, sym.id, refId);
-    if (linkEl) {
-      // Not gated on .success — unreliable for stroke links specifically
-      // (SDK_DOC.md). Logged unconditionally for a diagnostic trail
-      // without false-positive "failed" claims.
-      const linkInsRes: any = await PluginFileAPI.insertElements(filePath, currentPage, [linkEl]);
-      console.log(`${LOG} useSymbolAction: link insertElements settled`, linkInsRes);
-    }
-  } else {
-    console.warn(`${LOG} useSymbolAction: could not find inserted strokes — link skipped`);
-  }
+  // 10. Link it (underline + tap-to-jump) — CR-058: the shared writer.
+  await linkReferences(filePath, currentPage, [{symbolId: sym.id, refId, destPage: sym.defPage}]);
 
   await addRef(filePath, sym.id, {page: currentPage, refId});
   forgetUsages(filePath, sym.id); // CR-001: next Find Usages rescans

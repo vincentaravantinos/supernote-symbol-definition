@@ -3,7 +3,7 @@ import {LOG, SCHEMA_V, TAG_DEF, TAG_DEFMARK, TAG_REF} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
 import {parseTag, buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
-import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {linkReferences} from './refLinks';
 import {updateBusyText} from './pickerBridge';
 import {getElements} from './resolve';
 
@@ -427,22 +427,11 @@ async function disambiguateDuplicateRef(
   }
 
   // B-060: rebuild the link rather than relabeling it in place — a
-  // copy-pasted duplicate's controlTrailNums-derived geometry isn't
-  // trustworthy (native's copy-paste doesn't reliably relocate it), and
-  // modifyElements is only proven here for userData edits, not link
-  // geometry (same reasoning as repairMovedDefinitionLink above).
-  const delRes: any = await PluginFileAPI.deleteElements(filePath, page, [linkEl.numInPage]);
-  if (!delRes?.success) {
-    console.error(`${LOG} disambiguateDuplicateRef: link delete failed for ${symbolId} on page=${page}`, delRes);
-    return null;
-  }
-  const newLinkEl = await buildStrokeLinkEl(filePath, page, defPage, controlNums, symbolId, newRefId);
-  if (!newLinkEl) return null;
-  const insRes: any = await PluginFileAPI.insertElements(filePath, page, [newLinkEl]);
-  if (!insRes?.success) {
-    console.error(`${LOG} disambiguateDuplicateRef: link insert failed for ${symbolId} on page=${page}`, insRes);
-    return null;
-  }
+  // copy-pasted duplicate's link geometry isn't trustworthy. CR-058: the
+  // shared writer replaces the old link (it covers these strokes) with one
+  // tagged for the new identity.
+  const failed = await linkReferences(filePath, page, [{symbolId, refId: newRefId, destPage: defPage}]);
+  if (failed.length > 0) return null;
 
   console.warn(`${LOG} disambiguateDuplicateRef: split duplicate ref for ${symbolId} on page=${page} → new refId=${newRefId}`);
   return {page, refId: newRefId};
@@ -469,27 +458,14 @@ export async function repairMovedDefinitionLink(
   newDefPage: number,
   pageEls: any[],
 ): Promise<boolean> {
-  const reflinkEl = pageEls.find(el => {
+  const hasLink = pageEls.some(el => {
     const t = parseTag(el?.userData);
     return t.kind === 'reflink' && t.id === symbolId && t.refId === refId;
   });
-  const controlNums: number[] | undefined = reflinkEl?.link?.controlTrailNums;
-  if (!reflinkEl || !controlNums) return false;
-
-  const delRes: any = await PluginFileAPI.deleteElements(filePath, refPage, [reflinkEl.numInPage]);
-  if (!delRes?.success) {
-    console.error(`${LOG} repairMovedDefinitionLink: delete failed for ${symbolId}:${refId} on page=${refPage}`, delRes);
-    return false;
-  }
-
-  const newLinkEl = await buildStrokeLinkEl(filePath, refPage, newDefPage, controlNums, symbolId, refId);
-  if (!newLinkEl) return false;
-  const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, [newLinkEl]);
-  if (!insRes?.success) {
-    console.error(`${LOG} repairMovedDefinitionLink: insert failed for ${symbolId}:${refId} on page=${refPage}`, insRes);
-    return false;
-  }
-
+  if (!hasLink) return false;
+  // CR-058: the shared writer replaces the stale link.
+  const failed = await linkReferences(filePath, refPage, [{symbolId, refId, destPage: newDefPage}]);
+  if (failed.length > 0) return false;
   console.warn(`${LOG} repairMovedDefinitionLink: repaired ${symbolId}:${refId} on page=${refPage} → defPage=${newDefPage}`);
   return true;
 }

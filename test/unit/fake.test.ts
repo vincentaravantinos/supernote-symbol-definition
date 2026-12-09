@@ -23,3 +23,16 @@ test('jumpToPage moves the current page', async () => {
   await PluginCommAPI.jumpToPage(2);
   expect(((await PluginCommAPI.getCurrentPageNum()) as any).result).toBe(2);
 });
+
+test('after a delete, an insert on that page lands nothing until the note is saved (B-079)', async () => {
+  world.note();
+  const old = world.addStroke(1, [{x: 50, y: 60}]);
+  await PluginFileAPI.deleteElements(world.currentFile, 1, [old.numInPage]);
+  const el = {type: 0, userData: 'TD_REF:a:b', stroke: {points: {_data: [{x: 1, y: 1}]}, pressures: {_data: [1000]}}};
+  expect(((await PluginFileAPI.insertElements(world.currentFile, 1, [el])) as any).success).toBe(true);
+  expect(world.note().pages[1]).toHaveLength(0);
+  const {PluginNoteAPI} = require('../fakes/snPluginLib');
+  await PluginNoteAPI.saveCurrentNote();
+  await PluginFileAPI.insertElements(world.currentFile, 1, [el]);
+  expect(world.note().pages[1]).toHaveLength(1);
+});

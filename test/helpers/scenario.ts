@@ -76,3 +76,54 @@ export function termLinks(page: number, symbolId: string): Array<{refId: string;
     .filter(({t}: any) => t.kind === 'reflink' && t.id === symbolId)
     .map(({e, t}: any) => ({refId: t.refId, destPage: e.link.destPage}));
 }
+
+// CR-058: the invariant every link-writing path must leave behind — each
+// reference (its strokes, grouped by id+refId) has exactly one link, on
+// exactly its strokes, to its term's current page.
+export async function expectEveryReferenceLinked(): Promise<void> {
+  const {parseTag} = require('../../src/utils/tags');
+  const table = await getOrCreateTable(world.currentFile);
+  const problems: string[] = [];
+  world.note().pages.forEach((els: any[], page: number) => {
+    const groups = new Map<string, number[]>();
+    for (const e of els) {
+      const t = parseTag(e.userData);
+      if ((t.kind === 'ref' || t.kind === 'refpad') && table.symbols.some(s => s.id === t.id)) {
+        const k = `${t.id}:${t.refId}`;
+        groups.set(k, [...(groups.get(k) ?? []), e.numInPage]);
+      }
+    }
+    for (const [k, nums] of groups) {
+      const [id, refId] = k.split(':');
+      const links = els.filter((e: any) => { const t = parseTag(e.userData); return t.kind === 'reflink' && t.id === id && t.refId === refId; });
+      const defPage = table.symbols.find(s => s.id === id)!.defPage;
+      if (links.length !== 1) { problems.push(`page ${page} ${k}: ${links.length} links`); continue; }
+      const covered = [...links[0].link.controlTrailNums].sort((a: number, b: number) => a - b);
+      if (JSON.stringify(covered) !== JSON.stringify([...nums].sort((a, b) => a - b))) problems.push(`page ${page} ${k}: link on wrong strokes`);
+      if (links[0].link.destPage !== defPage) problems.push(`page ${page} ${k}: link to ${links[0].link.destPage}, term on ${defPage}`);
+    }
+  });
+  expect(problems).toEqual([]);
+}
+
+// Copy-paste a reference (strokes + its link) onto another page, as the
+// device's own copy/paste does: same tags, link re-pointed at the copies.
+export function copyPasteReference(fromPage: number, toPage: number, symbolId: string): void {
+  const {parseTag} = require('../../src/utils/tags');
+  const {insert} = require('../fakes/snPluginLib');
+  const els = world.note().pages[fromPage];
+  const strokes = els.filter((e: any) => { const t = parseTag(e.userData); return (t.kind === 'ref' || t.kind === 'refpad') && t.id === symbolId; });
+  const refId = parseTag(strokes[0].userData).refId;
+  const link = els.find((e: any) => { const t = parseTag(e.userData); return t.kind === 'reflink' && t.id === symbolId && t.refId === refId; });
+  const copies = insert(world.currentFile, toPage, strokes.filter((e: any) => parseTag(e.userData).refId === refId));
+  insert(world.currentFile, toPage, [{...link, link: {...link.link, page: toPage, controlTrailNums: copies.map((c: any) => c.numInPage)}}]);
+}
+
+// Move a term's own ink (and marker/underline) to another page by hand.
+export function moveTermByHand(fromPage: number, toPage: number, symbolId: string): void {
+  const {insert} = require('../fakes/snPluginLib');
+  const els = termElements(fromPage, symbolId);
+  insert(world.currentFile, toPage, els);
+  const nums = els.map((e: any) => e.numInPage);
+  world.note().pages[fromPage] = world.note().pages[fromPage].filter((e: any) => !nums.includes(e.numInPage));
+}

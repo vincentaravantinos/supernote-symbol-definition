@@ -9,7 +9,7 @@ import {
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {invalidatePage} from './refRectCache';
-import {buildStrokeLinkEl} from '../utils/strokeLink';
+import {linkReferences} from './refLinks';
 import {updateBusyText} from './pickerBridge';
 import {forgetOrphanGroup} from './resultLists';
 
@@ -168,11 +168,12 @@ export async function recoverOrphanAction(
   return null;
 }
 
-// Rebuilds the stroke link for every reference on one page to point at the
-// newly recovered definition, and removes any ⚠ warning marker for this
-// symbol on that page. Reference ink itself is never touched (REQ-099) — it
-// already matches the new definition, since that definition is a copy of
-// one of these references' own ink.
+// Points every reference on one page at the recovered definition and
+// removes this term's ⚠ markers there. Reference ink is never touched
+// (REQ-099) — it already matches the new definition, a copy of one of
+// these references' own ink. CR-058: links go through the shared writer
+// (old link first — a stroke takes one link only, B-079; saved after the
+// delete; verified).
 async function relinkRefsOnPage(
   filePath: string,
   refPage: number,
@@ -182,72 +183,12 @@ async function relinkRefsOnPage(
   pageGroupIdx: number,
   totalPageGroups: number,
 ): Promise<void> {
+  updateBusyText(`Relinking ${refs.length} reference(s) (page ${pageGroupIdx} of ${totalPageGroups} pages with references)…`);
   const res: any = await getElements(filePath, refPage);
-  const elements: any[] = res?.success ? (res.result ?? []) : [];
-  const byNumInPage = new Map<number, any>();
-  for (const el of elements) byNumInPage.set(el.numInPage, el);
-
-  const toDelete = new Set<number>();
-  // Every ⚠ marker for this symbol on this page is being cleared regardless
-  // of which specific duplicate instance it belonged to (B-042: the warn tag
-  // alone can't distinguish physical copies, and all of them are becoming
-  // un-orphaned together in this same call anyway).
-  for (const el of elements) {
-    const t = parseTag(el?.userData);
-    if (t.kind === 'warn' && t.id === symbolId) toDelete.add(el.numInPage as number);
-  }
-
-  const newLinks: any[] = [];
-  let refIdx = 0;
-  for (const ref of refs) {
-    refIdx++;
-    updateBusyText(`Relinking reference ${refIdx} of ${refs.length} (page ${pageGroupIdx} of ${totalPageGroups} pages with references)…`);
-    let controlNums: number[];
-    if (ref.reflinkNumInPage !== undefined) {
-      // B-042: resolve this specific physical instance via its own reflink's
-      // controlTrailNums, not by shared tag (duplicates share one refId).
-      const linkEl = byNumInPage.get(ref.reflinkNumInPage);
-      controlNums = ((linkEl?.link?.controlTrailNums as number[] | undefined) ?? [])
-        .filter(n => byNumInPage.has(n));
-      toDelete.add(ref.reflinkNumInPage);
-    } else {
-      controlNums = elements
-        .filter(el => { const t = parseTag(el?.userData); return t.kind === 'ref' && t.id === symbolId && t.refId === ref.refId; })
-        .map(el => el.numInPage as number);
-      for (const el of elements) {
-        const t = parseTag(el?.userData);
-        if (t.kind === 'reflink' && t.id === symbolId && t.refId === ref.refId) toDelete.add(el.numInPage as number);
-      }
-    }
-    if (controlNums.length === 0) {
-      console.warn(`${LOG} relinkRefsOnPage: no strokes found for refId=${ref.refId} page=${refPage}`);
-      continue;
-    }
-    const linkEl = await buildStrokeLinkEl(filePath, refPage, newDefPage, controlNums, symbolId, ref.refId);
-    if (linkEl) newLinks.push(linkEl);
-  }
-
-  // B-079: a stroke belongs to one link only — the SDK refuses (code 513) a
-  // new link over strokes the old link still covers, so the old links go
-  // first. The flush + re-read catches a delete that reported success
-  // without landing, which would get the new link refused all the same.
-  if (toDelete.size > 0) {
-    await PluginFileAPI.deleteElements(filePath, refPage, Array.from(toDelete));
-    await PluginNoteAPI.saveCurrentNote();
-    const after: any = await getElements(filePath, refPage);
-    const still = (after?.success ? (after.result ?? []) : [])
-      .filter((el: any) => toDelete.has(el.numInPage))
-      .map((el: any) => el.numInPage as number);
-    if (still.length > 0) {
-      console.warn(`${LOG} relinkRefsOnPage: delete didn't land for [${still.join(',')}] on page=${refPage} — retrying`);
-      await PluginFileAPI.deleteElements(filePath, refPage, still);
-      await PluginNoteAPI.saveCurrentNote();
-    }
-  }
-  if (newLinks.length > 0) {
-    const linkInsRes: any = await PluginFileAPI.insertElements(filePath, refPage, newLinks);
-    if (!linkInsRes?.success) {
-      console.error(`${LOG} relinkRefsOnPage: link insert refused on page=${refPage} — references left unlinked until Repair Terms`, linkInsRes);
-    }
-  }
+  const warnNums = (res?.success ? (res.result ?? []) : [])
+    .filter((el: any) => { const t: any = parseTag(el?.userData); return t.kind === 'warn' && t.id === symbolId; })
+    .map((el: any) => el.numInPage as number);
+  if (warnNums.length > 0) await PluginFileAPI.deleteElements(filePath, refPage, warnNums);
+  const refIds = [...new Set(refs.map(r => r.refId))];
+  await linkReferences(filePath, refPage, refIds.map(refId => ({symbolId, refId, destPage: newDefPage})));
 }

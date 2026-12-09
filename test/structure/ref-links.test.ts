@@ -1,0 +1,23 @@
+// Verification argument "one link writer" (CR-058): every reference link
+// is written by refLinks.linkReferences — so its quirk handling and
+// verification, tested on every path in test/actions/ref-links.test.ts,
+// apply everywhere. Fails if a path builds links on its own again.
+import * as fs from 'fs';
+import * as path from 'path';
+
+function sources(dir: string): string[] {
+  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(d =>
+    d.isDirectory() ? sources(path.join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [path.join(dir, d.name)] : []);
+}
+const root = path.join(__dirname, '../..');
+const uses = (re: RegExp) => [...sources(path.join(root, 'src')), path.join(root, 'App.tsx')]
+  .filter(f => re.test(fs.readFileSync(f, 'utf8')))
+  .map(f => path.relative(root, f)).sort();
+
+test('only refLinks.ts builds reference links', () => {
+  expect(uses(/buildStrokeLinkEl\(/)).toEqual(['src/logic/refLinks.ts', 'src/utils/strokeLink.ts']);
+});
+
+test('only strokeLink.ts creates link elements', () => {
+  expect(uses(/createElement\(ELEMENT_TYPES\.LINK\)/)).toEqual(['src/utils/strokeLink.ts']);
+});

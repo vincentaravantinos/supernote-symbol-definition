@@ -1,4 +1,4 @@
-import {PluginCommAPI, PluginManager, PluginFileAPI} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginManager, PluginFileAPI, PointUtils} from 'sn-plugin-lib';
 import {
   BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ,
 } from './constants';
@@ -6,11 +6,11 @@ import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
 import {defineAction} from './logic/defineAction';
 import {insertReferenceAction} from './logic/useSymbolAction';
-import {renameAction} from './logic/renameAction';
+import {renameAction, rebuildReferences} from './logic/renameAction';
 import {assignDefinitionAction} from './logic/assignDefinitionAction';
 import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
 import {getElements} from './logic/resolve';
-import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput} from './logic/pickerBridge';
+import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText} from './logic/pickerBridge';
 import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
@@ -19,6 +19,9 @@ import {recoverOrphanAction} from './logic/recoverOrphanAction';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {duplicateCopiesRefusal} from './logic/refusals';
 import {classify, findDefSymbolIds, findRefSymbolIds, TermOp} from './logic/termOperations';
+import {linkReferences, unlinkedReferences} from './logic/refLinks';
+import {isInsidePage} from './utils/placement';
+import {serializeStroke, strokesBoundingBoxEMR, getPageSizeOrDefault} from './utils/elementSerializer';
 
 // Shows a result/info message in the plugin's own view rather than a native
 // dialog — a pen tap on a native dialog's OK button leaks through as a stray
@@ -353,6 +356,53 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     setIdle();
     try { await PluginManager.closePluginView(); } catch {}
   })().finally(() => { _highlightInFlight = false; });
+}
+
+// REQ-163: references whose ink lies partly or entirely outside the page.
+async function offPageReferences(filePath: string, page: number, els: any[], defPageOf: (id: string) => number | undefined): Promise<Array<{symbolId: string; refId: string}>> {
+  const pageSize = await getPageSizeOrDefault(filePath, page);
+  const bounds = {maxX: PointUtils.getRealMaxX(pageSize), maxY: PointUtils.getRealMaxY(pageSize)};
+  const groups = new Map<string, any[]>();
+  for (const el of els) {
+    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
+    const t: any = parseTag(el?.userData);
+    if (t.kind !== 'ref' || defPageOf(t.id) === undefined) continue;
+    groups.set(`${t.id}:${t.refId}`, [...(groups.get(`${t.id}:${t.refId}`) ?? []), el]);
+  }
+  const out: Array<{symbolId: string; refId: string}> = [];
+  for (const [k, strokeEls] of groups) {
+    const ser = (await Promise.all(strokeEls.map(el => serializeStroke(el)))).filter((x): x is NonNullable<typeof x> => x !== null);
+    const bb = strokesBoundingBoxEMR(ser, pageSize);
+    if (bb && !isInsidePage(bb, bounds)) { const [symbolId, refId] = k.split(':'); out.push({symbolId, refId}); }
+  }
+  return out;
+}
+
+// REQ-162 (CR-058): every page, every reference not properly linked to its
+// term's page → the shared link writer.
+async function relinkLostReferences(filePath: string, table: {symbols: Array<{id: string; defPage: number}>}): Promise<void> {
+  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
+  const total: number = totalRes?.success ? totalRes.result : 0;
+  const pageRes: any = await PluginCommAPI.getCurrentPageNum();
+  const currentPage: number = pageRes?.success ? pageRes.result : -1;
+  const defPageOf = (id: string) => table.symbols.find(s => s.id === id)?.defPage;
+  for (let page = 0; page < total; page++) {
+    updateBusyText(`Checking links (page ${page + 1} of ${total})…`);
+    const res: any = await getElements(filePath, page);
+    if (!res?.success) continue;
+    // REQ-163: references lying (partly) off the page are rebuilt in place —
+    // which keeps them on the page (REQ-049) and links them.
+    const offPage = await offPageReferences(filePath, page, res.result ?? [], defPageOf);
+    for (const symbolId of new Set(offPage.map(t => t.symbolId))) {
+      console.warn(`${LOG} Repair terms: bringing ${offPage.length} off-page reference(s) back on page=${page}`);
+      await rebuildReferences(filePath, page, currentPage, defPageOf(symbolId)!, symbolId, offPage.filter(t => t.symbolId === symbolId).map(t => t.refId));
+    }
+    const fresh: any = offPage.length > 0 ? await getElements(filePath, page) : res;
+    const lost = unlinkedReferences(fresh?.success ? (fresh.result ?? []) : [], defPageOf);
+    if (lost.length === 0) continue;
+    console.warn(`${LOG} Repair terms: relinking ${lost.length} reference(s) on page=${page}`);
+    await linkReferences(filePath, page, lost);
+  }
 }
 
 // ---- Term Operations lasso button (CR-054) ------------------------------------
@@ -747,7 +797,9 @@ export async function handleRepairButton(): Promise<void> {
     // REQ-160/161: same forceFullScan pass other operations only ever run
     // as a side effect (B-046/B-053/REQ-142) — triggered here directly,
     // on demand, with nothing else going on.
-    await ensureHealthy(filePath, {forceFullScan: true});
+    const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
+    // REQ-162 (CR-058): every reference that lost its link gets it back.
+    await relinkLostReferences(filePath, repaired);
     // B-068: without this, ink moved by hand stays invisible to tap
     // detection at its new position (and wrongly still reacts at its
     // old one) even after this button claims to have repaired things —
