@@ -18,7 +18,6 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-053](CRS/CR-053.md) | CR   | Analyzed | Test runner captures logcat and hands a failure straight to Claude |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 
 ---
@@ -27,6 +26,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-053](CRS/CR-053.md) | CR   | Done   | Test runner captures logcat and hands a failure straight to Claude |
 | [B-087](BUGS/B-087.md)  | Bug  | Fixed  | A redefine could make a reference on the term's own page vanish |
 | [B-086](BUGS/B-086.md)  | Bug  | Fixed  | An operation could stay stuck on "Working…" (reloadFile hang) |
 | [B-085](BUGS/B-085.md)  | Bug  | Fixed  | After a redefine, references on another page lost their links |

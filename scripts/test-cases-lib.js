@@ -63,4 +63,75 @@ function formatError(tc) {
   return null;
 }
 
-module.exports = { normalize, expectations, chunks, isPending, remainingChunks, formatError };
+// CR-053: the runner marks each case's start in logcat (tag TestRunner).
+const START = id => `=== ${id} start`;
+
+// A case's own part of a run's log: from its last start marker on.
+function logSlice(text, id) {
+  const lines = text.split('\n');
+  let from = -1;
+  lines.forEach((l, i) => { if (l.includes('TestRunner') && l.endsWith(START(id))) from = i; });
+  return from < 0 ? text : lines.slice(from).join('\n');
+}
+
+// What a diagnosis needs, in one file: the case, every step done up to
+// the failed check, that check, the tester's note, and the logs.
+function failureReport({ tc, chunk, check, note, logFile, runLog }) {
+  const last = chunk.steps[chunk.steps.length - 1].n;
+  const steps = tc.data.steps.slice(0, last).map((s, i) => `${i + 1}. ${normalize(s).text}`);
+  return [
+    `# Test failure — ${tc.data.id} — ${tc.data.title}`,
+    '',
+    `Traces to: ${[].concat(tc.data.traces_to ?? []).join(', ')}`,
+    '',
+    '## Steps done',
+    '',
+    ...steps,
+    '',
+    '## Failed check',
+    '',
+    check,
+    '',
+    '## Tester note',
+    '',
+    note || '(none)',
+    '',
+    '## Logs',
+    '',
+    `This case's logcat (device + plugin, from the case start): \`${logFile}\``,
+    ...(runLog ? [`Whole run so far (earlier cases set up this one's state): \`${runLog}\``] : []),
+    '',
+  ].join('\n');
+}
+
+// Saving: the case as it is in the file *now*, with this run's results —
+// never the steps as loaded (a case may have been edited meanwhile). If its
+// checks changed, the results no longer apply: drop them.
+function mergeResult(fresh, loaded) {
+  const same = JSON.stringify(expectations({ data: fresh })) === JSON.stringify(expectations({ data: loaded }));
+  return { ...fresh, last_result: same ? loaded.last_result : { date: null, checks: null } };
+}
+
+// CR-053: keeps the run's logcat capture alive across the tablet dropping
+// off (a build push, sleep, unplugging): when the capture process ends on
+// its own, wait for the device and start it again, noting the gap.
+function keepAlive({ start, waitForDevice, note }) {
+  let stopped = false;
+  let child;
+  const run = resumed => {
+    child = start(resumed);
+    child.on('exit', () => {
+      if (stopped) return;
+      note('--- logcat stopped (tablet disconnected?) — waiting for it ---');
+      waitForDevice().then(() => {
+        if (stopped) return;
+        note('--- logcat resumed ---');
+        run(true);
+      });
+    });
+  };
+  run(false);
+  return { stop: () => { stopped = true; child.kill(); } };
+}
+
+module.exports = { normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };

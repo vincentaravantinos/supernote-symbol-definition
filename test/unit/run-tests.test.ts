@@ -54,3 +54,74 @@ test('a case in the old format, or with nothing to check, is reported instead of
   expect(formatError({data: {id: 'TC-2', steps: ['a']}})).toMatch(/TC-2/);
   expect(formatError(sample)).toBeNull();
 });
+
+// CR-053: on a Fail, the runner saves what a diagnosis needs and can open
+// a Claude session on it.
+const {logSlice, failureReport} = require('../../scripts/test-cases-lib');
+
+test("a case's log slice starts at its own start marker (the last one)", () => {
+  const log = [
+    'a', '12:00 I/TestRunner( 1): === TC-X start', 'b',
+    '12:01 I/TestRunner( 1): === TC-Y start', 'c',
+    '12:02 I/TestRunner( 1): === TC-X start', 'd', 'e',
+  ].join('\n');
+  expect(logSlice(log, 'TC-X')).toBe('12:02 I/TestRunner( 1): === TC-X start\nd\ne');
+  expect(logSlice(log, 'TC-Z')).toBe(log); // no marker: keep everything
+});
+
+test('the failure report names the case, the steps done, the failed check, the note and the log', () => {
+  const chunk = {steps: [{n: 4, text: 'Go back.'}, {n: 5, text: 'Lasso it and press X.'}], expect: ['A message appears.'], firstCheck: 1};
+  const r = failureReport({tc: {data: {id: 'TC-X', title: 'Thing', steps: sample.data.steps}}, chunk, check: 'A message appears.', note: 'no message', logFile: 'test-logs/x.log', runLog: 'test-logs/run.log'});
+  expect(r).toContain('TC-X — Thing');
+  expect(r).toContain('1. Open a note.');
+  expect(r).toContain('5. Lasso it and press X.');
+  expect(r).not.toContain('6. Close the note.');
+  expect(r).toContain('A message appears.');
+  expect(r).toContain('no message');
+  expect(r).toContain('test-logs/x.log');
+  expect(r).toContain('test-logs/run.log'); // earlier cases set up the state
+});
+
+// Saving must never overwrite a case edited while the run was going: only
+// the results are written back, into the case as it is now.
+const {mergeResult} = require('../../scripts/test-cases-lib');
+
+test('saving keeps the current steps and writes only the results', () => {
+  const loaded = {id: 'TC-X', steps: [{do: 'a', expect: 'old'}], last_result: {date: 'd', checks: [{status: 'pass'}]}};
+  const fresh = {id: 'TC-X', steps: [{do: 'a', expect: 'old'}, 'new step'], last_result: null};
+  expect(mergeResult(fresh, loaded)).toEqual({...fresh, last_result: loaded.last_result});
+});
+
+test('results recorded against different checks are dropped, not misapplied', () => {
+  const loaded = {id: 'TC-X', steps: [{do: 'a', expect: 'old'}], last_result: {date: 'd', checks: [{status: 'pass'}]}};
+  const fresh = {id: 'TC-X', steps: [{do: 'a', expect: 'changed'}], last_result: null};
+  expect(mergeResult(fresh, loaded).last_result).toEqual({date: null, checks: null});
+});
+
+// CR-053: the run's logcat capture survives the tablet dropping off
+// (build push, sleep, unplugging): it waits for the device and resumes.
+const {keepAlive} = require('../../scripts/test-cases-lib');
+const {EventEmitter} = require('events');
+
+test('a capture that stops waits for the tablet and resumes, marking the gap', async () => {
+  const started: boolean[] = [];
+  const notes: string[] = [];
+  let release: () => void = () => {};
+  const children: any[] = [];
+  const cap = keepAlive({
+    start: (resumed: boolean) => { started.push(resumed); const c = new EventEmitter(); (c as any).kill = () => {}; children.push(c); return c; },
+    waitForDevice: () => new Promise<void>(r => { release = r; }),
+    note: (t: string) => notes.push(t),
+  });
+  children[0].emit('exit');           // the tablet dropped off
+  expect(started).toEqual([false]);   // not restarted before it's back
+  release();
+  await new Promise(r => setImmediate(r));
+  expect(started).toEqual([false, true]);
+  expect(notes).toEqual([expect.stringMatching(/stopped/), expect.stringMatching(/resumed/)]);
+  cap.stop();
+  children[1].emit('exit');           // stopping on purpose doesn't restart
+  release();
+  await new Promise(r => setImmediate(r));
+  expect(started).toEqual([false, true]);
+});

@@ -8,10 +8,12 @@ const path = require('path');
 const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
-const { expectations, isPending, remainingChunks, formatError } = require('./test-cases-lib');
+const { spawn, spawnSync } = require('node:child_process');
+const { expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
+const LOG_DIR = path.join(__dirname, '..', 'test-logs');
 const BLOCK_RE = /```yaml\n([\s\S]*?)\n```/g;
 
 function loadCases(content) {
@@ -78,6 +80,70 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// CR-053: continuous logcat for the whole run (device + plugin lines),
+// started before the first case so no repro is lost to the ring buffer.
+function startCapture() {
+  const state = spawnSync('adb', ['get-state'], { encoding: 'utf8' });
+  if (state.status !== 0 || !state.stdout.includes('device')) {
+    console.log('No device connected — logcat is not captured for this run.');
+    return null;
+  }
+  spawnSync('adb', ['logcat', '-G', '16M']);
+  spawnSync('adb', ['logcat', '-c']);
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  const file = path.join(LOG_DIR, `run-${stamp()}.log`);
+  // Survives the tablet dropping off: resumes once it's back (on resume,
+  // only new lines — -T 1 — not the whole buffer again).
+  const capture = keepAlive({
+    start: resumed => spawn('adb', ['logcat', '-v', 'time', ...(resumed ? ['-T', '1'] : [])],
+      { stdio: ['ignore', fs.openSync(file, 'a'), 'ignore'] }),
+    waitForDevice: () => new Promise(resolve => spawn('adb', ['wait-for-device'], { stdio: 'ignore' }).on('exit', resolve)),
+    note: text => fs.appendFileSync(file, `${text}\n`),
+  });
+  console.log(`Capturing logcat to ${path.relative(process.cwd(), file)}`);
+  return { file, stop: () => capture.stop() };
+}
+
+function mark(text) {
+  spawnSync('adb', ['shell', `log -t TestRunner '${text}'`]);
+}
+
+function stamp() {
+  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+}
+
+// On a Fail: save the report (and the case's log slice), then offer to
+// open a Claude session on it right here.
+async function handOff(prompt, ctx, tc, chunk, check, note) {
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  const base = path.join(LOG_DIR, `${tc.data.id}-${stamp()}`);
+  let logFile = '(not captured — no device connected)';
+  if (ctx.capture) {
+    spawnSync('sleep', ['1']); // let logcat flush the last lines to the file
+    fs.writeFileSync(`${base}.log`, logSlice(fs.readFileSync(ctx.capture.file, 'utf8'), tc.data.id));
+    logFile = path.relative(process.cwd(), `${base}.log`);
+  }
+  const report = path.relative(process.cwd(), `${base}.md`);
+  const runLog = ctx.capture ? path.relative(process.cwd(), ctx.capture.file) : null;
+  fs.writeFileSync(`${base}.md`, failureReport({ tc, chunk, check, note, logFile, runLog }));
+  console.log(`Saved ${report}`);
+  let answer = '';
+  while (!['d', 'c'].includes(answer)) {
+    const line = await prompt('[d]iscuss it with Claude now, or [c]ontinue testing: ');
+    if (line === null) return;
+    answer = line.trim().toLowerCase();
+  }
+  if (answer === 'c') return;
+  ctx.pauseInput();
+  spawnSync('claude', [
+    `Test case ${tc.data.id} just failed during a manual test run (npm run test:cases). ` +
+      `Everything known is in ${report}: steps done, the failed check, my note, and this case's logcat. ` +
+      'Start a bug investigation for it.',
+  ], { stdio: 'inherit' });
+  ctx.resumeInput();
+  console.log(`\nBack to the test run (${tc.data.id}).`);
+}
+
 function printCase(tc) {
   const { id, title, traces_to, known_limitation } = tc.data;
   console.log(`\n=== ${id} — ${title} ===`);
@@ -105,7 +171,8 @@ async function askOne(prompt, checkText, index, total) {
 // CR-051: walks the case step by step — the actions leading up to each
 // expectation, then that expectation, asked right there. Resumes at the
 // next unanswered check if an earlier run stopped partway.
-async function ask(prompt, tc) {
+async function ask(prompt, tc, ctx) {
+  if (ctx.capture) mark(START(tc.data.id));
   printCase(tc);
   const total = expectations(tc).length;
   const checks = tc.data.last_result?.checks ? [...tc.data.last_result.checks] : [];
@@ -122,6 +189,7 @@ async function ask(prompt, tc) {
         return 'quit';
       }
       checks.push(result);
+      if (result.status === 'fail') await handOff(prompt, ctx, tc, chunk, chunk.expect[i], result.note);
     }
   }
   tc.data.last_result = { date: today(), checks };
@@ -165,7 +233,11 @@ function writeBack(cases) {
 
   let updated = freshContent;
   for (const tc of freshCases) {
-    const newYaml = YAML.stringify(touchedData.get(tc.data.id)).trimEnd();
+    const merged = mergeResult(tc.data, touchedData.get(tc.data.id));
+    if (merged.last_result.checks === null && touchedData.get(tc.data.id).last_result?.checks) {
+      console.log(`${tc.data.id} was edited during the run — its results were dropped; test it again.`);
+    }
+    const newYaml = YAML.stringify(merged).trimEnd();
     updated = updated.slice(0, tc.start) + newYaml + updated.slice(tc.end);
   }
   fs.writeFileSync(FILE, updated);
@@ -199,7 +271,9 @@ async function main() {
       outlines.map(tc => tc.data.id).join(', '));
   }
 
-  const rl = readline.createInterface({ input: stdin, output: stdout });
+  // terminal: false — the TTY echoes input itself, and a Claude session
+  // opened on a failure can take over the terminal cleanly.
+  const rl = readline.createInterface({ input: stdin, output: stdout, terminal: false });
   const lines = rl[Symbol.asyncIterator]();
   async function prompt(text) {
     stdout.write(text);
@@ -214,6 +288,10 @@ async function main() {
       console.log(`${caseFilter} is not a manual case (${toRun[0].data.outline ? 'outline' : 'verification entry'}) — nothing to run.`);
       toRun = [];
     }
+    // Naming one case means re-testing it — otherwise a case already fully
+    // recorded asks nothing. Cleared in memory only: quitting before
+    // answering anything leaves the recorded result as it was.
+    for (const tc of toRun.filter(isManual)) tc.data.last_result = { date: null, checks: null };
   } else if (pendingOnly) {
     toRun = cases.filter(isPending);
   } else {
@@ -249,13 +327,14 @@ async function main() {
     return;
   }
 
+  const ctx = { capture: startCapture(), pauseInput: () => rl.pause(), resumeInput: () => rl.resume() };
   let casesRecorded = 0;
   let checksPass = 0, checksFail = 0, checksSkip = 0;
   let quit = false;
 
   for (const { tc, header } of applyOrder(toRun)) {
     if (header) console.log(`\n\n######## ${header} ########`);
-    const outcome = await ask(prompt, tc);
+    const outcome = await ask(prompt, tc, ctx);
     if (outcome === 'quit') {
       quit = true;
       break;
@@ -268,6 +347,10 @@ async function main() {
     }
   }
   rl.close();
+  if (ctx.capture) {
+    ctx.capture.stop();
+    console.log(`Logcat for this run: ${path.relative(process.cwd(), ctx.capture.file)}`);
+  }
 
   const written = writeBack(cases);
   console.log(
