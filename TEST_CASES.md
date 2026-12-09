@@ -827,6 +827,9 @@ traces_to:
 steps:
   - Define a term and insert 3+ references to it across different pages.
   - do: Lasso the term's own ink (including its ≝ marker) and press "Term Operations".
+    expect: A pop-up offers "Redefine (keep only selected strokes)" and "Find
+      usages" (plus "Detach definition" if the term has a definition).
+  - do: Choose "Find usages".
     expect: "\"Working…\" appears during the scan, then a pop-up list headed by the
       term's ink preview, with one entry per usage."
   - do: Tap one entry.
@@ -908,8 +911,12 @@ steps:
       - The pasted copy also shows the new ink, correctly underlined — it does
         not disappear or show only partial/old ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-09
+  checks:
+    - status: pass
+      note: Failed first (B-084); passed after the fix — 3 redefines with pasted copies, all references with new ink and link.
+    - status: pass
+      note: null
 ```
 
 ---
