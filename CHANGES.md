@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: after inserting or deleting a page, tapping a reference on a
+  later page could navigate without showing the spotlight.
 - Picking an entry in the Find usages or Find orphans list now also
   spotlights that reference on its page.
 - Fixed: an operation could stay stuck on "Working…" forever when the

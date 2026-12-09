@@ -1028,12 +1028,16 @@ traces_to:
   - REQ-092
 steps:
   - Define a term on some page, and use it as a reference on a later page.
-  - Insert or delete a page anywhere before the term's own page (e.g. via the
-    device's own page-management UI, not the plugin).
-  - do: Press "Terms" and tap the reference to go to its term.
-    expect:
-      - The term is still listed.
-      - The reference still navigates to the term correctly.
+    Tap that reference once (it shows the spotlight).
+  - do: Insert a page between the term's page and the reference's page (the
+      device's own page-management UI), go to the reference's new page, tap
+      the reference.
+    expect: It navigates to the term and shows the spotlight.
+  - do: Delete that inserted page, go back to the reference's page, tap the
+      reference.
+    expect: It navigates to the term and shows the spotlight.
+  - do: Press "Terms".
+    expect: The term is still listed.
 last_result:
   date: null
   checks: null

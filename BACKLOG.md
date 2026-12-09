@@ -26,6 +26,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-088](BUGS/B-088.md)  | Bug  | Fixed  | After inserting a page, tapping a reference on a later page gave no spotlight |
 | [CR-059](CRS/CR-059.md) | CR   | Done   | Tapping a usage/orphan in the list spotlights that reference on its page |
 | [CR-053](CRS/CR-053.md) | CR   | Done   | Test runner captures logcat and hands a failure straight to Claude |
 | [B-087](BUGS/B-087.md)  | Bug  | Fixed  | A redefine could make a reference on the term's own page vanish |
