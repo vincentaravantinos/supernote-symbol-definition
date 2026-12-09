@@ -108,7 +108,7 @@ export function ResultsView({list, cacheBust, failed, onPreviewError}: {
                   </Text>
                 </View>
                 {g.entries.map((e, i) => (
-                  <TouchableOpacity key={i} style={[styles.resultsRow, i > 0 && styles.resultsRowSep]} onPress={() => chooseResult({jump: e.page})}>
+                  <TouchableOpacity key={i} style={[styles.resultsRow, i > 0 && styles.resultsRowSep]} onPress={() => chooseResult({jump: e.page, rect: e.rect})}>
                     <Text style={styles.resultsPageCol}>{'p. ' + (e.page + 1)}</Text>
                     <ResultStrip entry={e} cacheBust={cacheBust} />
                   </TouchableOpacity>

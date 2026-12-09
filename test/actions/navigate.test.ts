@@ -23,3 +23,9 @@ test('when the link already navigated, no extra jump', async () => {
   expect(await navigateToDefinition(world.currentFile, 0)).toBe(true);
   expect(world.calls).not.toContain('jumpToPage:0');
 });
+
+test('B-060 jump: still lands when the jump takes a while', async () => {
+  world.currentPage = 2;
+  world.jumpLatencyReads = 8;
+  expect(await navigateToDefinition(world.currentFile, 0)).toBe(true);
+});

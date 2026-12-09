@@ -5,7 +5,8 @@ import {LOG} from '../constants';
 import {PageSize} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, sweepHLOnPage} from './resolve';
-import {showHighlight, cancelPending, setIdle} from './pickerBridge';
+import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
+import type {ScreenRect} from './resultLists';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
@@ -36,6 +37,13 @@ function getCurrentPageNumTimeout(): Promise<any> {
 // does not explain *why* native's navigation sometimes never fires at
 // all — that's still open (see BUGS/B-070.md) — it only stops wasting
 // time waiting on something that was never going to arrive.
+// After a programmatic jumpToPage the page takes longer to land than after a
+// link tap (CR-059 on-device: gave up after 40 ms, the page came later) —
+// those callers check up to ~2 s. No timer between checks: JS timers don't
+// fire while the tablet is idle (SDK_DOC.md §6) — a timed pause stalled the
+// loop until the next touch (s1r28). Each check is ~8 ms of IPC.
+const JUMP_POLLS = 300;
+
 async function pollForPage(targetPage: number, maxPolls = 5): Promise<boolean> {
   // [B-070] unambiguous timing/outcome facts — avoids inferring this from
   // native IPC log noise, which proved too indirect to read reliably.
@@ -86,17 +94,25 @@ async function computeRectForKinds(
   // independent pixels. Confirmed on-device: pageSize 1404x1872 vs RN's
   // own Dimensions.get('window') 993.98x1325.31, ratio ~1.4125, matching
   // PixelRatio.get(). Divide through so the overlay lines up with the note.
+  return {status: 'found', rect: toOverlayRect({left, top, right, bottom})};
+}
+
+// Screen pixels → the spotlight overlay's units: a React Native View is laid
+// out in density-independent pixels (PixelRatio.get(), ~1.41 on the A5X).
+// Shared by a tapped term and a picked list entry (CR-059: the entry's
+// pixel rect passed raw landed shifted right and down).
+export function toOverlayRect(px: {left: number; top: number; right: number; bottom: number}, padPx = 0): HighlightRect {
   const dp = PixelRatio.get();
   return {
-    status: 'found',
-    rect: {
-      left: left / dp,
-      top: top / dp,
-      width: (right - left) / dp,
-      height: (bottom - top) / dp,
-    },
+    left: (px.left - padPx) / dp,
+    top: (px.top - padPx) / dp,
+    width: (px.right - px.left + 2 * padPx) / dp,
+    height: (px.bottom - px.top + 2 * padPx) / dp,
   };
 }
+
+// The term spotlight's 400-EMR margin, in screen px (400 × 1404/11864).
+const ENTRY_PAD_PX = 47;
 
 // The ≝ marker is a TEXT element, not a stroke — its position lives in
 // textBox.textRect (already raw physical-px screen space, same as
@@ -182,7 +198,7 @@ export async function navigateToDefinition(filePath: string, defPage: number): P
     try { await PluginManager.closePluginView(); } catch {}
     const res: any = await PluginCommAPI.jumpToPage(defPage);
     if (!res?.success) console.error(`${LOG} navigateToDefinition: jumpToPage(${defPage}) failed`, res);
-    landed = await pollForPage(defPage);
+    landed = await pollForPage(defPage, JUMP_POLLS);
     try { await PluginManager.showPluginView(); } catch {}
   }
   console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
@@ -258,21 +274,41 @@ export async function showSymbolSpotlightAndAwaitDismiss(
   // 'missing' and 'inconclusive' are both just "don't show" here — same
   // as the old null case, no distinction needed.
   if (result.status !== 'found') return false;
-  await showHighlight(result.rects);
+  await spotlightRects(result.rects, myGen, 'showSymbolSpotlightAndAwaitDismiss');
+  return true;
+}
+
+// Shows the spotlight and, once dismissed, closes the view — unless a newer
+// operation has taken it over since (generation guard). Shared by a tapped
+// term and a picked result-list entry (CR-059).
+async function spotlightRects(rects: HighlightRect[], myGen: number, caller: string): Promise<void> {
+  await showHighlight(rects);
   if (_hlGeneration === myGen) {
     setIdle();
-    // B-063: see showHighlightAndAwaitDismiss's identical comment — this
-    // is the more likely path for B-063's repro (direct tap on a
-    // definition, CR-025), since that's what's positioned under the
-    // toolbar shortcut in the reported repro.
-    console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView about to call`);
+    // B-063: dismiss-time closePluginView() may leave native's "disable
+    // drawing under this view" flag stuck if the Notes app isn't
+    // foreground when this resolves.
+    console.log(`${LOG} [B-063] ${caller}: closePluginView about to call`);
     try {
       await PluginManager.closePluginView();
-      console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView resolved ok`);
+      console.log(`${LOG} [B-063] ${caller}: closePluginView resolved ok`);
     } catch (e) {
-      console.log(`${LOG} [B-063] showSymbolSpotlightAndAwaitDismiss: closePluginView threw`, e);
+      console.log(`${LOG} [B-063] ${caller}: closePluginView threw`, e);
     }
   }
+}
+
+// CR-059 (REQ-280): open a result-list entry's page and spotlight that
+// reference. jumpToPage needs the view closed (SDK_DOC.md §6); the view is
+// reopened for the overlay. No arrival → no spotlight (same rule as a tap).
+export async function jumpAndSpotlight(page: number, r: ScreenRect): Promise<boolean> {
+  const myGen = ++_hlGeneration;
+  try { await PluginManager.closePluginView(); } catch {}
+  const res: any = await PluginCommAPI.jumpToPage(page);
+  if (!res?.success) console.error(`${LOG} jumpAndSpotlight: jumpToPage(${page}) failed`, res);
+  if (!(await pollForPage(page, JUMP_POLLS))) return false;
+  try { await PluginManager.showPluginView(); } catch {}
+  await spotlightRects([toOverlayRect(r, ENTRY_PAD_PX)], myGen, 'jumpAndSpotlight');
   return true;
 }
 

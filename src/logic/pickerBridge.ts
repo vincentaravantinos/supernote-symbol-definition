@@ -1,12 +1,13 @@
 import {PluginManager} from 'sn-plugin-lib';
 import {SymbolRecord} from '../model/types';
-import type {ResultList} from './resultLists';
+import type {ResultList, ScreenRect} from './resultLists';
 import type {TermOp, TermOpOption} from './termOperations';
 
 export type Mode = 'idle' | 'busy' | 'picker' | 'message' | 'confirm' | 'highlight' | 'notice' | 'results' | 'choice';
 
 // CR-001: what the user did with a result list.
-export type ResultChoice = {jump: number} | 'refresh' | null;
+// CR-059: an entry carries its reference's screen rect, to spotlight it.
+export type ResultChoice = {jump: number; rect: ScreenRect} | 'refresh' | null;
 
 // CR-055: the Terms picker — a term's id, one of its two buttons, or null.
 export type PickerChoice = string | {action: 'orphans' | 'repair'} | null;

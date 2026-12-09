@@ -11,7 +11,7 @@ import {assignDefinitionAction} from './logic/assignDefinitionAction';
 import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
 import {getElements} from './logic/resolve';
 import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText} from './logic/pickerBridge';
-import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending} from './logic/highlightManager';
+import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending, jumpAndSpotlight} from './logic/highlightManager';
 import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
 import {markOrphanInstance} from './logic/orphanWarning';
 import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} from './logic/resultLists';
@@ -713,9 +713,8 @@ async function showResultList(
     const choice = await openResults(list);
     if (choice === null) return {message: null, viewClosed: false};
     if (choice === 'refresh') { list = undefined; continue; }
-    try { await PluginManager.closePluginView(); } catch {}
-    const res: any = await PluginCommAPI.jumpToPage(choice.jump);
-    if (!res?.success) console.error(`${LOG} showResultList: jumpToPage(${choice.jump}) failed`, res);
+    // REQ-280 (CR-059): open the page and spotlight the picked reference.
+    await jumpAndSpotlight(choice.jump, choice.rect);
     return {message: null, viewClosed: true};
   }
 }

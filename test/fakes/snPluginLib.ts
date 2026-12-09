@@ -65,6 +65,10 @@ export const world = {
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
   dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
   hangNextReloads: 0,                     // reloadFile never resolves (B-086)
+  // jumpToPage lands only after this many getCurrentPageNum reads (CR-059:
+  // a programmatic jump takes longer than a link tap).
+  jumpLatencyReads: 0,
+  pendingJump: null as null | {page: number; reads: number},
   // Pages deleted from since the last saveCurrentNote: an insert there lands
   // nothing, though it reports success (B-079, FEEDBACK.md: saving between
   // the delete and the insert fixes it).
@@ -89,6 +93,8 @@ export const world = {
     this.dropNextWrites = 0;
     this.dropNextDeletes = 0;
     this.hangNextReloads = 0;
+    this.jumpLatencyReads = 0;
+    this.pendingJump = null;
     this.unflushedDeletes = new Set<number>();
     this.calls = [];
   },
@@ -203,8 +209,17 @@ export const PluginCommAPI = {
     return ok(el);
   },
   async getCurrentFilePath() { log('getCurrentFilePath'); return ok(world.currentFile); },
-  async getCurrentPageNum() { log('getCurrentPageNum'); return ok(world.currentPage); },
-  async jumpToPage(page: number) { log(`jumpToPage:${page}`); world.currentPage = page; return ok(true); },
+  async getCurrentPageNum() {
+    log('getCurrentPageNum');
+    if (world.pendingJump && --world.pendingJump.reads <= 0) { world.currentPage = world.pendingJump.page; world.pendingJump = null; }
+    return ok(world.currentPage);
+  },
+  async jumpToPage(page: number) {
+    log(`jumpToPage:${page}`);
+    if (world.jumpLatencyReads > 0) world.pendingJump = {page, reads: world.jumpLatencyReads};
+    else world.currentPage = page;
+    return ok(true);
+  },
   // B-086: reloadFile can hang forever (never resolves).
   async reloadFile() { log('reloadFile'); if (world.hangNextReloads > 0) { world.hangNextReloads--; return new Promise(() => {}); } return ok(); },
   async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
