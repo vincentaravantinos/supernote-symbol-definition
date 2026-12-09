@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: an operation could stay stuck on "Working…" forever when the
+  tablet didn't finish reloading the note; it now carries on.
+- Fixed: redefining a term could occasionally make a reference on the
+  term's own page disappear.
 - Fixed: references could lose their link (underline and tap-to-jump) after
   redefining a term, recovering one, or copy-pasting a reference. Every
   link is now checked after it's written and retried if needed.
