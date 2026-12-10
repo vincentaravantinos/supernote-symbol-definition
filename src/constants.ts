@@ -1,6 +1,6 @@
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r33';
+export const BUILD_TAG = 's1r34';
 
 // CR-054: the plugin's only lasso-toolbar button (type 2) — define,
 // redefine, assign/detach a definition, recover, find usages (REQ-350).
@@ -70,6 +70,11 @@ export const DEFLINE_PAD       = 30;   // px — vertical gap below the term's s
 // included, so a rect on the points alone drops border strokes. Must stay
 // below DEFLINE_PAD and the ≝'s ~31 px gap, or the underline/≝ get caught.
 export const PREVIEW_LASSO_PAD = 150;
+
+// B-091: how long a finger tap waits for one of our buttons to be pressed
+// before reacting. A tap on a button in the sidebar's plugin list reaches
+// the touch listener too; its press followed the lift by 45–140 ms.
+export const TAP_BUTTON_WINDOW_MS = 250;
 
 
 // Transient highlight GEO styling (TD_HL outline on the term's page).

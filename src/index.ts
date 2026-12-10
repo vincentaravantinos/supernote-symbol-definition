@@ -1,6 +1,6 @@
 import {PluginCommAPI, PluginManager, PluginFileAPI, PointUtils} from 'sn-plugin-lib';
 import {
-  BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ,
+  BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS,
 } from './constants';
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {parseTag} from './utils/tags';
@@ -92,10 +92,37 @@ let _motionFile: string | null = null;
 let _pageCount = -1;            // B-088
 let _countFile: string | null = null;
 let _highlightInFlight = false;
+// B-091: whether the page took this touch, asked at finger-down. The
+// listener also gets taps the tablet's own panels/menus handle; while one
+// is open canHandwrite() is false. Asked here, not at the lift: by then
+// the panel may have closed. A failed call counts as "page" (as before).
+let _downOnPage: Promise<boolean> = Promise.resolve(true);
+
+// B-091: when one of our buttons was last pressed. canHandwrite() doesn't
+// follow the plugin list, so a tap there is caught by its button press
+// arriving right after the lift (see onMotionUp).
+let _lastButtonPressAt = 0;
+export function noteButtonPress(): void {
+  _lastButtonPressAt = Date.now();
+}
+
+// Waits up to TAP_BUTTON_WINDOW_MS after the lift for a button press.
+// No timer between checks: JS timers don't fire while the tablet is idle
+// (SDK_DOC.md) — same loop as pollForPage; each check is ~8 ms of IPC.
+async function buttonPressedAfter(liftAt: number): Promise<boolean> {
+  while (_lastButtonPressAt < liftAt && Date.now() - liftAt < TAP_BUTTON_WINDOW_MS) {
+    await PluginCommAPI.getCurrentPageNum();
+  }
+  return _lastButtonPressAt >= liftAt;
+}
 
 // Records the page/file at finger-down time. No getElements calls here —
 // the native element list may be mid-modification while action=0 fires.
 export async function onMotionDown(): Promise<void> {
+  _downOnPage = PluginCommAPI.canHandwrite().then(
+    (r: any) => !(r?.success && r.result === false),
+    () => true,
+  );
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
     PluginCommAPI.getCurrentFilePath(),
@@ -115,8 +142,17 @@ export async function onMotionDown(): Promise<void> {
 // By action=1 the gesture is complete and the native element list is stable.
 // If the page changed since action=0 it was a navigation gesture — skip entirely.
 export async function onMotionUp(x: number, y: number): Promise<void> {
+  const liftAt = Date.now();
   if (_highlightInFlight) {
     console.log(`${LOG} [B-070] onMotionUp: _highlightInFlight guard bailed`);
+    return;
+  }
+  if (!(await _downOnPage)) {
+    console.log(`${LOG} onMotionUp: tap on the tablet's own panel/menu — ignored (B-091)`);
+    return;
+  }
+  if (await buttonPressedAfter(liftAt)) {
+    console.log(`${LOG} onMotionUp: tap was a button press — ignored (B-091)`);
     return;
   }
 
@@ -434,6 +470,7 @@ async function ensureView(v: ViewState): Promise<void> {
 // REQ-400–450: one button; the selection decides which operations apply.
 // One → run it; several → let the user choose (REQ-360–390).
 export async function handleTermOperationsButton(): Promise<void> {
+  noteButtonPress();
   cleanupOrphanedPicker();
   preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
@@ -641,6 +678,7 @@ async function runUsages(filePath: string, symbolId: string, view: ViewState): P
 // CR-055 (REQ-460–500): the only toolbar button — opens the Terms picker,
 // which inserts a reference or hands over to Find orphans / Repair terms.
 export async function handleTermsButton(): Promise<void> {
+  noteButtonPress();
   cleanupOrphanedPicker();
   preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();

@@ -58,6 +58,9 @@ export const world = {
   permissions: new Map<string, number>(), // name -> hasPermission value (1 = granted)
   requestAnswer: 1 as number,             // what requestPermission resolves to (0 = not granted)
   lasso: [] as any[],                     // what getLassoElements returns
+  // canHandwrite(): false while one of the tablet's own panels/menus is
+  // open (B-091 logcat); 'fail' = the call itself fails.
+  canHandwrite: true as boolean | 'fail',
   // FAULTS (documented SDK quirks, SDK_DOC.md)
   failNextReads: 0,                       // getElements returns success:false
   emptyNextReads: 0,                      // getElements returns success with [] (read mid-reload, B-084)
@@ -94,6 +97,7 @@ export const world = {
     ]);
     this.requestAnswer = 1;
     this.lasso = [];
+    this.canHandwrite = true;
     this.failNextReads = 0;
     this.emptyNextReads = 0;
     this.writtenSinceRead = new Set<number>();
@@ -231,6 +235,10 @@ export const PluginCommAPI = {
   },
   // B-086: reloadFile can hang forever (never resolves).
   async reloadFile() { log('reloadFile'); if (world.hangNextReloads > 0) { world.hangNextReloads--; return new Promise(() => {}); } return ok(); },
+  async canHandwrite() {
+    log('canHandwrite');
+    return world.canHandwrite === 'fail' ? fail('canHandwrite failed (injected)') : ok(world.canHandwrite);
+  },
   async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
   // MODELLED (B-090 logcat, runs 1–8): selects on the current page the
   // strokes lying fully inside the rect *including their ink width* (a
