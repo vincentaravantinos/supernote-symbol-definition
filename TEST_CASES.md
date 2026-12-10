@@ -1697,3 +1697,34 @@ last_result:
   date: null
   checks: null
 ```
+
+### TC-061 — A button press over a reference doesn't also tap it
+
+```yaml
+id: TC-061
+title: Pressing Terms or Term Operations over a reference doesn't make the reference react
+traces_to:
+  - REQ-505
+  - REQ-385
+steps:
+  - Define a term on page 1 and use it as a reference on page 2.
+  - Open the sidebar's plugin list and note where the "Terms" button sits. Close the list.
+  - Move the reference by lasso so it lies right under that spot. Turn to page 1 and back to page 2.
+  - do: Open the plugin list and finger-tap "Terms" straight away.
+    expect:
+      - The term list opens.
+      - No jump to page 1, no spotlight, no "This term no longer exists" message.
+  - Close the term list.
+  - do: Open the plugin list, wait about 5 seconds, finger-tap "Terms".
+    expect:
+      - The term list opens.
+      - No jump to page 1, no spotlight, no "This term no longer exists" message.
+  - Close the term list.
+  - Lasso a few strokes so the lasso toolbar's "Term Operations" button lies right over the reference (move the lasso box if needed).
+  - do: Finger-tap "Term Operations".
+    expect: No jump to page 1, no spotlight, no "This term no longer exists" message.
+  - Close whatever Term Operations opened.
+  - do: Finger-tap the reference itself.
+    expect: The note opens page 1 and shows the spotlight.
+last_result: null
+```

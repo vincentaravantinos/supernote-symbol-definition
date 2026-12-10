@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: pressing **Terms** (or **Term Operations**) with a reference or
+  a term lying under the button could also trigger that reference — a
+  jump, a spotlight, or "This term no longer exists" — instead of just
+  the button.
 - Fixed: after redefining a term, its preview in the Terms list could
   show the ≝ marker, miss strokes, or show only a dot. It now shows
   exactly the term's ink — or, if the tablet won't allow a clean

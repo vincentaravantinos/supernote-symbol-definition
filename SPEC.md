@@ -28,6 +28,10 @@ here; which of them apply depends on what is lassoed.
 - **REQ-370**: If several operations apply, pressing Term Operations
   shows a pop-up listing them.
 - **REQ-380**: Choosing an operation in that pop-up performs it.
+- **REQ-385**: When a reference or a term's ink lies under the Term
+  Operations button, pressing the button doesn't also make that
+  reference or term react (no navigation, no spotlight, no message
+  about it).
 - **REQ-390**: The pop-up can be closed without choosing, leaving the
   note unchanged.
 - **REQ-400**: Plain handwriting, with no ink belonging to an existing
@@ -84,6 +88,10 @@ term's ≝ marker or term ink — and presses **Term Operations** (REQ-400).
   "Repair terms".
 - **REQ-500**: With no terms defined, the picker opens anyway and says
   so in place of the list.
+- **REQ-505**: When a reference or a term's ink lies under the Terms
+  button, pressing Terms doesn't also make that reference or term
+  react (no navigation, no spotlight, no message
+  about it).
 
 ### Use a term (insert a reference)
 **Trigger**: user presses **Terms** (REQ-470) and picks a term from the

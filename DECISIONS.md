@@ -1769,3 +1769,34 @@ checks it after an extend; recover/Repair/cross-page logic is covered by
 (each rule from a logged run); the structure check in
 `test/structure/shared-paths.test.ts` fails if redefine, recover or
 Repair stop going through `captureTermPreview`.
+
+## 2026-12-10 — B-091 Finger taps on host UI: wait for our button press, plus canHandwrite
+
+**Decision**: `onMotionUp` waits up to `TAP_BUTTON_WINDOW_MS` (250) after
+the lift, looping on `getCurrentPageNum()` (no timer), and drops the tap
+if Terms / Term Operations was pressed meanwhile (`noteButtonPress()`,
+first line of both handlers). Kept alongside: `canHandwrite()` asked at
+finger-down — false drops the tap.
+
+**Alternatives rejected**: `canHandwrite()` alone (on-device it read
+false for only 1 of 5 taps on a plugin-list button — host-dependent,
+undocumented); asking it at the lift (by then the menu may be closed);
+polling it over time (JS timers idle with our view closed — no data);
+a `setTimeout` wait (fires late, at the next touch — SDK_DOC); host
+disable-area rects (logged by the host, not exposed by the SDK —
+FEEDBACK.md).
+
+**Constraint**: the motion listener gets every touch with no "on page"
+flag; the button press reaches us 45–140 ms after the lift (5 runs).
+Accepted residual: another plugin's button, or a sidebar-strip icon,
+over a reference can still react (we get no press; `canHandwrite`
+catches some). Taps now react ≤250 ms later — not noticeable on-device.
+
+**Pruned**: nothing beyond the `[B-091]` diagnostics — `canHandwrite`
+at finger-down kept for evidence it caught the tablet's own menu
+(07:59:32, 08:43:41) and never fired on a page tap.
+
+**Verification argument**: TC-061 checks both buttons by hand (the
+press timing is host-dependent); `test/actions/tap-cache.test.ts`
+covers the drop/no-drop logic and holds a structure check that both
+button handlers call `noteButtonPress()` first.
