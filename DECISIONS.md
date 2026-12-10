@@ -1732,3 +1732,40 @@ the capture itself is the shared `captureLassoPreview` that Redefine uses
 `test/structure/shared-paths.test.ts` fails if Repair stops going through
 `repairPreviews` → `captureLassoPreview`.
 
+
+## 2026-12-10 — B-090 Term previews: lasso with a margin, capture only an exact selection
+
+**Decision**: A term's preview is captured by the plugin's own lasso
+around the term's strokes plus `PREVIEW_LASSO_PAD` (150 EMR ≈ 18 px),
+and only if `getLassoElements` is exactly those strokes; otherwise no
+preview (the list shows the term as text). One shared
+`captureTermPreview` (logic/termPreview.ts) reads the term's strokes on
+its page and captures — used by a same-page redefine (after the rewrite,
+when its ≝ is already placed clear of the new ink), recover and Repair
+terms. Redefine from another page captures the raw new ink there.
+
+**Alternatives rejected**: no margin (border strokes dropped, B-090
+runs 4/7); margin 300 ≈ 35 px (would reach the underline at 30 px and
+the ≝ at ~31 px); capture without a check (captured the user's lasso
+with the ≝, or only the ≝); delete the ≝ before capturing (fixes only
+the ≝ case, reverses insert-before-delete); retry or Repair after a
+refused capture (on-device: the host's wider box for the stroke persists
+through save + reload — B-090 retry test).
+
+**Constraint**: the host selects strokes fully inside incl. ink width,
+text boxes it merely touches, and some just-written strokes carry a host
+box ~35 px wider than their ink (FEEDBACK.md). Accepted residual: new
+ink written into the ≝ may give the text label.
+
+**Pruned**: capture at the end of a same-page redefine had no on-device
+run proving a benefit (its target case hits the wider-box quirk); kept
+for the single shared path and because the ≝ is clear by construction.
+All [B-090] probes and the retry experiment removed.
+
+**Verification argument** (updates CR-060's): TC-008 checks a redefine's
+preview by hand — the capture is the shared `captureTermPreview`; TC-009
+checks it after an extend; recover/Repair/cross-page logic is covered by
+`test/actions/preview-capture.test.ts` against the fake's lasso model
+(each rule from a logged run); the structure check in
+`test/structure/shared-paths.test.ts` fails if redefine, recover or
+Repair stop going through `captureTermPreview`.

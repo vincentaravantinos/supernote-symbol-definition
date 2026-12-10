@@ -28,6 +28,7 @@
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
 | [CR-060](CRS/CR-060.md) | CR   | Done   | Repair terms restores a term's missing preview |
+| [B-090](BUGS/B-090.md)  | Bug  | Fixed  | After a redefine, a term's preview could show the ≝, miss strokes, or show only a dot (TC-008) |
 | [B-088](BUGS/B-088.md)  | Bug  | Fixed  | After inserting a page, tapping a reference on a later page gave no spotlight |
 | [CR-059](CRS/CR-059.md) | CR   | Done   | Tapping a usage/orphan in the list spotlights that reference on its page |
 | [CR-053](CRS/CR-053.md) | CR   | Done   | Test runner captures logcat and hands a failure straight to Claude |

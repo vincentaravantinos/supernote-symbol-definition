@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: after redefining a term, its preview in the Terms list could
+  show the ≝ marker, miss strokes, or show only a dot. It now shows
+  exactly the term's ink — or, if the tablet won't allow a clean
+  picture (new ink written right into the ≝), the term's name as text.
 - **Repair terms** now also gives a term its ink preview back in the
   Terms list when it went missing.
 - Fixed: after inserting or deleting a page, tapping a reference on a

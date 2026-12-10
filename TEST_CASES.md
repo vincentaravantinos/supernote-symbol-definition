@@ -264,7 +264,7 @@ traces_to:
 steps:
   - Pick a term with at least one reference on another page.
   - On the term's own page, erase the old ink by hand, leaving only the ≝ marker.
-  - Write new ink in its place.
+  - Write new ink in its place, not touching the ≝ marker.
   - do: Lasso the new ink together with the ≝ marker, press "Term Operations",
       choose "Redefine term".
     expect:
@@ -294,9 +294,11 @@ title: Redefine via extend workflow (old ink kept, new ink added)
 traces_to:
   - REQ-040
   - REQ-042
+  - REQ-020
 steps:
   - Pick a term with at least one reference on another page. On its own page,
-    write additional new ink near (not erasing) the old ink.
+    write additional new ink near (not erasing) the old ink, not touching the
+    ≝ marker.
   - do: Lasso the old ink, the ≝ marker, and the new ink all together, press "Term
       Operations", choose "Redefine term".
     expect:
@@ -304,15 +306,19 @@ steps:
         deleted) as its updated ink.
       - The marker and underline are resized to match the combined ink.
       - The reference on the other page shows the same combined ink.
+  - do: Press "Terms".
+    expect: The term's preview shows the old and the new ink, every stroke,
+      and no ≝ marker.
+  - Close the list. Write more new ink on the other side of the term, not
+    touching the ≝ marker.
+  - Lasso the term's ink, the ≝ marker, and the new ink together, press "Term
+    Operations", choose "Redefine term".
+  - do: Press "Terms".
+    expect: The preview again shows all of the term's ink, every stroke, and no
+      ≝ marker.
 last_result:
-  date: 2026-12-08
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ---
@@ -1026,11 +1032,11 @@ title: Survives a page insert/delete elsewhere in the note
 traces_to:
   - REQ-092
 steps:
-  - Define a term on some page, and use it as a reference on a later page.
-    Tap that reference once (it shows the spotlight).
-  - do: Insert a page between the term's page and the reference's page (the
-      device's own page-management UI), go to the reference's new page, tap
-      the reference.
+  - Define a term on some page, and use it as a reference on a later page. Tap
+    that reference once (it shows the spotlight).
+  - do: Insert a page between the term's page and the reference's page (the device's
+      own page-management UI), go to the reference's new page, tap the
+      reference.
     expect: It navigates to the term and shows the spotlight.
   - do: Delete that inserted page, go back to the reference's page, tap the
       reference.
@@ -1038,8 +1044,14 @@ steps:
   - do: Press "Terms".
     expect: The term is still listed.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-09
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: fail
+      note: the term is listed but it has no preview
 ```
 
 ---
@@ -1647,8 +1659,8 @@ verification:
     - {method: test, manual: TC-060}
     - {method: test, manual: TC-008}
     - {method: test, manual: TC-058}
-    - {method: test, automated: [repair-previews.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureLassoPreview"]}
-    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews"}
+    - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
+    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument)"}
   argument: Restoring a lost link to an existing image is tested by hand
     (TC-060). A missing image can't be set up by hand; its capture is the
     same one Redefine uses (TC-008 checks the preview), its page jump the
