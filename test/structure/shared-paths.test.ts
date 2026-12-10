@@ -47,12 +47,24 @@ test('only duplicateCopiesRefusal words the duplicate-copies refusal', () => {
 });
 
 // CR-060 (REQ-164): Repair terms restores previews through repairPreviews,
-// which captures only via the shared captureLassoPreview (Rename's path).
-test('Repair terms restores previews via repairPreviews → captureLassoPreview', () => {
+// which captures only via the shared captureTermPreview.
+test('Repair terms restores previews via repairPreviews → captureTermPreview', () => {
   const idx = sources().find(s => s.file === 'src/index.ts')!.text;
   const fn = idx.slice(idx.indexOf('export async function handleRepairButton('));
   expect(fn.slice(0, fn.indexOf('\n}\n')).includes('repairPreviews(')).toBe(true);
   const pr = sources().find(s => s.file === 'src/logic/previewRepair.ts')!.text;
-  expect(pr.includes('captureLassoPreview(')).toBe(true);
+  expect(pr.includes('captureTermPreview(')).toBe(true);
   expect(pr.includes('generateLassoPreview')).toBe(false);
+});
+
+// B-090: a term's preview is re-captured from its own strokes in one place
+// (TC-008 checks it by hand on redefine; recover and Repair share it).
+test('redefine, recover and Repair capture a term preview via captureTermPreview', () => {
+  for (const f of ['src/logic/renameAction.ts', 'src/logic/recoverOrphanAction.ts', 'src/logic/previewRepair.ts']) {
+    expect({f, shared: sources().find(s => s.file === f)!.text.includes('captureTermPreview(')}).toEqual({f, shared: true});
+  }
+  // The plugin's own lasso-and-check is reached only from there — and from
+  // redefine on another page, where the term's page isn't shown.
+  expect(callSites(/\bcaptureLassoPreview\(/g).filter(c => !c.startsWith('src/utils/elementSerializer.ts')))
+    .toEqual(['src/logic/renameAction.ts×1', 'src/logic/termPreview.ts×1']);
 });

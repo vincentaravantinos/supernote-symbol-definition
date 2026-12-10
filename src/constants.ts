@@ -65,6 +65,11 @@ export const DEFLINE_PEN_COLOR = 0x00; // black
 export const DEFLINE_PEN_TYPE  = 10;   // fineliner (solid)
 export const DEFLINE_PEN_WIDTH = 100; // SDK minimum for a GEO_polygon's penWidth
 export const DEFLINE_PAD       = 30;   // px — vertical gap below the term's strokes
+// B-090: margin (EMR, ≈18 px) around a term's ink when the plugin lassoes
+// it for a preview. The host only selects strokes fully inside, ink width
+// included, so a rect on the points alone drops border strokes. Must stay
+// below DEFLINE_PAD and the ≝'s ~31 px gap, or the underline/≝ get caught.
+export const PREVIEW_LASSO_PAD = 150;
 
 
 // Transient highlight GEO styling (TD_HL outline on the term's page).

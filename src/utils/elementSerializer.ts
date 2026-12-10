@@ -1,7 +1,7 @@
 import {PluginCommAPI, PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {
   LOG, ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
-  TAG_DEFLINE, DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD,
+  TAG_DEFLINE, DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD, PREVIEW_LASSO_PAD,
 } from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
 
@@ -34,20 +34,40 @@ export async function capturePreviewPng(callerLabel: string, symbolId: string): 
   return undefined;
 }
 
-// Lassos a specific screen rect, captures a preview from it, then
-// optionally dismisses that lasso — shared by renameAction and
-// recoverOrphanAction, which both need a fresh, precisely-scoped
-// selection (the user's own lasso includes extra ink like the ≝ marker).
+// Lassos a term's ink strokes (on the shown page), captures a preview
+// from them, then optionally dismisses that lasso — reached through
+// captureTermPreview (logic/termPreview.ts), and directly by a redefine
+// from another page. B-090: the image is exactly the selection — or, if
+// nothing got selected, whatever lasso was already active — so capture
+// only when the selection is exactly these strokes; otherwise no preview
+// beats a wrong one.
 export async function captureLassoPreview(
-  rect: {left: number; top: number; right: number; bottom: number},
+  inkEls: any[],
+  pageSize: PageSize,
   symbolId: string,
   callerLabel: string,
   dismissAfter: boolean,
 ): Promise<string | undefined> {
   try {
+    const strokes = (await Promise.all(inkEls.map(serializeStroke))).filter((s): s is SerializedStroke => s !== null);
+    const inkBbox = strokesBoundingBoxEMR(strokes, pageSize);
+    if (!inkBbox) return undefined;
+    const inkNums: number[] = inkEls.map(el => el.numInPage);
+    const rect = emrBboxToScreenRect(inkBbox, pageSize, PREVIEW_LASSO_PAD);
     const lassoRes: any = await PluginCommAPI.lassoElements(rect);
-    if (!lassoRes?.success) return undefined;
-    const path = await capturePreviewPng(callerLabel, symbolId);
+    let path: string | undefined;
+    if (lassoRes?.success && lassoRes.result !== false) {
+      const selRes: any = await PluginCommAPI.getLassoElements();
+      const selected: number[] = (selRes?.success ? selRes.result ?? [] : []).map((e: any) => e.numInPage);
+      const want = new Set(inkNums);
+      if (selected.length === want.size && selected.every(n => want.has(n))) {
+        path = await capturePreviewPng(callerLabel, symbolId);
+      } else {
+        console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — no preview`);
+      }
+    } else {
+      console.warn(`${LOG} ${callerLabel}: preview lasso selected nothing — no preview`, lassoRes);
+    }
     if (dismissAfter) await PluginCommAPI.setLassoBoxState(2);
     return path;
   } catch (e) {

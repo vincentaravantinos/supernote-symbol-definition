@@ -5,10 +5,11 @@ import {OrphanRefLocation} from '../model/types';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
+  emrBboxToScreenRect, getPageSizeOrDefault,
 } from '../utils/elementSerializer';
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
+import {captureTermPreview} from './termPreview';
 import {invalidatePage} from './refRectCache';
 import {linkReferences} from './refLinks';
 import {updateBusyText} from './pickerBridge';
@@ -133,8 +134,12 @@ export async function recoverOrphanAction(
   // defineAction/renameAction — works here because the new definition is
   // always on the currently-displayed page).
   let previewPath: string | undefined;
-  if (newScreenRect) {
-    previewPath = await captureLassoPreview(newScreenRect, symbolId, 'recoverOrphanAction', true);
+  if (newPlacedBbox) {
+    const isOwnInk = (el: any) => {
+      const t = parseTag(el?.userData);
+      return (t.kind === 'def' || t.kind === 'defm') && t.id === symbolId;
+    };
+    previewPath = await captureTermPreview(filePath, page, symbolId, 'recoverOrphanAction', newDefEls.filter(isOwnInk).length);
   }
 
   // 8. Relink every reference to the new definition page, and clear their ⚠

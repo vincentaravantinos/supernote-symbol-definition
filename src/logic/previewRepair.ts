@@ -2,10 +2,7 @@ import {Image} from 'react-native';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {SymbolTable} from '../model/types';
-import {
-  serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
-} from '../utils/elementSerializer';
-import {resolveSymbolElementsOnPage} from './resolve';
+import {captureTermPreview} from './termPreview';
 import {getOrCreateTable, writeTable} from './symbolTable';
 import {jumpToPageAndWait} from './highlightManager';
 import {updateBusyText} from './pickerBridge';
@@ -53,14 +50,9 @@ export async function repairPreviews(filePath: string, table: SymbolTable): Prom
       console.warn(`${LOG} repairPreviews: could not reach page ${defPage} for ${id}, skipping`);
       continue;
     }
-    const els = await resolveSymbolElementsOnPage(filePath, defPage, id, ['def', 'defm']);
-    const strokes = (await Promise.all(els.map(te => serializeStroke(te.el))))
-      .filter((s): s is NonNullable<typeof s> => s !== null);
-    const pageSize = await getPageSizeOrDefault(filePath, defPage);
-    const bbox = strokesBoundingBoxEMR(strokes, pageSize);
-    if (!bbox) { console.warn(`${LOG} repairPreviews: no ink for ${id} on page ${defPage}, skipping`); continue; }
-    const path = await captureLassoPreview(emrBboxToScreenRect(bbox, pageSize, 0), id, 'repairPreviews', true);
+    const path = await captureTermPreview(filePath, defPage, id, 'repairPreviews');
     if (path) restored.set(id, path);
+    else console.warn(`${LOG} repairPreviews: no preview captured for ${id} on page ${defPage}`);
   }
   if (toCapture.length > 0) {
     if (startPage !== null) await jumpToPageAndWait(startPage, 'repairPreviews');

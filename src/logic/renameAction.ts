@@ -15,6 +15,7 @@ import {shiftIntoPage} from '../utils/placement';
 import {cacheRefRect, invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {forgetUsages} from './resultLists';
+import {captureTermPreview} from './termPreview';
 
 // Phase 2 of the two-phase rename flow.
 //   filePath     : current note
@@ -70,16 +71,18 @@ export async function renameAction(
       : {x: 0, y: 0};
 
 
-  // 6. Capture a clean preview: the user's own lasso also contains the ≝
-  // marker (required for redefine detection), so lasso just the new ink's
-  // own bounding box instead, capture from that. dismissAfter=false (CR-007):
+  // 6. Redefine from another page: capture the preview now, from the new
+  // ink as written there — the term's own page won't be shown. (Same page:
+  // captured at the end instead, step 12 — B-090.) The user's own lasso
+  // also holds the ≝ when on the term's page, so the plugin lassoes the
+  // ink itself either way. dismissAfter=false (CR-007):
   // dismissing here was redundant — step 7 below unconditionally dismisses
   // the lasso a few statements later, with nothing in between that depends
   // on it being closed yet.
   let previewPath: string | undefined;
-  if (newBboxOnDef) {
-    const previewRect = emrBboxToScreenRect(newBboxOnDef, defPageSize, 0);
-    previewPath = await captureLassoPreview(previewRect, symbolId, 'renameAction', false);
+  if (currentPage !== defPage) {
+    const curPageSize = await getPageSizeOrDefault(filePath, currentPage);
+    previewPath = await captureLassoPreview(newElements, curPageSize, symbolId, 'renameAction', false);
   }
 
   // 7. Dismiss lasso, save.
@@ -94,6 +97,7 @@ export async function renameAction(
     if (el) newDefEls.push(el);
   }
   if (newDefEls.length === 0) return 'Failed to build new term strokes.';
+  const newDefStrokeCount = newDefEls.length;
 
   // 8b. Build new ≝ marker and batch it into the same insertElements call.
   const newPlacedBbox = newBboxOnDef ? {
@@ -168,6 +172,13 @@ export async function renameAction(
   await upsertSymbol(filePath, {...sym, previewPath});
 
   await reloadNote();
+
+  // 12. Same page: capture the preview from the rebuilt term ink — its ≝
+  // has been moved clear of it by now, wherever the user wrote (B-090).
+  if (currentPage === defPage) {
+    previewPath = await captureTermPreview(filePath, defPage, symbolId, 'renameAction', newDefStrokeCount);
+    if (previewPath) await upsertSymbol(filePath, {...sym, previewPath});
+  }
 
   // [B-027] correlates with the parked native-crash investigation — a
   // crash recurring shortly after this line narrows the trigger to this

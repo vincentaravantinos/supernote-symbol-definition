@@ -31,6 +31,8 @@ function accessor<T>(data: T[] = []): Accessor<T> {
 
 // Page 1404x1872 px ↔ EMR 15819x11864 (A5X; observed in B-077 logs).
 const DEFAULT_PAGE = {width: 1404, height: 1872};
+// Half a pen stroke's width, px: how far ink pokes past its points (B-090).
+const INK_HALF_WIDTH_PX = 3;
 export const PAGE_EMR = {maxX: 15819, maxY: 11864};
 
 interface Note { pages: any[][] }
@@ -77,6 +79,9 @@ export const world = {
   calls: [] as string[],
   // Files on the tablet's disk (preview PNGs): what an Image can load.
   files: new Set<string>(),
+  // What each generateLassoPreview drew: image path -> numInPage of the
+  // elements selected at that moment (B-090: the image is the selection).
+  previewSelections: new Map<string, number[]>(),
 
   reset(): void {
     this.notes.clear();
@@ -100,6 +105,7 @@ export const world = {
     this.unflushedDeletes = new Set<number>();
     this.calls = [];
     this.files = new Set<string>();
+    this.previewSelections = new Map<string, number[]>();
   },
 
   note(path?: string, pages = 3): Note {
@@ -226,9 +232,38 @@ export const PluginCommAPI = {
   // B-086: reloadFile can hang forever (never resolves).
   async reloadFile() { log('reloadFile'); if (world.hangNextReloads > 0) { world.hangNextReloads--; return new Promise(() => {}); } return ok(); },
   async getLassoElements() { log('getLassoElements'); return ok(world.lasso.map(clone)); },
-  async lassoElements(_rect: any) { log('lassoElements'); return ok(true); },
+  // MODELLED (B-090 logcat, runs 1–8): selects on the current page the
+  // strokes lying fully inside the rect *including their ink width* (a
+  // rect drawn on the points alone drops border strokes), any text box
+  // the rect merely touches (the ≝ was picked up by a 2 px overlap), and
+  // geometry whose points lie inside. Nothing selected → result false and
+  // the lasso already active stays active.
+  async lassoElements(rect: {left: number; top: number; right: number; bottom: number}) {
+    log('lassoElements');
+    const W = DEFAULT_PAGE.width - 1, H = DEFAULT_PAGE.height - 1;
+    const px = (q: {x: number; y: number}) => ({x: W - q.y * W / PAGE_EMR.maxY, y: q.x * H / PAGE_EMR.maxX});
+    const inside = (x: number, y: number, m: number) =>
+      x - m >= rect.left && x + m <= rect.right && y - m >= rect.top && y + m <= rect.bottom;
+    const sel = world.note().pages[world.currentPage].filter((e: any) => {
+      if (e.type === 0) return e.stroke.points._data.every((q: any) => { const p = px(q); return inside(p.x, p.y, INK_HALF_WIDTH_PX); });
+      if (e.type === 500) {
+        const r = e.textBox?.textRect;
+        return !!r && r.left <= rect.right && r.right >= rect.left && r.top <= rect.bottom && r.bottom >= rect.top;
+      }
+      if (e.type === 700) return (e.geometry?.points ?? []).every((q: any) => inside(q.x, q.y, 1));
+      return false;
+    });
+    if (sel.length === 0) return ok(false);
+    world.lasso = sel.map(clone);
+    return ok(true);
+  },
   async setLassoBoxState(_s: number) { log('setLassoBoxState'); return ok(); },
-  async generateLassoPreview(imagePath: string) { log('generateLassoPreview'); world.files.add(imagePath); return ok({imagePath}); },
+  async generateLassoPreview(imagePath: string) {
+    log('generateLassoPreview');
+    world.files.add(imagePath);
+    world.previewSelections.set(imagePath, world.lasso.map((e: any) => e.numInPage));
+    return ok({imagePath});
+  },
 };
 
 export const PluginManager = {
