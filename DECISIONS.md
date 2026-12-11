@@ -1822,3 +1822,38 @@ checked by hand on s1r35, with TC-061's button check re-run;
 `test/actions/tap-cache.test.ts` models the host jump at 240 ms
 (`world.hostJump`) and checks the reaction still happens, the press
 still drops a hit, and a miss doesn't wait.
+
+## 2026-12-11 — B-093 One orphan-marking path; "already marked" by tag, not position
+
+**Decision**: every ⚠ goes through `markOrphansOnPage`
+(`orphanWarning.ts`): one ink resolver (`refInstancesOnPage` — a link's
+`controlTrailNums`, `ref`-kind only, padding dot excluded); "already
+marked" = a `warn` element tagged with the same `symbolId:refId`. Before
+marking, same-page copies of a selected orphan that share its id are
+split: the oldest copy (lowest link `numInPage`) keeps the id and its ⚠,
+each newer copy gets a fresh id (strokes via the shared
+`retagRefStrokes`, link tag relabelled in place in a separate call — an
+orphan has no term page to relink to). Only orphans' copies are split;
+a live term's copies stay `healTable`'s job, since it also records the
+new id. Supersedes B-042's position-based check (`WARN_PROXIMITY_PX`).
+
+**Alternatives rejected**: keep the 20 px proximity check (B-093: three
+paths resolved the ink three ways; the known-orphan tap included the
+padding dot, ~106 px off, so the second ⚠ missed the window); re-ID the
+copy being marked (tapping an already-marked original after a paste would
+re-ID it and mark it twice); split copies note-wide (a ⚠ belongs to one
+page — same page is enough, at no extra read).
+
+**Cost**: no extra page read; one write pair per pasted copy, only when
+copies share an id.
+
+**Accepted gap**: a ⚠ pasted along with its reference keeps the old id —
+the copy gets its own ⚠ and the pasted one is left behind.
+
+**Verification argument**: TC-020 and a hand-run pasted-copy check on
+s1r36 (host-dependent: tap → marker on screen);
+`test/actions/orphan-marking.test.ts` covers the logic (both tap entries
+leave one ⚠ and place it where Find orphans does; pasted copies get one
+each; the marked original isn't re-marked); a structure check in
+`test/structure/shared-paths.test.ts` fails if a marking path stops going
+through `markOrphansOnPage` or position-based dedupe comes back.

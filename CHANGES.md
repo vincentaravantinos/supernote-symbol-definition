@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: tapping an orphaned reference a second time could add a second
+  ⚠ marker beside it. Each orphaned reference now gets exactly one ⚠,
+  always in the same place — including a reference you copy-pasted by
+  hand, whose copy gets its own.
 - Fixed: tapping a reference sometimes did nothing beyond the jump —
   no spotlight, and for a deleted term no "This term no longer exists"
   message or ⚠ marker.
