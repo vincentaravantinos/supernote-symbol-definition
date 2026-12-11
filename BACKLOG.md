@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-061](CRS/CR-061.md) | CR   | Done   | Clearer wording for the recreate-orphan confirmation                                       |
 | [B-093](BUGS/B-093.md)  | Bug  | Fixed  | Tapping an already-marked orphaned reference again added a second ⚠ marker (TC-020)        |
 | [B-092](BUGS/B-092.md)  | Bug  | Fixed  | Tapping a reference sometimes got no reaction beyond the jump (no spotlight / orphan message, TC-020) |
 | [B-091](BUGS/B-091.md)  | Bug  | Fixed  | A button press over a reference could also make the reference react (jump, spotlight, "term no longer exists") |

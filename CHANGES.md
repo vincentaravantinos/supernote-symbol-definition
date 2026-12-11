@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: recreating an orphaned term now asks with clearer wording —
+  it says the term is an orphan and that the recreated term goes in the
+  middle of the page.
 - Fixed: tapping an orphaned reference a second time could add a second
   ⚠ marker beside it. Each orphaned reference now gets exactly one ⚠,
   always in the same place — including a reference you copy-pasted by

@@ -580,7 +580,7 @@ async function runRecover(filePath: string, page: number, elements: any[], view:
   // REQ-096: orphaned — confirm before creating anything. The view stays
   // open for the busy overlay below too if confirmed.
   await ensureView(view);
-  const confirmed = await showConfirm('This action will recreate that term next to this reference.', 'Create term');
+  const confirmed = await showConfirm('The selected term is an orphan. You can re-create the term - this will insert it in the middle of the page.', 'Create term');
   if (!confirmed) return null;
   showBusy();
   const sourceStrokes = elements.filter(el => {
