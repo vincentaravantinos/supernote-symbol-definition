@@ -1,17 +1,50 @@
 // B-088: page numbers can change underneath the tap cache (a page inserted
 // or deleted elsewhere) — the first tap after arriving on a page must read
 // that page fresh, even if it was cached before.
-import {freshWorld, defineTerm, insertReference} from '../helpers/scenario';
+import {freshWorld, defineTerm, insertReference, eraseTerm} from '../helpers/scenario';
 import {onMotionDown, onMotionUp, noteButtonPress} from '../../src/index';
+import {ensurePageLoaded, hitTest, hitTestOrphan, invalidateAllLoadedPages} from '../../src/logic/refRectCache';
+import {getPickerState, dismissHighlight, dismissMessage} from '../../src/logic/pickerBridge';
 import * as fs from 'fs';
 import * as path from 'path';
 import {world} from '../fakes/snPluginLib';
 
+let termId: string;
 beforeEach(async () => {
   freshWorld();
-  const id = await defineTerm(0);
-  await insertReference(2, id);
+  invalidateAllLoadedPages();
+  termId = await defineTerm(0);
+  await insertReference(2, termId);
 });
+
+// A screen point on the reference on `page` (found through the tap areas
+// the plugin itself reads — geometry isn't what these tests check).
+async function referencePoint(page: number): Promise<{x: number; y: number}> {
+  await ensurePageLoaded(world.currentFile, page);
+  for (let y = 0; y < 1872; y += 4) for (let x = 0; x < 1404; x += 4) {
+    if (hitTest(page, x, y) || hitTestOrphan(page, x, y)) { invalidateAllLoadedPages(); return {x, y}; }
+  }
+  throw new Error(`no reference on page ${page}`);
+}
+
+async function waitForMode(mode: string, ms = 2000): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (getPickerState().mode !== mode && Date.now() < end) await new Promise(r => setTimeout(r, 5));
+  return getPickerState().mode === mode;
+}
+
+// A finger tap on the reference; `hostJumpMs` = when the tablet itself
+// follows the reference's link to page 0, counted from the lift.
+async function tapReference(hostJumpMs: number | null, pressButton = false): Promise<void> {
+  const {x, y} = await referencePoint(2);
+  world.currentPage = 2;
+  await onMotionDown();
+  world.calls = [];
+  if (hostJumpMs !== null) world.hostJump = {page: 0, at: Date.now() + hostJumpMs};
+  const tap = onMotionUp(x, y);
+  if (pressButton) noteButtonPress();
+  await tap;
+}
 
 async function tapOn(page: number) {
   world.currentPage = page;
@@ -72,26 +105,27 @@ describe('taps on the tablet\'s own panels', () => {
 // B-091: a tap on our own button in the sidebar's plugin list reaches the
 // listener too; the button press follows the lift within ~150 ms.
 describe('a button press right after the lift', () => {
-  const NOTE_READS = /^(getElements|getNoteTotalPageNum)/;
-
   test('drops the tap', async () => {
-    world.currentPage = 2;
-    await onMotionDown();
-    world.calls = [];
-    const tap = onMotionUp(5, 5);
-    noteButtonPress();
-    await tap;
-    expect(world.calls.filter(c => NOTE_READS.test(c))).toEqual([]);
+    await tapReference(null, true);
+    await new Promise(r => setTimeout(r, 50));
+    expect(world.calls).not.toContain('showPluginView');
   });
 
   test('a press before the touch doesn\'t', async () => {
-    world.currentPage = 2;
     noteButtonPress();
     await new Promise(r => setTimeout(r, 5));
+    await tapReference(null);
+    expect(await waitForMode('highlight')).toBe(true);
+    dismissHighlight();
+    await waitForMode('idle');
+  });
+
+  test('a tap on nothing doesn\'t wait for one', async () => {
+    world.currentPage = 2;
     await onMotionDown();
-    world.calls = [];
+    const start = Date.now();
     await onMotionUp(5, 5);
-    expect(world.calls.some(c => NOTE_READS.test(c))).toBe(true);
+    expect(Date.now() - start).toBeLessThan(150);
   });
 
   test('both sidebar/toolbar button handlers record the press first', () => {
@@ -100,5 +134,25 @@ describe('a button press right after the lift', () => {
       const body = src.split(`export async function ${fn}(): Promise<void> {`)[1] ?? '';
       expect({fn, first: body.trim().split('\n')[0].trim()}).toEqual({fn, first: 'noteButtonPress();'});
     }
+  });
+});
+
+// B-092: the tablet follows a tapped reference's link by itself, ~240 ms
+// after the lift. The tap must still get its reaction.
+describe('the tablet jumps to the term\'s page soon after the lift', () => {
+  test('live term: spotlight, same as without the jump', async () => {
+    await tapReference(240);
+    expect(await waitForMode('highlight')).toBe(true);
+    dismissHighlight();
+    await waitForMode('idle');
+  });
+
+  test('term erased by hand: "no longer exists" message (TC-020)', async () => {
+    eraseTerm(0, termId);
+    await tapReference(240);
+    expect(await waitForMode('message', 3000)).toBe(true);
+    expect(getPickerState().message).toMatch(/no longer exists/);
+    dismissMessage();
+    await waitForMode('idle');
   });
 });

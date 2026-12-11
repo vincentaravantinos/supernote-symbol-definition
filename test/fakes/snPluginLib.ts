@@ -74,6 +74,10 @@ export const world = {
   // a programmatic jump takes longer than a link tap).
   jumpLatencyReads: 0,
   pendingJump: null as null | {page: number; reads: number},
+  // MODELLED (B-092 logcat): a finger tap on a link makes the host itself
+  // jump to the link's page ~240 ms after the lift. Lands once Date.now()
+  // reaches `at` (checked on getCurrentPageNum).
+  hostJump: null as null | {page: number; at: number},
   // Pages deleted from since the last saveCurrentNote: an insert there lands
   // nothing, though it reports success (B-079, FEEDBACK.md: saving between
   // the delete and the insert fixes it).
@@ -106,6 +110,7 @@ export const world = {
     this.hangNextReloads = 0;
     this.jumpLatencyReads = 0;
     this.pendingJump = null;
+    this.hostJump = null;
     this.unflushedDeletes = new Set<number>();
     this.calls = [];
     this.files = new Set<string>();
@@ -225,6 +230,7 @@ export const PluginCommAPI = {
   async getCurrentPageNum() {
     log('getCurrentPageNum');
     if (world.pendingJump && --world.pendingJump.reads <= 0) { world.currentPage = world.pendingJump.page; world.pendingJump = null; }
+    if (world.hostJump && Date.now() >= world.hostJump.at) { world.currentPage = world.hostJump.page; world.hostJump = null; }
     return ok(world.currentPage);
   },
   async jumpToPage(page: number) {

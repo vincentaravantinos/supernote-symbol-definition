@@ -107,6 +107,8 @@ export function noteButtonPress(): void {
 }
 
 // Waits up to TAP_BUTTON_WINDOW_MS after the lift for a button press.
+// Only once the tap has hit something (B-092): the tablet follows a
+// tapped link ~240 ms after the lift, so the page must be read first.
 // No timer between checks: JS timers don't fire while the tablet is idle
 // (SDK_DOC.md) — same loop as pollForPage; each check is ~8 ms of IPC.
 async function buttonPressedAfter(liftAt: number): Promise<boolean> {
@@ -151,11 +153,6 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     console.log(`${LOG} onMotionUp: tap on the tablet's own panel/menu — ignored (B-091)`);
     return;
   }
-  if (await buttonPressedAfter(liftAt)) {
-    console.log(`${LOG} onMotionUp: tap was a button press — ignored (B-091)`);
-    return;
-  }
-
   // Kept well ahead of the B-027 page recheck below, which must stay
   // immediately before ensurePageLoaded's getElements.
   if (!(await hasPermissions([PERM_FILE_READ]))) return;
@@ -220,16 +217,30 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   const hit = hitTest(page, x, y);
   console.log(`${LOG} [B-071] onMotionUp: hitTest ${hit ? `matched ref=${hit.refId} sym=${hit.symbolId}` : 'missed'}`);
+  // CR-019: mark only the specific orphaned reference that was tapped,
+  // not a whole-page scan. Every touch runs through this listener
+  // regardless of what it hits (B-027) — including taps on the
+  // plugin's own picker/message rows, whose fixed screen position can
+  // coincidentally overlap a cached orphan rect from the underlying
+  // page. Skip while something else is busy so this never races a
+  // foreground operation's own native writes.
+  const orphanHit = !hit && !isBusy() && hitTestOrphan(page, x, y);
+  if (!hit) console.log(`${LOG} [B-071] onMotionUp: hitTestOrphan ${orphanHit ? `matched ref=${orphanHit.refId} sym=${orphanHit.symbolId}` : 'missed'} isBusy=${isBusy()}`);
+  // CR-025 (REQ-109/110): tapping a symbol's own ink directly, not a
+  // reference to it — same spotlight as "Go to definition", no
+  // navigation needed (already on the page).
+  const defHit = !hit && !orphanHit && !isBusy() && hitTestDef(page, x, y);
+  if (!hit && !orphanHit && !defHit) return;
+
+  // B-091/B-092: a hit may still be a Terms / Term Operations press on
+  // the sidebar's plugin list over the page — wait for it, after the
+  // reads above.
+  if (await buttonPressedAfter(liftAt)) {
+    console.log(`${LOG} onMotionUp: tap was a button press — ignored (B-091)`);
+    return;
+  }
+
   if (!hit) {
-    // CR-019: mark only the specific orphaned reference that was tapped,
-    // not a whole-page scan. Every touch runs through this listener
-    // regardless of what it hits (B-027) — including taps on the
-    // plugin's own picker/message rows, whose fixed screen position can
-    // coincidentally overlap a cached orphan rect from the underlying
-    // page. Skip while something else is busy so this never races a
-    // foreground operation's own native writes.
-    const orphanHit = !isBusy() && hitTestOrphan(page, x, y);
-    console.log(`${LOG} [B-071] onMotionUp: hitTestOrphan ${orphanHit ? `matched ref=${orphanHit.refId} sym=${orphanHit.symbolId}` : 'missed'} isBusy=${isBusy()}`);
     if (orphanHit) {
       // REQ-055: this symbol is already known gone (removed from the
       // table by an earlier scan) — hitTest above can never match it
@@ -257,10 +268,6 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       return;
     }
 
-    // CR-025 (REQ-109/110): tapping a symbol's own ink directly, not a
-    // reference to it — same spotlight as "Go to definition", no
-    // navigation needed (already on the page).
-    const defHit = !isBusy() && hitTestDef(page, x, y);
     if (defHit) {
       _highlightInFlight = true;
       (async () => {
