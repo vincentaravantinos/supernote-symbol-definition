@@ -249,7 +249,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       // message on every tap after the first time the table forgot it,
       // even though the marker keeps getting (harmlessly) re-checked.
       // insertWarnText (via markOrphanInstance) already no-ops on an
-      // existing marker (REQ-052), so calling it every tap is safe.
+      // existing marker (REQ-052, by tag — B-093), so calling it every tap is safe.
       _highlightInFlight = true;
       (async () => {
         const busyToken = acquireBusy();
@@ -257,7 +257,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
         showBusy();
         try { await PluginManager.showPluginView(); } catch {}
         try {
-          await markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.strokeNumInPages);
+          await markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.reflinkNumInPage);
         } catch (e) {
           console.error(`${LOG} markOrphanInstance error`, e);
         } finally {

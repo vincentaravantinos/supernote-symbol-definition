@@ -68,3 +68,16 @@ test('redefine, recover and Repair capture a term preview via captureTermPreview
   expect(callSites(/\bcaptureLassoPreview\(/g).filter(c => !c.startsWith('src/utils/elementSerializer.ts')))
     .toEqual(['src/logic/renameAction.ts×1', 'src/logic/termPreview.ts×1']);
 });
+
+// B-093 (REQ-052): every orphan marker goes through markOrphansOnPage —
+// one ink resolver, one tag-based "already marked" check.
+test('every orphan-marking path places its ⚠ via markOrphansOnPage', () => {
+  expect(callSites(/\binsertWarnText\(/g)).toEqual(['src/logic/orphanWarning.ts×2']); // definition + one call
+  const ow = sources().find(s => s.file === 'src/logic/orphanWarning.ts')!.text;
+  const body = (name: string) => { const f = ow.slice(ow.indexOf(`async function ${name}(`)); return f.slice(0, f.indexOf('\n}\n')); };
+  for (const fn of ['markOrphanInstance', 'checkOrphanedRefs']) {
+    expect({fn, shared: body(fn).includes('markOrphansOnPage(')}).toEqual({fn, shared: true});
+  }
+  expect(body('markOrphansOnPage').includes('insertWarnText(')).toBe(true);
+  expect(callSites(/WARN_PROXIMITY_PX/g)).toEqual([]);
+});

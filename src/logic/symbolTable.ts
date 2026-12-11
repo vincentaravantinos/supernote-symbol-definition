@@ -376,6 +376,33 @@ export async function ensureHealthy(
   return {table: healed, duplicateDefs, changed};
 }
 
+// Re-tag one reference copy's strokes (those its link's controlTrailNums
+// lists) to a new refId, in place on `elements`. B-072: a padding dot
+// (TD_REFPAD) stays TD_REFPAD, or the distinction that keeps it out of a
+// future recovery's captured ink erodes on the next copy-paste. Strokes
+// only — SDK_DOC: a link and its own strokes can't share one
+// modifyElements call; the caller handles the link.
+export async function retagRefStrokes(
+  filePath: string,
+  page: number,
+  elements: any[],
+  controlNums: number[],
+  symbolId: string,
+  newRefId: string,
+): Promise<boolean> {
+  const strokeEls = elements.filter(el => controlNums.includes(el.numInPage));
+  for (const el of strokeEls) {
+    const wasPad = parseTag(el?.userData).kind === 'refpad';
+    el.userData = wasPad ? buildRefPadTag(symbolId, newRefId) : buildRefTag(symbolId, newRefId);
+  }
+  const res: any = await PluginFileAPI.modifyElements(filePath, page, strokeEls);
+  if (!res?.success) {
+    console.error(`${LOG} retagRefStrokes: modifyElements failed for ${symbolId} on page=${page}`, res);
+    return false;
+  }
+  return true;
+}
+
 // Mint a fresh identity for one duplicate reflink element found sharing a
 // tag with an already-known reference (CR-006: copy-pasted, not a genuine
 // new insertion) — rewrites its own tag and every stroke its
@@ -410,21 +437,7 @@ async function disambiguateDuplicateRef(
   if (!linkEl || !controlNums) return null;
 
   const newRefId = makeRefId();
-  const strokeEls = elements.filter(el => controlNums.includes(el.numInPage));
-
-  // B-072: preserve each stroke's own kind — a padding dot (TD_REFPAD)
-  // must stay TD_REFPAD after disambiguation, or the distinction that
-  // keeps it out of a future recovery's captured ink silently erodes on
-  // the next copy-paste.
-  for (const el of strokeEls) {
-    const wasPad = parseTag(el?.userData).kind === 'refpad';
-    el.userData = wasPad ? buildRefPadTag(symbolId, newRefId) : buildRefTag(symbolId, newRefId);
-  }
-  const strokeModRes: any = await PluginFileAPI.modifyElements(filePath, page, strokeEls);
-  if (!strokeModRes?.success) {
-    console.error(`${LOG} disambiguateDuplicateRef: stroke modifyElements failed for ${symbolId} on page=${page}`, strokeModRes);
-    return null;
-  }
+  if (!(await retagRefStrokes(filePath, page, elements, controlNums, symbolId, newRefId))) return null;
 
   // B-060: rebuild the link rather than relabeling it in place — a
   // copy-pasted duplicate's link geometry isn't trustworthy. CR-058: the

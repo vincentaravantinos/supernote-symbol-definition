@@ -30,7 +30,6 @@ export interface OrphanCacheEntry {
   symbolId: string;
   refId: string;
   reflinkNumInPage: number;
-  strokeNumInPages: number[];
   screenLeft: number;
   screenTop: number;
   screenRight: number;
@@ -221,7 +220,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
     cacheOrphanRect(page, {
       symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage,
-      strokeNumInPages: controlNums,
       screenLeft: screenRect.left, screenTop: screenRect.top,
       screenRight: screenRect.right, screenBottom: screenRect.bottom,
     });
