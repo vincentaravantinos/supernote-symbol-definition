@@ -280,8 +280,18 @@ steps:
   - do: Press "Terms".
     expect: The term's preview shows the new ink only — no ≝ marker, no old ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-10
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: fail
+      note: it does show the ≝ marker
 ```
 
 ---

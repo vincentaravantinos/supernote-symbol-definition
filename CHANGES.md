@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: tapping a reference sometimes did nothing beyond the jump —
+  no spotlight, and for a deleted term no "This term no longer exists"
+  message or ⚠ marker.
 - Fixed: pressing **Terms** (or **Term Operations**) with a reference or
   a term lying under the button could also trigger that reference — a
   jump, a spotlight, or "This term no longer exists" — instead of just

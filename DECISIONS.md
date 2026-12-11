@@ -1800,3 +1800,25 @@ at finger-down kept for evidence it caught the tablet's own menu
 press timing is host-dependent); `test/actions/tap-cache.test.ts`
 covers the drop/no-drop logic and holds a structure check that both
 button handlers call `noteButtonPress()` first.
+
+## 2026-12-11 — B-092 The B-091 button-press wait runs after the hit-tests
+
+**Decision**: `onMotionUp` reads the page, runs the B-044/B-027 guards,
+loads tap areas and hit-tests straight after the lift; only a tap that
+hit something then waits for a button press (`buttonPressedAfter`).
+
+**Alternatives rejected**: waiting first (B-091 as shipped — the host
+follows a tapped link ~240 ms after the lift, so the page read saw the
+destination page and the B-044 guard dropped every such tap); a shorter
+window (the press arrives up to ~150 ms after the lift, the jump ~240 ms
+— too tight a margin to rely on); relaxing the B-044 guard (it's what
+tells a swipe from a tap).
+
+**Constraint**: B-092 logcat — lift 04.566, `jumpToLinkPage` 04.808.
+Taps on nothing no longer wait at all.
+
+**Verification argument**: TC-020 (and the live-reference spotlight)
+checked by hand on s1r35, with TC-061's button check re-run;
+`test/actions/tap-cache.test.ts` models the host jump at 240 ms
+(`world.hostJump`) and checks the reaction still happens, the press
+still drops a hit, and a miss doesn't wait.

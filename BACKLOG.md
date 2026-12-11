@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-092](BUGS/B-092.md)  | Bug  | Fixed  | Tapping a reference sometimes got no reaction beyond the jump (no spotlight / orphan message, TC-020) |
 | [B-091](BUGS/B-091.md)  | Bug  | Fixed  | A button press over a reference could also make the reference react (jump, spotlight, "term no longer exists") |
 | [CR-060](CRS/CR-060.md) | CR   | Done   | Repair terms restores a term's missing preview |
 | [B-090](BUGS/B-090.md)  | Bug  | Fixed  | After a redefine, a term's preview could show the ≝, miss strokes, or show only a dot (TC-008) |
