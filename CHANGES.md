@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: tapping a reference near its right end could jump to the term
+  without showing the spotlight.
 - Changed: recreating an orphaned term now asks with clearer wording —
   it says the term is an orphan and that the recreated term goes in the
   middle of the page.

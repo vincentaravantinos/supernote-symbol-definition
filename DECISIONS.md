@@ -1857,3 +1857,25 @@ leave one ⚠ and place it where Find orphans does; pasted copies get one
 each; the marked original isn't re-marked); a structure check in
 `test/structure/shared-paths.test.ts` fails if a marking path stops going
 through `markOrphansOnPage` or position-based dedupe comes back.
+
+## 2026-12-14 — B-094 A reference's tap area is exactly what its link covers
+
+**Decision**: the plugin's tap area for a reference is the bounding box of
+the strokes its link covers — `ref` ink **and** its `refpad` padding dot
+(CR-041), the same strokes `refLinks.strokesOf` links — built in one place,
+`refRectCache.ensurePageLoaded`. A padding dot with no ink beside it is not
+a reference. The warm copies written after insert (`useSymbolAction`) and
+redefine (`renameAction`) are dropped: both now invalidate the page, and
+the next tap reads it fresh.
+
+**Alternatives rejected**: widen the two warm paths to include the padding
+too (three builders drifting apart is how the ink-only area survived in the
+first place).
+
+**Cost**: one page read on the first tap after an insert or redefine.
+
+**Verification argument**: on-device s1r37 — tap past the ink end, tap
+straight after inserting, and redefine-then-tap on another page all hit
+(2026-12-11 / 2026-12-14); `test/unit/ref-rect-cache.test.ts` checks the
+tap area matches the link's own `controlTrailNums` strokes, read fresh and
+straight after an insert.
