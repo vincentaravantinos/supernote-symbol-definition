@@ -56,7 +56,7 @@ const _orphanCache: Map<number, OrphanCacheEntry[]> = new Map();
 const _defCache: Map<number, DefCacheEntry[]> = new Map();
 const _loaded: Set<number> = new Set();
 
-export function cacheRefRect(page: number, entry: RefCacheEntry): void {
+function cacheRefRect(page: number, entry: RefCacheEntry): void {
   const entries = _cache.get(page) ?? [];
   // Replace existing entry with same refId, or append.
   const idx = entries.findIndex(e => e.refId === entry.refId);
@@ -151,19 +151,22 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   // reflink's own controlTrailNums to its exact instance's strokes,
   // independent of whether refId is shared by an undisambiguated
   // duplicate).
-  const byRef: Map<string, {symbolId: string; strokes: any[]}> = new Map();
+  const byRef: Map<string, {symbolId: string; strokes: any[]; hasInk: boolean}> = new Map();
   const strokesByNumInPage: Map<number, any> = new Map();
   let hasDefInk = false; // CR-025: a page can hold a symbol's own ink with no local references to it
   for (const el of elements) {
     if (el?.type !== ELEMENT_TYPES.STROKE) continue;
     const tag = parseTag(el?.userData);
     if (tag.kind === 'def' || tag.kind === 'defm') hasDefInk = true;
-    if (tag.kind !== 'ref') continue;
+    if (tag.kind === 'ref') strokesByNumInPage.set(el.numInPage, el);
+    // B-094: the tap area is what the link covers — the reference's ink
+    // and its padding dot (CR-041), same strokes as refLinks.strokesOf.
+    if (tag.kind !== 'ref' && tag.kind !== 'refpad') continue;
     const {id: symbolId, refId} = tag;
-    const bucket = byRef.get(refId) ?? {symbolId, strokes: []};
+    const bucket = byRef.get(refId) ?? {symbolId, strokes: [], hasInk: false};
     bucket.strokes.push(el);
+    if (tag.kind === 'ref') bucket.hasInk = true;
     byRef.set(refId, bucket);
-    strokesByNumInPage.set(el.numInPage, el);
   }
 
   if (byRef.size === 0 && !hasDefInk) return;
@@ -177,7 +180,8 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   // Get page size (for EMR → screen conversion).
   const pageSize = await getPageSizeOrDefault(filePath, page);
 
-  for (const [refId, {symbolId, strokes}] of byRef) {
+  for (const [refId, {symbolId, strokes, hasInk}] of byRef) {
+    if (!hasInk) continue; // a stray padding dot alone isn't a reference
     const defPage = defPageOf.get(symbolId);
     if (defPage === undefined) continue;
 

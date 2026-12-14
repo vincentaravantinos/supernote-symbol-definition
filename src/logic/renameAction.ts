@@ -12,7 +12,7 @@ import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {linkReferences} from './refLinks';
 import {shiftIntoPage} from '../utils/placement';
-import {cacheRefRect, invalidatePage} from './refRectCache';
+import {invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {forgetUsages} from './resultLists';
 import {captureTermPreview} from './termPreview';
@@ -238,7 +238,7 @@ async function updateRefsOnPage(
   const newBboxOnRef = strokesBoundingBoxEMR(newDefStrokes, refPageSize);
   const allNewRefEls: any[] = [];
   const allOldNums: number[] = [];
-  interface PerRef { refId: string; emrDelta: {x: number; y: number}; oldRefBbox: ReturnType<typeof strokesBoundingBoxEMR> }
+  interface PerRef { refId: string }
   const perRef: PerRef[] = [];
 
   let refIdx = 0;
@@ -300,7 +300,7 @@ async function updateRefsOnPage(
       if (dotEl) allNewRefEls.push(dotEl);
     }
     allOldNums.push(...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage));
-    perRef.push({refId: ref.refId, emrDelta, oldRefBbox});
+    perRef.push({refId: ref.refId});
   }
 
   if (allNewRefEls.length === 0) return;
@@ -328,20 +328,6 @@ async function updateRefsOnPage(
   }
   await linkReferences(filePath, refPage, perRef.map(info => ({symbolId, refId: info.refId, destPage: defPage})));
 
-  // H. Invalidate + re-warm refRectCache for every ref on this page.
+  // H. The next tap on this page reads its tap areas fresh (B-094).
   invalidatePage(refPage);
-  if (refPage === currentPage && newBboxOnRef) {
-    for (const info of perRef) {
-      if (!info.oldRefBbox) continue;
-      const newEmrBbox = {
-        minX: newBboxOnRef.minX + info.emrDelta.x, minY: newBboxOnRef.minY + info.emrDelta.y,
-        maxX: newBboxOnRef.maxX + info.emrDelta.x, maxY: newBboxOnRef.maxY + info.emrDelta.y,
-      };
-      const sr = emrBboxToScreenRect(newEmrBbox, refPageSize, 300);
-      cacheRefRect(refPage, {
-        symbolId, refId: info.refId, defPage, filePath,
-        screenLeft: sr.left, screenTop: sr.top, screenRight: sr.right, screenBottom: sr.bottom,
-      });
-    }
-  }
 }

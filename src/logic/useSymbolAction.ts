@@ -3,11 +3,11 @@ import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
-import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {addRef} from './symbolTable';
 import {resolveSymbolElementsOnPage} from './resolve';
 import {showBusy} from './pickerBridge';
-import {cacheRefRect} from './refRectCache';
+import {invalidatePage} from './refRectCache';
 import {linkReferences} from './refLinks';
 import {forgetUsages} from './resultLists';
 
@@ -96,19 +96,9 @@ export async function insertReferenceAction(
   // 12. Final reload so link + strokes all render.
   await reloadNote();
 
-  // 13. Warm the ref-rect cache for the primary go-to-def path (finger tap).
-  if (bbox) {
-    const refEmrBbox = {
-      minX: bbox.minX + emrDelta.x, minY: bbox.minY + emrDelta.y,
-      maxX: bbox.maxX + emrDelta.x, maxY: bbox.maxY + emrDelta.y,
-    };
-    const screenRect = emrBboxToScreenRect(refEmrBbox, pageSize, 300);
-    cacheRefRect(currentPage, {
-      symbolId: sym.id, refId, defPage: sym.defPage, filePath,
-      screenLeft: screenRect.left, screenTop: screenRect.top,
-      screenRight: screenRect.right, screenBottom: screenRect.bottom,
-    });
-  }
+  // 13. The next tap on this page reads its tap areas fresh (B-094: one
+  // place builds them, from exactly what the link covers).
+  invalidatePage(currentPage);
 
   // [B-027] correlates with the parked native-crash investigation — the
   // one recorded crash happened ~6s after this exact line.
