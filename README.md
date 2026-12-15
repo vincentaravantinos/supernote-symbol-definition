@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> **This plugin has moved to [supernote-plugins](https://github.com/vincentaravantinos/supernote-plugins/tree/main/supernote-symbol-definition).**
+> Development continues there, and new versions will be published on
+> [its releases page](https://github.com/vincentaravantinos/supernote-plugins/releases), tagged `supernote-symbol-definition-vX.Y.Z`.
+> Versions released up to December 2026 stay available here.
+
 # TermDefinition
 
 A Supernote plugin for handwritten notes: mark a word, phrase, or
